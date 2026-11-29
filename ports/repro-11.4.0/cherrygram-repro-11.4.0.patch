@@ -1821,7 +1821,7 @@ index 33456d25e18a2b229d4c2a14ee5914b317bfb57d..68c9a7828decd637c07f77c2dfb1bb26
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 2d3c02ff1797de7f00c8203c42985b9ee43811de..ac4455aba95865cda614a121758df4767d1325b5 100644
+index 2d3c02ff1797de7f00c8203c42985b9ee43811de..7dc58d4c453fc1b06804b8bef68fbb385b557014 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 @@ -1071,6 +1071,7 @@ public class ChatActivity extends BaseFragment implements
@@ -2024,15 +2024,6 @@ index 2d3c02ff1797de7f00c8203c42985b9ee43811de..ac4455aba95865cda614a121758df476
                  dimBehindView(v, true);
              }
              hideHints(false);
-@@ -41633,7 +41657,7 @@ public class ChatActivity extends BaseFragment implements
-             scrimPopupWindow.setAnimationStyle(R.style.PopupContextAnimation);
-             scrimPopupWindow.setFocusable(true);
-             scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST));
--            scrimPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
-+            scrimPopupWindow.setInputMethodMode(keepKeyboard ? ActionBarPopupWindow.INPUT_METHOD_NEEDED : ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
-             scrimPopupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
-             scrimPopupWindow.getContentView().setFocusableInTouchMode(true);
- 
 @@ -43803,6 +43827,7 @@ public class ChatActivity extends BaseFragment implements
              }
              if (scrimPopupWindowItems != null) {
@@ -2041,15 +2032,6 @@ index 2d3c02ff1797de7f00c8203c42985b9ee43811de..ac4455aba95865cda614a121758df476
                      scrimPopupWindowItems[a].setColors(getThemedColor(Theme.key_actionBarDefaultSubmenuItem), getThemedColor(Theme.key_actionBarDefaultSubmenuItemIcon));
                      scrimPopupWindowItems[a].setSelectorColor(getThemedColor(Theme.key_dialogButtonSelector));
                  }
-@@ -46822,7 +46847,7 @@ public class ChatActivity extends BaseFragment implements
-             scrimPopupWindow.setAnimationStyle(R.style.PopupContextAnimation);
-             scrimPopupWindow.setFocusable(true);
-             scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST));
--            scrimPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
-+            scrimPopupWindow.setInputMethodMode(keepKeyboard ? ActionBarPopupWindow.INPUT_METHOD_NEEDED : ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
-             scrimPopupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
-             scrimPopupWindow.getContentView().setFocusableInTouchMode(true);
- 
 @@ -47745,9 +47770,8 @@ public class ChatActivity extends BaseFragment implements
                  icons.add(deleteIconRes);
              }
