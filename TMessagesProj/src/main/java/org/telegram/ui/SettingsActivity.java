@@ -345,7 +345,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.adapter.setApplyBackground(false);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
-        BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
+        BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, settingsHeaderInset(), additionNavigationBarHeight);
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -387,9 +387,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         });
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
-        actionBarFadeView = new View(context);
-        actionBarFadeView.setBackground(getBaseSimpleGlass().createActionBarFadeDrawable(actionBarFadeView));
-        contentView.addView(actionBarFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.TOP));
+        actionBarFadeView = null;
+        if (!SharedConfig.cgIosGlass) {
+            actionBarFadeView = new View(context);
+            actionBarFadeView.setBackground(getBaseSimpleGlass().createActionBarFadeDrawable(actionBarFadeView));
+            contentView.addView(actionBarFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.TOP));
+        }
         contentView.addView(simpleActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL_HORIZONTAL | Gravity.TOP));
 
         imageUpdater = new ImageUpdater(true, ImageUpdater.FOR_TYPE_USER, true);
@@ -639,7 +642,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         final boolean visible;
-        if (searchItem != null && searchItem.isSearchFieldVisible2()) {
+        if (SharedConfig.cgIosGlass || searchItem != null && searchItem.isSearchFieldVisible2()) {
             visible = true;
         } else if (listView != null && listView.getChildCount() > 0) {
             final View firstChild = listView.getChildAt(0);
@@ -767,6 +770,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             view = (View) view.getParent();
         }
         return top;
+    }
+
+    private int settingsHeaderInset() {
+        return SharedConfig.cgIosGlass ? ActionBar.getCurrentActionBarHeight() : dp(12);
     }
 
     private void updateActionBarFadeHeight(int insetTop) {
@@ -1172,7 +1179,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         final Insets systemInsets = AndroidUtilities.getDefaultWindowInsets(insets, false);
         navigationBarHeight = systemInsets.bottom;
         updateActionBarFadeHeight(systemInsets.top);
-        BaseFragmentSimpleGlass.setListViewParams(listView, systemInsets.top, systemInsets.bottom, dp(12), additionNavigationBarHeight);
+        BaseFragmentSimpleGlass.setListViewParams(listView, systemInsets.top, systemInsets.bottom, settingsHeaderInset(), additionNavigationBarHeight);
         return WindowInsetsCompat.CONSUMED;
     }
 

@@ -11,6 +11,8 @@ package org.telegram.ui.Components;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Matrix;
+import android.graphics.SweepGradient;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -24,6 +26,10 @@ import org.telegram.messenger.FileLog;
 import org.telegram.ui.ActionBar.Theme;
 
 import java.util.HashSet;
+
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class RadialProgressView extends View implements Theme.Colorable {
 
@@ -270,14 +276,45 @@ public class RadialProgressView extends View implements Theme.Colorable {
         int x = (getMeasuredWidth() - size) / 2;
         int y = (getMeasuredHeight() - size) / 2;
         cicleRect.set(x, y, x + size, y + size);
-        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
+        drawProgressArc(canvas);
         updateAnimation();
     }
 
     public void draw(Canvas canvas, float cx, float cy) {
         cicleRect.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy +  size / 2f);
-        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
+        drawProgressArc(canvas);
         updateAnimation();
+    }
+
+    private IosGlassMotion.LightClock lightClock;
+    private SweepGradient arcLight;
+    private Matrix arcMatrix;
+    private int arcTint, arcColor;
+
+    private void drawProgressArc(Canvas canvas) {
+        drawingCircleLenght = currentCircleLength;
+        if (IosGlassMotion.showsMovingLight()) {
+            // Rotate the highlight with the actual (also determinate / negative-sweep) leading tip.
+            // Paint owns the alpha; gradient stops are opaque so fades are not applied twice.
+            int base = progressColor | 0xff000000;
+            int tint = IosGlassSurface.themedTint(base, resourcesProvider);
+            if (arcLight == null || arcTint != tint || arcColor != base) {
+                arcTint = tint;
+                arcColor = base;
+                int tip = IosGlassMaterial.glint(tint);
+                arcLight = new SweepGradient(0, 0, new int[]{tip, base, base, IosGlassMaterial.shade(tint) | 0xff000000, tip},
+                        new float[]{0f, .10f, .70f, .90f, 1f});
+                if (arcMatrix == null) arcMatrix = new Matrix();
+            }
+            if (lightClock == null) lightClock = new IosGlassMotion.LightClock();
+            arcMatrix.setRotate(lightClock.sample(radOffset + currentCircleLength));
+            arcMatrix.postTranslate(cicleRect.centerX(), cicleRect.centerY());
+            arcLight.setLocalMatrix(arcMatrix);
+            progressPaint.setShader(arcLight);
+        } else if (arcLight != null) {
+            progressPaint.setShader(null);
+        }
+        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght, false, progressPaint);
     }
 
     public boolean isCircle() {

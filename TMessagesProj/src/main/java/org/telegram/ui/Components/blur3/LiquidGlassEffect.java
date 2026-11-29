@@ -44,6 +44,7 @@ public class LiquidGlassEffect {
     private float intensity;
     private float index;
     private int foregroundColor;
+    private int optics;
 
     private float arrowHeight, arrowTipRadius, arrowFilletRadius, arrowStripe;
     private float arrowAxisX, arrowAxisY, arrowDirX, arrowDirY;
@@ -86,7 +87,7 @@ public class LiquidGlassEffect {
         float thickness,
         float intensity,
         float index,
-        int foregroundColor,
+        int foregroundColor, int optics,
 
         float nodeOffsetX, float nodeOffsetY,
         int downsample
@@ -112,8 +113,8 @@ public class LiquidGlassEffect {
             Math.abs(this.radiusLeftBottom - radiusLeftBottom) > 0.1f ||
             Math.abs(this.thickness - thickness) > 0.1f ||
             Math.abs(this.intensity - intensity) > 0.1f ||
-            Math.abs(this.index - index) > 0.1f ||
-            this.foregroundColor != foregroundColor ||
+            Math.abs(this.index - index) > 0.01f ||
+            this.foregroundColor != foregroundColor || this.optics != optics ||
             arrowChanged
         ) {
             arrowChanged = false;
@@ -126,6 +127,8 @@ public class LiquidGlassEffect {
                 shader = plainShader;
             }
             this.foregroundColor = foregroundColor;
+            this.optics = optics;
+            shader.setFloatUniform("surface_optics", optics > 0 ? 1f : 0f, optics == 2 ? 1f : 0f);
 
             final float a = Color.alpha(foregroundColor) / 255f;
             final float r = Color.red(foregroundColor) / 255f * a;

@@ -10,6 +10,8 @@ package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -50,15 +52,19 @@ import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.PopupSwipeBackLayout;
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
+
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class ActionBarPopupWindow extends PopupWindow {
 
@@ -132,6 +138,10 @@ public class ActionBarPopupWindow extends PopupWindow {
         protected LinearLayout linearLayout;
 
         private int backgroundColor = Color.WHITE;
+        private Drawable stockPanel;
+        private final IosGlassSurface panelGlass = new IosGlassSurface();
+        private final Paint iosPanelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint separatorPaint = new Paint();
         protected Drawable backgroundDrawable;
 
         private boolean fitItems;
@@ -170,6 +180,7 @@ public class ActionBarPopupWindow extends PopupWindow {
             this.cornerRadius = cornerRadius;
             if (resId != 0) {
                 backgroundDrawable = getResources().getDrawable(resId).mutate();
+                if (resId == R.drawable.popup_fixed_alert2 || resId == R.drawable.popup_fixed_alert4 || roundy) stockPanel = backgroundDrawable;
                 setPadding(dp(8), dp(8), dp(8), dp(8));
             }
             if (backgroundDrawable != null) {
@@ -262,7 +273,17 @@ public class ActionBarPopupWindow extends PopupWindow {
                     if (child instanceof GapView && backgroundDrawable != null) {
                         return false;
                     }
-                    return super.drawChild(canvas, child, drawingTime);
+                    boolean drawn = super.drawChild(canvas, child, drawingTime);
+                    if (SharedConfig.cgIosGlass && child instanceof ActionBarMenuSubItem && child.getAlpha() > 0) {
+                        int next = indexOfChild(child) + 1;
+                        while (next < getChildCount() && getChildAt(next).getVisibility() == GONE) next++;
+                        if (next < getChildCount() && getChildAt(next).getVisibility() == VISIBLE && getChildAt(next) instanceof ActionBarMenuSubItem) {
+                            separatorPaint.setColor(Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultSubmenuItem), .16f * child.getAlpha()));
+                            float bottom = child.getY() + child.getHeight();
+                            canvas.drawRect(dp(16), bottom - 1f, getWidth() - dp(16), bottom, separatorPaint);
+                        }
+                    }
+                    return drawn;
                 }
             };
             linearLayout.setOrientation(LinearLayout.VERTICAL);
@@ -383,6 +404,9 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         @Override
         public void setBackgroundDrawable(Drawable drawable) {
+            if (backgroundDrawable != drawable && backgroundDrawable instanceof BlurredBackgroundDrawable glass) {
+                glass.releasePopupTracking();
+            }
             backgroundColor = Color.WHITE;
             backgroundDrawable = drawable;
             if (backgroundDrawable != null) {
@@ -505,7 +529,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                         canvas.save();
                         canvas.clipRect(0, bgPaddings.top, getMeasuredWidth(), getMeasuredHeight());
                     }
-                    if (rounded_corners) {
+                    if (rounded_corners && !(SharedConfig.cgIosGlass && backgroundDrawable instanceof BlurredBackgroundDrawable)) {
                         roundedBackgroundPaint.setAlpha(applyAlpha ? backAlpha : 255);
                     } else {
                         backgroundDrawable.setAlpha(applyAlpha ? backAlpha : 255);
@@ -550,13 +574,39 @@ public class ActionBarPopupWindow extends PopupWindow {
                         rect.set(AndroidUtilities.rectTmp2.right, AndroidUtilities.rectTmp2.top, AndroidUtilities.rectTmp2.right, AndroidUtilities.rectTmp2.top);
                         AndroidUtilities.lerp(rect, AndroidUtilities.rectTmp2, reactionsEnterProgress, AndroidUtilities.rectTmp2);
                     }
-                    if (rounded_corners) {
+                    final boolean iosStock = backgroundDrawable == stockPanel && SharedConfig.cgIosGlass;
+                    if (iosStock) {
+                        // The nine-patch is the stock opaque rectangle. Replace its fill, keep the content/shadow gutter.
+                        Rect b = AndroidUtilities.rectTmp2;
+                        int pad = dp(8);
+                        int radius = dp(cornerRadius != 0 ? cornerRadius : IphoneMotion.menuRadius(24, 24));
+                        float left = b.left + pad, right = b.right - pad, top = b.top + pad, bottom = b.bottom - pad;
+                        int alpha = applyAlpha ? backAlpha : 255;
+                        iosPanelPaint.setColor(Theme.multAlpha(backgroundColor, .9f * alpha / 255f));
+                        iosPanelPaint.setShadowLayer(dp(4), 0, dp(1), Theme.multAlpha(0x30000000, alpha / 255f));
+                        if (right > left && bottom > top) canvas.drawRoundRect(left, top, right, bottom, radius, radius, iosPanelPaint);
+                        backgroundDrawable.setBounds(b);
+                    } else if (rounded_corners && (!SharedConfig.cgIosGlass || !(backgroundDrawable instanceof BlurredBackgroundDrawable))) {
                         var pd = dp(cornerRadius != 0 ? cornerRadius : 12);
                         canvas.drawRoundRect(AndroidUtilities.rectTmp2.left + bgPaddings.left, AndroidUtilities.rectTmp2.top + bgPaddings.top, AndroidUtilities.rectTmp2.right - bgPaddings.right, AndroidUtilities.rectTmp2.bottom - bgPaddings.top, pd, pd, roundedBackgroundPaint);
                         backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
                     } else {
                         backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
                         backgroundDrawable.draw(canvas);
+                    }
+                    if (backgroundDrawable == stockPanel && IosGlassSurface.enabled()) {
+                        // popup_fixed_alert2's 8dp shadow is artwork, not content padding. Do not
+                        // put a second surface over a custom menu drawable or across its split gap.
+                        final int pad = dp(8);
+                        final int radius = dp(cornerRadius != 0 ? cornerRadius : IphoneMotion.menuRadius(24, 24));
+                        final Rect b = backgroundDrawable.getBounds();
+                        final float left = b.left + pad, top = b.top + pad;
+                        final float right = b.right - pad, bottom = b.bottom - pad;
+                        final int tint = IosGlassSurface.themedTint(backgroundColor, resourcesProvider);
+                        final float alpha = applyAlpha ? backAlpha / 255f : 1f;
+                        panelGlass.draw(canvas, left, top, right, bottom, radius, radius, tint, alpha);
+                        panelGlass.drawTravel(canvas, left, top, right, bottom, radius, tint,
+                                Math.min(Math.min(backScaleX, backScaleY), reactionsEnterProgress), alpha * .28f);
                     }
                     if (clipChildren) {
                         AndroidUtilities.rectTmp2.left += bgPaddings.left;

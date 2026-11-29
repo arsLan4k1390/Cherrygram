@@ -29,6 +29,8 @@ import org.telegram.ui.Components.blur3.utils.NinePatchBuilder;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 public class MessageDrawable extends Drawable {
 
     private Shader gradientShader;
@@ -77,6 +79,22 @@ public class MessageDrawable extends Drawable {
             {-1, -1, -1, -1},
             {-1, -1, -1, -1}
     };
+    private final long[][] cachedBubbleLight = new long[4][4];
+    private IosGlassSurface bubbleLight;
+
+    private long bubbleLightKey(int fillColor) {
+        int glare = IosGlassSurface.glareMode();
+        if (glare == 0 || Color.alpha(fillColor) == 0 || isCompact()) return 0;
+        int tint = IosGlassSurface.themedTint(fillColor, resourcesProvider);
+        return ((long) glare << 32) | (tint & 0xffffffffL);
+    }
+
+    private void drawBubbleEdge(Canvas canvas, Path outline, long light, float alpha) {
+        if (light == 0) return;
+        if (bubbleLight == null) bubbleLight = new IosGlassSurface();
+        bubbleLight.drawPathEdge(canvas, outline, getBounds(), (int) light, .82f * alpha);
+    }
+
     private Drawable[][] backgroundDrawable = new Drawable[4][4];
     private int[][] backgroundDrawableColor = new int[][]{
             {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff},
@@ -389,14 +407,16 @@ public class MessageDrawable extends Drawable {
 
         boolean drawWithShadow = shadow && gradientShader == null && !isSelected && !isCrossfadeBackground && !isCompact();
         int shadowColor = getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow);
-        if (lastDrawWithShadow != drawWithShadow || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color) {
+        final long light = bubbleLightKey(color);
+        if (cachedBubbleLight[idx2][idx] != light || lastDrawWithShadow != drawWithShadow || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color) {
             currentBackgroundDrawableRadius[idx2][idx] = newRad;
             renderingBackgroundCache = true;
+            backupRect.set(getBounds());
+            final PathDrawParams cellPath = pathDrawCacheParams;
+            pathDrawCacheParams = null; // cached 50x40dp geometry must not overwrite the cell's own path
             try {
                 Bitmap bitmap = Bitmap.createBitmap(dp(50), dp(40), Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bitmap);
-
-                backupRect.set(getBounds());
 
                 if (drawWithShadow) {
                     shadowDrawableColor[idx] = shadowColor;
@@ -429,12 +449,18 @@ public class MessageDrawable extends Drawable {
                 setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
                 draw(canvas, shadowPaint);
 
+                // The center stays flat and keeps its fast-path color hint. Bake only the rim
+                // into the same nine-patch as the fill; never into a shadow or selection mask.
+                drawBubbleEdge(canvas, path, light, 1f);
                 backgroundDrawable[idx2][idx] = new NinePatchDrawable(bitmap, getByteBuffer(bitmap.getWidth() / 2 - 1, bitmap.getWidth() / 2 + 1, bitmap.getHeight() / 2 - 1, bitmap.getHeight() / 2 + 1, color).array(), new Rect(), null);
-                setBounds(backupRect);
+                cachedBubbleLight[idx2][idx] = light;
             } catch (Throwable ignore) {
 
+            } finally {
+                setBounds(backupRect);
+                pathDrawCacheParams = cellPath;
+                renderingBackgroundCache = false;
             }
-            renderingBackgroundCache = false;
         }
         lastDrawWithShadow = drawWithShadow;
         backgroundDrawableColor[idx2][idx] = color;
@@ -647,6 +673,12 @@ public class MessageDrawable extends Drawable {
         }
 
         canvas.drawPath(path, p);
+        if (paintToUse == null && p.getStyle() == Paint.Style.FILL && p.getShader() == gradientShader
+                && p.getXfermode() == null && p.getColorFilter() == null) {
+            // Animated/gradient bubbles draw their own path. Keep their shader and the selected overlay.
+            int fill = gradientShader != null ? currentColor : p.getColor();
+            drawBubbleEdge(canvas, path, bubbleLightKey(fill), gradientShader != null ? p.getAlpha() / 255f : 1f);
+        }
         if (gradientShader != null && isSelected && paintToUse == null) {
             int color = getColor(Theme.key_chat_outBubbleGradientSelectedOverlay);
             selectedPaint.setColor(ColorUtils.setAlphaComponent(color, (int) (Color.alpha(color) * alpha / 255f)));

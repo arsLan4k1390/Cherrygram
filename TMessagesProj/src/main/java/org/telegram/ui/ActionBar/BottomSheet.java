@@ -10,6 +10,9 @@ package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import java.util.List;
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -87,6 +90,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 
 import uz.unnarsx.cherrygram.camera.CameraXView;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
 
 public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     private final static boolean AVOID_SYSTEM_CUTOUT_FULLSCREEN = false;
@@ -215,6 +220,24 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     private int touchSlop;
     private boolean useFastDismiss;
+    private float phoneDismissVelocity;
+
+    // Keep custom/side transitions under their owner's control. Dim and translation have
+    // independent clocks, but still belong to the same cancellable sheet AnimatorSet.
+    private boolean phoneSheetMotion() {
+        return IphoneMotion.enabled() && !transitionFromRight && openDuration == 400 && openInterpolator == CubicBezierInterpolator.EASE_OUT_QUINT;
+    }
+
+    private void timePhoneSheet(List<Animator> animators, Animator dim, boolean open) {
+        boolean motion = IosGlassMotion.motionAllowed();
+        long travel = open ? IphoneMotion.SHEET_IN_MS : useFastDismiss ? 350 : IphoneMotion.SHEET_OUT_MS;
+        float remaining = containerView == null ? 1 : Math.max(1, getContainerViewHeight() - containerView.getTranslationY());
+        Interpolator curve = open ? IphoneMotion.SHEET : useFastDismiss ? IphoneMotion.sheetRelease(phoneDismissVelocity / remaining) : CubicBezierInterpolator.EASE_BOTH;
+        for (Animator a : animators) {
+            a.setDuration(motion ? (a == dim ? IphoneMotion.DIM_MS : travel) : 0);
+            a.setInterpolator(a == dim ? CubicBezierInterpolator.EASE_BOTH : curve);
+        }
+    }
     public int openDuration = 400;
     public Interpolator openInterpolator = CubicBezierInterpolator.EASE_OUT_QUINT;
 
@@ -225,6 +248,10 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     protected boolean dimBehind = true;
     protected int dimBehindAlpha = 51;
+    private boolean explicitDimAlpha;
+    private int sheetDimAlpha() {
+        return !explicitDimAlpha && dimBehindAlpha == 51 && phoneSheetMotion() ? 102 : dimBehindAlpha;
+    }
 
     protected boolean allowNestedScroll = true;
 
@@ -234,8 +261,21 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
      * NinePatchDrawable does not report the color filter it was given (getColorFilter() returns null), which made the
      * "is the sheet background still the themed one" check fail, so default sheet backgrounds never followed theme switches.
      */
-    private static class FilterTrackingDrawable extends android.graphics.drawable.DrawableWrapper {
+    private class FilterTrackingDrawable extends android.graphics.drawable.DrawableWrapper {
         private ColorFilter colorFilter;
+        private boolean knownTint;
+        private int tint;
+        private final IosGlassSurface panelGlass = new IosGlassSurface();
+
+        private float travel;
+
+        void setTravel(float fraction) {
+            float next = fraction > 0 && fraction < 1 && IosGlassMotion.showsMovingLight() ? fraction : 0f;
+            if (travel != next) {
+                travel = next;
+                invalidateSelf(); // also remove the last glint when the translated sheet comes to rest
+            }
+        }
 
         FilterTrackingDrawable(Drawable drawable) {
             super(drawable);
@@ -243,13 +283,47 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
+            knownTint = false;
             this.colorFilter = colorFilter;
             super.setColorFilter(colorFilter);
         }
 
         @Override
+        public void setColorFilter(int color, PorterDuff.Mode mode) {
+            super.setColorFilter(color, mode);
+            tint = color;
+            knownTint = mode == PorterDuff.Mode.MULTIPLY;
+        }
+
+        @Override
         public ColorFilter getColorFilter() {
             return colorFilter;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            super.draw(canvas);
+            if (!IosGlassSurface.enabled() || colorFilter == null) return;
+            final int color;
+            if (colorFilter == themedBackgroundFilter) {
+                color = internalBackgroundColor;
+            } else if (knownTint) {
+                color = tint;
+            } else {
+                return; // an opaque custom filter: don't guess its hue
+            }
+            final Rect b = getBounds();
+            final float left = b.left + backgroundPaddingLeft, top = b.top + backgroundPaddingTop, right = b.right - backgroundPaddingLeft;
+            final int surfaceTint = IosGlassSurface.themedTint(color, resourcesProvider);
+            final float visibility = getAlpha() / 255f;
+            final int r = dp(24);
+            panelGlass.draw(canvas, left, top, right, b.bottom, r, 0, surfaceTint, visibility);
+            if (travel != 0f) {
+                canvas.save();
+                canvas.clipRect(left, top, right, b.bottom);
+                panelGlass.drawTravel(canvas, left, top, right, b.bottom + r, r, surfaceTint, travel, visibility * .24f);
+                canvas.restore();
+            }
         }
     }
     protected int backgroundPaddingTop;
@@ -447,7 +521,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         private void checkDismiss(float velX, float velY) {
             float translationY = containerView.getTranslationY();
             boolean backAnimation = translationY < AndroidUtilities.getPixelsInCM(0.8f, false) && (velY < 3500 || Math.abs(velY) < Math.abs(velX)) || velY < 0 && Math.abs(velY) >= 3500;
+            if (phoneSheetMotion()) backAnimation = !IphoneMotion.dismissSheet(translationY, getContainerViewHeight(), velY, AndroidUtilities.density);
             if (!backAnimation) {
+                phoneDismissVelocity = Math.max(0, velY);
                 boolean allowOld = allowCustomAnimation;
                 allowCustomAnimation = false;
                 useFastDismiss = true;
@@ -467,8 +543,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                     ObjectAnimator.ofFloat(containerView, "translationY", 0),
                     invalidateContainer
                 );
-                currentAnimation.setDuration((int) (250 * (Math.max(0, translationY) / AndroidUtilities.getPixelsInCM(0.8f, false))));
-                currentAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                currentAnimation.setDuration(phoneSheetMotion() ? (IosGlassMotion.motionAllowed() ? IphoneMotion.SHEET_IN_MS : 0) :
+                        (int) (250 * (Math.max(0, translationY) / AndroidUtilities.getPixelsInCM(0.8f, false))));
+                currentAnimation.setInterpolator(phoneSheetMotion() ? IphoneMotion.SHEET : CubicBezierInterpolator.DEFAULT);
                 currentAnimation.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
@@ -578,7 +655,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                         ValueAnimator dimAnimator = ValueAnimator.ofFloat(1f, 0f);
                         dimAnimator.addUpdateListener(animation -> {
                             final float t = (float) animation.getAnimatedValue();
-                            backDrawable.setAlpha(dimBehind ? (int) (dimBehindAlpha * t) : 0);
+                            backDrawable.setAlpha(dimBehind ? (int) (sheetDimAlpha() * t) : 0);
                         });
                         dimAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
                         dimAnimator.setDuration(320);
@@ -1558,6 +1635,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 @Override
                 public void setTranslationY(float translationY) {
                     super.setTranslationY(translationY);
+                    if (getBackground() instanceof FilterTrackingDrawable && getHeight() > 0) {
+                        ((FilterTrackingDrawable) getBackground()).setTravel(1f - translationY / getHeight());
+                    }
                     if (topBulletinContainer != null) {
                         topBulletinContainer.setTranslationY(-(container.getHeight() - containerView.getY()) + backgroundPaddingTop);
                     }
@@ -1775,13 +1855,15 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             getWindow().setSoftInputMode(focusableSoftInputMode);
         }
         dismissed = false;
+        useFastDismiss = false;
+        phoneDismissVelocity = 0;
         cancelSheetAnimation();
         containerView.measure(
             View.MeasureSpec.makeMeasureSpec(AndroidUtilities.displaySize.x + backgroundPaddingLeft * 2, View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(AndroidUtilities.displaySize.y, View.MeasureSpec.AT_MOST)
         );
         if (showWithoutAnimation) {
-            backDrawable.setAlpha(dimBehind ? dimBehindAlpha : 0);
+            backDrawable.setAlpha(dimBehind ? sheetDimAlpha() : 0);
             containerView.setTranslationY(0);
             onContainerViewTranslation();
             return;
@@ -1952,19 +2034,21 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             final ObjectAnimator anim = ObjectAnimator.ofFloat(containerView, View.TRANSLATION_Y, 0);
             anim.addUpdateListener(a -> onContainerViewTranslation());
             animators.add(anim);
-            animators.add(ObjectAnimator.ofInt(backDrawable, AnimationProperties.COLOR_DRAWABLE_ALPHA, dimBehind ? dimBehindAlpha : 0));
+            Animator dim = ObjectAnimator.ofInt(backDrawable, AnimationProperties.COLOR_DRAWABLE_ALPHA, dimBehind ? sheetDimAlpha() : 0);
+            animators.add(dim);
             animators.add(navigationBarAnimation);
             appendOpenAnimator(true, animators);
             currentSheetAnimation.playTogether(animators);
-            if (transitionFromRight) {
+            if (phoneSheetMotion()) {
+                timePhoneSheet(animators, dim, true);
+            } else if (transitionFromRight) {
                 currentSheetAnimation.setDuration(250);
-                currentSheetAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                currentSheetAnimation.setInterpolator(openInterpolator);
             } else {
                 currentSheetAnimation.setDuration(openDuration);
                 currentSheetAnimation.setInterpolator(openInterpolator);
             }
-            currentSheetAnimation.setStartDelay(waitingKeyboard ? 0 : 20);
-            currentSheetAnimation.setInterpolator(openInterpolator);
+            currentSheetAnimation.setStartDelay(waitingKeyboard || phoneSheetMotion() ? 0 : 20);
             int finalAccount = currentAccount;
             notificationsLocker.lock();
             currentSheetAnimation.addListener(new AnimatorListenerAdapter() {
@@ -2030,6 +2114,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     }
 
     public void setDimBehindAlpha(int value) {
+        explicitDimAlpha = true;
         dimBehindAlpha = value;
     }
 
@@ -2084,12 +2169,14 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 + dp(10)
                 + Math.max(0, Math.min(AndroidUtilities.navigationBarHeight, getBottomInset())));
         anim.addUpdateListener(a -> onContainerViewTranslation());
-        currentSheetAnimation.playTogether(
-                anim,
-                ObjectAnimator.ofInt(backDrawable, AnimationProperties.COLOR_DRAWABLE_ALPHA, 0)
-        );
-        currentSheetAnimation.setDuration(cellType == Builder.CELL_TYPE_CALL ? 330 : 180);
-        currentSheetAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+        Animator dim = ObjectAnimator.ofInt(backDrawable, AnimationProperties.COLOR_DRAWABLE_ALPHA, 0);
+        currentSheetAnimation.playTogether(anim, dim);
+        if (phoneSheetMotion() && cellType != Builder.CELL_TYPE_CALL) {
+            timePhoneSheet(java.util.Arrays.asList(anim, dim), dim, false);
+        } else {
+            currentSheetAnimation.setDuration(cellType == Builder.CELL_TYPE_CALL ? 330 : 180);
+            currentSheetAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+        }
         currentSheetAnimation.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -2244,12 +2331,16 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                         animators.add(anim);
                     }
                 }
-                animators.add(ObjectAnimator.ofInt(backDrawable, AnimationProperties.COLOR_DRAWABLE_ALPHA, 0));
+                Animator dim = ObjectAnimator.ofInt(backDrawable, AnimationProperties.COLOR_DRAWABLE_ALPHA, 0);
+                animators.add(dim);
                 animators.add(navigationBarAnimation);
                 appendOpenAnimator(false, animators);
                 currentSheetAnimation.playTogether(animators);
 
-                if (transitionFromRight) {
+                if (phoneSheetMotion()) {
+                    timePhoneSheet(animators, dim, false);
+                    duration = animators.get(0).getDuration();
+                } else if (transitionFromRight) {
                     currentSheetAnimation.setDuration(200);
                     currentSheetAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
                 } else {

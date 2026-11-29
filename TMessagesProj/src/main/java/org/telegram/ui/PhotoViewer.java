@@ -13,6 +13,9 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -1949,6 +1952,22 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private int animationInProgress;
     private boolean openAnimationInProgress;
     private long transitionAnimationStartTime;
+
+    // GalleryUI/ChatImageGalleryItem: the thumbnail moves on a spring; chrome and the image
+    // have their own fades. Reuse the real clipped image surfaces and the existing end callback.
+    private void timeGalleryTransition(AnimatorSet set, boolean opening, boolean hasThumbnail) {
+        if (!IphoneMotion.enabled() || !hasThumbnail) {
+            set.setDuration(200);
+            return;
+        }
+        boolean motion = IosGlassMotion.motionAllowed();
+        for (Animator a : set.getChildAnimations()) {
+            boolean travel = a instanceof ObjectAnimator object &&
+                    AnimationProperties.CLIPPING_IMAGE_VIEW_PROGRESS.getName().equals(object.getPropertyName());
+            a.setDuration(!motion ? 0 : travel ? (opening ? 210 : 250) : (opening ? 200 : 150));
+            a.setInterpolator(travel ? IphoneMotion.SHEET : CubicBezierInterpolator.EASE_BOTH);
+        }
+    }
     private Runnable animationEndRunnable;
     private PlaceProviderObject showAfterAnimation;
     private PlaceProviderObject hideAfterAnimation;
@@ -17998,7 +18017,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                             animators.add(ObjectAnimator.ofFloat(photoCropView, View.ALPHA, 0, 1.0f));
                         }
                         animatorSet.playTogether(animators);
-                        animatorSet.setDuration(200);
+                        timeGalleryTransition(animatorSet, true, animatingImageViews.length > 0);
                         animatorSet.addListener(new AnimatorListenerAdapter() {
                             @Override
                             public void onAnimationEnd(Animator animation) {
@@ -18654,7 +18673,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                 };
 
-                animatorSet.setDuration(200);
+                timeGalleryTransition(animatorSet, false, object != null && animatingImageViews.length > 0);
                 animatorSet.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {

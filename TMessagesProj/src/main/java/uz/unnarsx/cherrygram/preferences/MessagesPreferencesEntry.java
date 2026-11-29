@@ -11,8 +11,6 @@ package uz.unnarsx.cherrygram.preferences;
 
 import static org.telegram.messenger.LocaleController.getString;
 
-import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyProSpan;
-
 import android.view.View;
 
 import org.telegram.messenger.R;
@@ -100,7 +98,7 @@ public class MessagesPreferencesEntry extends BaseCGPreferencesEntry {
                 SettingsActivity.SettingCell.Factory.of(
                         messageFilterRow, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom,
                         R.drawable.settings_message_filrers_filled_solar,
-                        applyProSpan(getString(R.string.CP_Message_Filtering), getResourceProvider()),
+                        getString(R.string.CP_Message_Filtering),
                         getString(R.string.CGP_MessagesFilter_Desc),
                         true
                 )

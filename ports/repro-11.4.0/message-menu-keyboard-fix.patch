@@ -1,0 +1,42 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index ac4455aba95865cda614a121758df4767d1325b5..7dc58d4c453fc1b06804b8bef68fbb385b557014 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -41652,17 +41652,17 @@ public class ChatActivity extends BaseFragment implements
+             };
+             scrimPopupWindow.setPauseNotifications(true);
+             scrimPopupWindow.setDismissAnimationDuration(220);
+             scrimPopupWindow.setOutsideTouchable(true);
+             scrimPopupWindow.setClippingEnabled(true);
+             scrimPopupWindow.setAnimationStyle(R.style.PopupContextAnimation);
+             scrimPopupWindow.setFocusable(true);
+             scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST));
+-            scrimPopupWindow.setInputMethodMode(keepKeyboard ? ActionBarPopupWindow.INPUT_METHOD_NEEDED : ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
++            scrimPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
+             scrimPopupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
+             scrimPopupWindow.getContentView().setFocusableInTouchMode(true);
+ 
+             int totalHeight = contentView.getHeight();
+             int height = scrimPopupContainerLayout.getMeasuredHeight();
+             /*int keyboardHeight = contentView.measureKeyboardHeight();
+             if (keyboardHeight > dp(20)) {
+                 totalHeight += keyboardHeight;
+@@ -46842,17 +46842,17 @@ public class ChatActivity extends BaseFragment implements
+             };
+             scrimPopupWindow.setPauseNotifications(true);
+             scrimPopupWindow.setDismissAnimationDuration(220);
+             scrimPopupWindow.setOutsideTouchable(true);
+             scrimPopupWindow.setClippingEnabled(true);
+             scrimPopupWindow.setAnimationStyle(R.style.PopupContextAnimation);
+             scrimPopupWindow.setFocusable(true);
+             scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST));
+-            scrimPopupWindow.setInputMethodMode(keepKeyboard ? ActionBarPopupWindow.INPUT_METHOD_NEEDED : ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
++            scrimPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
+             scrimPopupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
+             scrimPopupWindow.getContentView().setFocusableInTouchMode(true);
+ 
+             int totalHeight = contentView.getHeight();
+             int height = scrimPopupContainerLayout.getMeasuredHeight();
+             /*int keyboardHeight = contentView.measureKeyboardHeight();
+             if (keyboardHeight > AndroidUtilities.dp(20)) {
+                 totalHeight += keyboardHeight;

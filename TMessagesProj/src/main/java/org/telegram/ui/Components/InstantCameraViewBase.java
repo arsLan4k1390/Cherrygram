@@ -20,6 +20,7 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorPro
 import org.telegram.ui.Stories.recorder.FlashViews;
 import org.telegram.ui.Stories.recorder.SliderView;
 
+import uz.unnarsx.cherrygram.camera.CameraXUtils;
 import uz.unnarsx.cherrygram.camera.CherryZoomSliderView;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
 
@@ -58,7 +59,7 @@ public abstract class InstantCameraViewBase extends FrameLayout {
             Theme.ResourcesProvider resourcesProvider,
             boolean isNewDesign
     ) {
-        if (CherrygramCameraConfig.INSTANCE.getUseNewEncoder()) {
+        if (CherrygramCameraConfig.INSTANCE.getUseNewEncoder() && CameraXUtils.isCurrentCameraCamera2()) {
             return new InstantCameraView2(context, delegate, resourcesProvider, isNewDesign);
         } else {
             return new InstantCameraView(context, delegate, resourcesProvider, isNewDesign);

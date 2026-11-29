@@ -279,7 +279,7 @@
     <string name="CP_ReplyCustomColors">Custom colors in replies and links preview</string>
     <string name="CP_ReplyBackgroundEmoji">Emoji in replies and links preview</string>
     <string name="CG_NewProfileDesign">New profile design</string>
-    <string name="CG_NewProfileDesign_Desc">The profile color fills the whole screen, and cards, text and icons adapt to it.</string>
+    <string name="CG_NewProfileDesign_Desc">The profile color fills the whole screen, and cards, text and icons adapt to it. Swipe a collectible gift beside the avatar to rotate the gifts, or tap it for details.</string>
     <string name="CP_RoundProfileActions">Round profile buttons</string>
     <string name="CP_RoundProfileActions_Desc">Show the buttons under the name as circles with a label below, like on iOS.</string>
     <string name="CP_HideStories">Hide Stories (locally)</string>
@@ -312,7 +312,7 @@
     <string name="CP_MainTabs_ShowTabs">Show tabs</string>
     <string name="CP_MainTabs_OpenSettings">Open settings by swipe</string>
     <string name="CP_MainTabs_OpenSettings_Desc">Swipe from left to right on the tabs to open the settings, similar to a drawer when tabs are disabled.</string>
-    <string name="CP_MainTabs_Layout_Desc">Tap to enable/disable, hold and drag to reorder.</string>
+    <string name="CP_MainTabs_Layout_Desc">Tap a tab to show or hide it. Hold and drag to reorder. Chats stays available; search stays at the end.</string>
     <string name="CP_MainTabs_DoubleTap_Desc">Double-tap a chat tab to open "Saved Messages". Double-tap the profile tab (or Settings if the profile tab is hidden) to switch accounts.</string>
     <string name="CP_MainTabs_ShowTabsTitle">Show tabs titles</string>
     <string name="CP_MainTabs_ForceOpenChats">Always search in chats</string>
@@ -336,10 +336,10 @@
 
     <string name="CP_MessageMenu">Message menu</string>
     <string name="CP_MessageMenuItems">Message menu items</string>
-    <string name="CP_BlurMessageMenu">iOS-styled message menu</string>
-    <string name="CP_BlurMessageMenu_Desc">Applies a blurred background to the message menu and displays the reaction panel above the message, similar to Telegram on iOS. Not supported on tablets.</string>
+    <string name="CP_BlurMessageMenu">Blur message menu background</string>
+    <string name="CP_BlurMessageMenu_Desc">Blur the conversation behind the selected message. Uses the standard reaction panel. Unavailable on tablets and for protected messages.</string>
     <string name="CP_MessageMenuNativeBlur">Native Blur</string>
-    <string name="CP_MessageMenuNativeBlur_Desc">Android\'s built-in blur system will be used for the message menu background: smooth, live, and with minimal impact on performance.</string>
+    <string name="CP_MessageMenuNativeBlur_Desc">Use a live Android blur effect on the chat list instead of a still background.</string>
     <string name="CG_MsgMenuOpenByLongPress">Open menu by long press</string>
     <string name="CG_MsgMenuOpenByLongPress_Desc">Like on iOS: hold a message to open its menu</string>
     <string name="CG_MsgMenuShowWholeAlbum">Show the whole album</string>
@@ -367,7 +367,7 @@
     <string name="CP_DisableSwipeToNext_Desc">Disable switching to the next channel when scrolling through any channel</string>
     <string name="CP_BottomBar">Bottom bar</string>
     <string name="CP_iOSMessageInputField">iOS-styled message input field</string>
-    <string name="CP_iOSMessageInputField_Desc">Moves the attachment icon to the left and splits buttons into separate bubbles.</string>
+    <string name="CP_iOSMessageInputField_Desc">Keep the attachment on the left and the buttons in separate capsules even when iOS-style glass is off.</string>
     <string name="CP_HideMuteUnmuteButton">Hide bottom bar in channels</string>
     <string name="CP_HideKbdOnScroll">Scroll intensity to hide keyboard</string>
     <string name="CP_HideSendAsChannel">Hide \"Send as channel\"</string>
@@ -515,6 +515,42 @@
     <!--Experimental Preferences-->
 
     <!--Security Preferences-->
+    <string name="CG_HideArchivedStories">Hide archived stories</string>
+    <string name="CG_HideArchivedStoriesInfo">Hide the archived stories section on your profile.</string>
+    <string name="CG_IosLiquidGlass">iOS-style glass</string>
+    <string name="CG_CapsuleNavigation">Capsule navigation</string>
+    <string name="CG_IosIcons">iOS-style icons</string>
+    <string name="CG_IosLiquidGlassInfo">Use a continuous header, a rounded message field and menus that open from your touch. With blur and Liquid Glass enabled in Power Saving, supported surfaces refract their backdrop on Android 13+. Reduced motion turns off moving highlights.</string>
+    <string name="CG_DeletedMessagesSettings">Deleted messages</string>
+    <string name="CG_GhostHoldReads">Hold read receipts</string>
+    <string name="CG_GhostReadAfterSend">Send a receipt after a text reply</string>
+    <string name="CG_GhostReadAfterSendInfo">Only sends receipts up to the accepted reply in the same chat or topic. You can also send a receipt from the chat menu.</string>
+    <string name="CG_GhostHideActivity">Hide typing, recording and upload progress</string>
+    <string name="CG_GhostIncludeChats">Also apply to groups and channels</string>
+    <string name="CG_GhostSendReceipt">Send read receipt</string>
+    <string name="CG_GhostSendReceiptInfo">Let Telegram know which messages you have already read here? Later messages will stay hidden.</string>
+    <string name="CG_ArchiveBotText">Also save deleted text from bot chats</string>
+    <string name="CG_DeleteLocalCopy">Remove this local copy?</string>
+    <string name="CG_DeleteLocalCopyInfo">Deletion recorded: %1$s. Removing this copy affects only this device.</string>
+    <string name="CG_ArchiveUnknownDate">unknown (older copy)</string>
+    <string name="CG_NavigationIphone">Follow appearance (iPhone or Pixel)</string>
+    <string name="CG_GhostMode">Ghost mode</string>
+    <string name="CG_GhostModeInfo">Choose which activity this session shares. Turning Ghost mode off or allowing read receipts sends the pending receipts for those chats.</string>
+    <string name="CG_GhostExceptions">Always share activity with</string>
+    <string name="CG_GhostHideOnline">Hide my online status</string>
+    <string name="CG_GhostHideOnlineInfo">Stop announcing this session as online to anyone. To share your status with your Ghost exceptions, apply the list below.</string>
+    <string name="CG_GhostApplyOnlineList">Use Ghost exceptions for online status</string>
+    <string name="CG_GhostApplyOnlineListInfo">Replace Telegram’s Last Seen &amp; Online rules with Nobody except the selected users (%1$d)? This changes your account on all devices and stays in effect when Ghost mode is off. Once saved, this client will announce its status under those rules. Apply again if you edit the list.</string>
+    <string name="CG_GhostOnlineListUnavailable">Some users are unavailable. Review the exception list or edit Last Seen &amp; Online in Telegram.</string>
+    <string name="CG_GhostLimits">Local unread counts still update. Other sessions, sending messages, views, mentions and playing media can reveal activity. Secret chats and their timers are unchanged.</string>
+    <string name="CG_DeletedTextArchive">Deleted messages on this device</string>
+    <string name="CG_ArchiveDeletedText">Keep deleted text on this device</string>
+    <string name="CG_ArchiveDeletedTextInfo">When Telegram reports a deletion, keep the cached text or caption in this chat’s menu. No files, secret chats, disappearing messages or protected content are saved. Copies stay on this device until you clear the archive or log out.</string>
+    <string name="CG_DeletedTextArchiveEmpty">No deleted text has been saved for this chat yet.</string>
+    <string name="CG_ClearDeletedArchive">Clear local message archive</string>
+    <string name="CG_DisableDeletedArchive">Turn off and clear the archive?</string>
+    <string name="CG_ClearDeletedArchiveInfo">Permanently delete all archived text for this account from this device? Messages in Telegram will not change.</string>
+
     <string name="SP_Header_Privacy">Privacy</string>
     <string name="SP_GoogleAnalytics" translatable="false">Google Analytics</string>
     <string name="SP_GoogleAnalytics_Desc">By enabling this, all application crashes and statistics will be reported to \"console.firebase.google.com\" for further review by the developer.</string>
@@ -614,4 +650,7 @@
     <!--Alternative Support-->
     <!--Cherrygram screens-->
 
+
+    <string name="CG_AppearanceThemes">Application themes</string>
+    <string name="CG_Apply">Apply</string>
 </resources>

@@ -40,6 +40,7 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.utils.glass.source.GlassSourceCrossfade;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
@@ -48,6 +49,7 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassHeader;
 import uz.unnarsx.cherrygram.helpers.ui.FontHelper;
 
 /**
@@ -83,6 +85,14 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     private boolean searchFieldVisible;
 
     private boolean actionModeVisible;
+
+    private IosGlassHeader iosHeader;
+
+    public IosGlassHeader setupIosListHeader(BlurredBackgroundDrawableViewFactory factory) {
+        iosHeader = new IosGlassHeader(factory.create(this,
+                BlurredBackgroundProviderImpl.continuousHeader(resourcesProvider, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhiteBlackText)), titleLayout);
+        return iosHeader;
+    }
 
     private BlurredBackgroundDrawable glassBack;
     private BlurredBackgroundDrawable glassMenu;
@@ -339,7 +349,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
 
         final int p = dp(6);
 
-        if (glassBack != null && backButton.getVisibility() == VISIBLE && backButton.getAlpha() > 0) {
+        if (iosHeader != null) iosHeader.draw(canvas, getWidth(), getHeight(), 255);
+        if (iosHeader == null && glassBack != null && backButton.getVisibility() == VISIBLE && backButton.getAlpha() > 0) {
             final float cx = backButton.getX() + backButton.getWidth() / 2f, cy = backButton.getY() + backButton.getHeight() / 2f;
             final float hw = backButton.getWidth() / 2f * backButton.getScaleX(), hh = backButton.getHeight() / 2f * backButton.getScaleY();
             glassBack.setBounds((int) (cx - hw) - p, (int) (cy - hh) - p, (int) (cx + hw) + p + cgBackGlassExtra, (int) (cy + hh) + p);
@@ -347,7 +358,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             glassBack.draw(canvas);
         }
 
-        if (glassDone != null && doneButton != null && doneButton.drawsGlass() && doneButton.getVisibility() == VISIBLE && doneButton.getAlpha() > 0) {
+        if (iosHeader == null && glassDone != null && doneButton != null && doneButton.drawsGlass() && doneButton.getVisibility() == VISIBLE && doneButton.getAlpha() > 0) {
             final float cx = doneButton.getX() + doneButton.getWidth() / 2f, cy = doneButton.getY() + doneButton.getHeight() / 2f;
             final float hw = doneButton.getWidth() / 2f * doneButton.getScaleX(), hh = doneButton.getHeight() / 2f * doneButton.getScaleY();
             glassDone.setBounds((int) (cx - hw) - p, (int) (cy - hh) - p, (int) (cx + hw) + p, (int) (cy + hh) + p);
@@ -355,7 +366,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             glassDone.draw(canvas);
         }
 
-        if (glassMenu != null) {
+        if ((iosHeader == null || getSearchFactor() > 0f) && glassMenu != null) {
             final float alpha = computeMenuPill(menuPillRect);
             // a menu growing out of the pill takes over its glass
             final boolean pillInOverlay = isMenuPillInOverlay();
@@ -369,6 +380,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
                 glassMenu.setAlpha((int) (255 * alpha));
                 glassMenu.draw(canvas);
             }
+        } else if (iosHeader != null && glassMenu != null) {
+            glassMenu.setAlpha(0);
         }
 
         super.dispatchDraw(canvas);
@@ -1535,6 +1548,18 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         CharSequence subtitle;
         private int sideInset;
 
+        @Override
+        protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+            if (iosHeader == null || child != titleViews[0] && child != titleViews[1]) {
+                return super.drawChild(canvas, child, drawingTime);
+            }
+            canvas.save();
+            iosHeader.transformTitle(canvas, child);
+            boolean drawn = super.drawChild(canvas, child, drawingTime);
+            canvas.restore();
+            return drawn;
+        }
+
         TitleLayout(Context context) {
             super(context);
             setClipChildren(false);
@@ -1685,7 +1710,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             final int available = Math.max(0, width - sideInset * 2);
             for (SimpleTextView view : titleViews) {
                 if (view != null && view.getVisibility() != GONE) {
-                    view.measure(MeasureSpec.makeMeasureSpec(available, MeasureSpec.AT_MOST),
+                    int titleWidth = iosHeader != null ? IosGlassHeader.titleWidth(available) : available;
+                    view.measure(MeasureSpec.makeMeasureSpec(titleWidth, MeasureSpec.AT_MOST),
                         MeasureSpec.makeMeasureSpec(dp(24) + view.getPaddingTop() + view.getPaddingBottom(), MeasureSpec.AT_MOST));
                 }
             }

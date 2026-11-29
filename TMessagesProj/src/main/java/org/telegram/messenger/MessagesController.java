@@ -146,9 +146,12 @@ import java.util.stream.Collectors;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Response;
+import uz.unnarsx.cherrygram.chats.archive.DeletedMessageArchive;
+import uz.unnarsx.cherrygram.chats.filters.MessagesFilterHelper;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
+import uz.unnarsx.cherrygram.core.configs.GhostMode;
 import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
 import uz.unnarsx.cherrygram.donates.adsgram.AdsGramApi;
@@ -283,6 +286,11 @@ public class MessagesController extends BaseController implements NotificationCe
     private LongSparseArray<TLRPC.Dialog> deletingDialogs = new LongSparseArray<>();
     private LongSparseArray<TLRPC.Dialog> clearingHistoryDialogs = new LongSparseArray<>();
 
+    private void notifyBlockedPeersChanged() {
+        MessagesFilterHelper.INSTANCE.invalidateRules();
+        getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+    }
+
     public boolean loadingBlockedPeers = false;
     public LongSparseIntArray blockePeers = new LongSparseIntArray();
     public int totalBlockedCount = -1;
@@ -357,6 +365,9 @@ public class MessagesController extends BaseController implements NotificationCe
 
     private LongSparseArray<ArrayList<Integer>> reloadingMessages = new LongSparseArray<>();
 
+    // Accessed on stageQueue, like the normal read batches.
+    private final HashMap<GhostMode.Receipt, Integer> ghostReadsInFlight = new HashMap<>();
+    private boolean ghostReadsConnected;
     private ArrayList<ReadTask> readTasks = new ArrayList<>();
     private LongSparseArray<ReadTask> readTasksMap = new LongSparseArray<>();
     private ArrayList<ReadTask> repliesReadTasks = new ArrayList<>();
@@ -420,6 +431,8 @@ public class MessagesController extends BaseController implements NotificationCe
     private long lastStatusUpdateTime;
     private int statusRequest;
     private int statusSettingState;
+    private int statusGeneration;
+    private long retryStatusAfter;
     private boolean offlineSent;
     private String uploadingAvatar;
     private final LongSparseArray<ArrayList<MessageObject>> welcomeMessages = new LongSparseArray<>();
@@ -745,6 +758,7 @@ public class MessagesController extends BaseController implements NotificationCe
     public int[][] stargiftsCraftAttributesPermilles;
 
     private final SharedPreferences notificationsPreferences;
+    public final GhostMode ghostMode;
     private final SharedPreferences mainPreferences;
     private final SharedPreferences emojiPreferences;
 
@@ -1264,9 +1278,11 @@ public class MessagesController extends BaseController implements NotificationCe
     public static int PROMO_TYPE_OTHER = 2;
 
     private static class ReadTask {
+        public long owner;
         public long dialogId;
         public long replyId;
         public long monoForumPeerId;
+        public GhostMode.Receipt deferredReceipt;
         public int maxId;
         public int maxDate;
         public long sendRequestTime;
@@ -1567,6 +1583,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public MessagesController(int num) {
         super(num);
+        ghostMode = new GhostMode(getUserConfig().getPreferences());
         ImageLoader.getInstance();
         getMessagesStorage();
         getLocationController();
@@ -6590,6 +6607,8 @@ public class MessagesController extends BaseController implements NotificationCe
         ignoreSetOnline = false;
 
         Utilities.stageQueue.postRunnable(() -> {
+            ghostReadsInFlight.clear();
+            ghostReadsConnected = false;
             readTasks.clear();
             readTasksMap.clear();
             repliesReadTasks.clear();
@@ -6648,8 +6667,6 @@ public class MessagesController extends BaseController implements NotificationCe
         firstGettingTask = false;
         updatingState = false;
         resetingDialogs = false;
-        lastStatusUpdateTime = 0;
-        offlineSent = false;
         registeringForPush = false;
         getDifferenceFirstSync = true;
         uploadingAvatar = null;
@@ -6657,10 +6674,13 @@ public class MessagesController extends BaseController implements NotificationCe
         uploadingWallpaperInfo = null;
         uploadingThemes.clear();
         gettingChatInviters.clear();
-        statusRequest = 0;
-        statusSettingState = 0;
 
         Utilities.stageQueue.postRunnable(() -> {
+            lastStatusUpdateTime = 0;
+            offlineSent = false;
+            statusRequest = statusSettingState = 0;
+            statusGeneration++;
+            retryStatusAfter = 0;
             FileLog.d("cleanup: isUpdating = false");
             getConnectionsManager().setIsUpdating(false);
             updatesQueueChannels.clear();
@@ -7721,12 +7741,12 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (res.full_chat.blocked) {
                         if (index < 0) {
                             blockePeers.put(-chatId, 1);
-                            getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+                            notifyBlockedPeersChanged();
                         }
                     } else {
                         if (index >= 0) {
                             blockePeers.removeAt(index);
-                            getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+                            notifyBlockedPeersChanged();
                         }
                     }
                     exportedChats.put(chatId, res.full_chat.exported_invite);
@@ -7815,12 +7835,12 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (userFull.blocked) {
                         if (index < 0) {
                             blockePeers.put(user.id, 1);
-                            getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+                            notifyBlockedPeersChanged();
                         }
                     } else {
                         if (index >= 0) {
                             blockePeers.removeAt(index);
-                            getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+                            notifyBlockedPeersChanged();
                         }
                     }
                     fullUsers.put(user.id, userFull);
@@ -8774,7 +8794,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (totalBlockedCount >= 0) {
             totalBlockedCount++;
         }
-        getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+        notifyBlockedPeersChanged();
         TLRPC.TL_contacts_block req = new TLRPC.TL_contacts_block();
         if (user != null) {
             req.id = getInputPeer(user);
@@ -8963,7 +8983,7 @@ public class MessagesController extends BaseController implements NotificationCe
         } else {
             req.id = getInputPeer(chat);
         }
-        getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+        notifyBlockedPeersChanged();
         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (callback != null) {
                 callback.run();
@@ -8995,7 +9015,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     blockePeers.put(MessageObject.getPeerId(blocked.peer_id), 1);
                 }
                 loadingBlockedPeers = false;
-                getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+                notifyBlockedPeersChanged();
             }
         }));
     }
@@ -10547,12 +10567,12 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (info.blocked) {
                         if (index < 0) {
                             blockePeers.put(user.id, 1);
-                            getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+                            notifyBlockedPeersChanged();
                         }
                     } else {
                         if (index >= 0) {
                             blockePeers.removeAt(index);
-                            getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+                            notifyBlockedPeersChanged();
                         }
                     }
                 }
@@ -10564,6 +10584,38 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
+    private void updateSessionPresence(long now) {
+        if (SystemClock.elapsedRealtime() < retryStatusAfter) return;
+        long pauseTime = getConnectionsManager().getPauseTime();
+        boolean online = !(ghostMode.isEnabled() && ghostMode.hideOnline()) && !ignoreSetOnline &&
+                pauseTime == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue;
+        if (online) {
+            if (ApplicationLoader.mainInterfacePausedStageQueueTime == 0 || Math.abs(now - ApplicationLoader.mainInterfacePausedStageQueueTime) <= 1000) return;
+            boolean fresh = !offlineSent && lastStatusUpdateTime != 0 && Math.abs(now - lastStatusUpdateTime) < 55000;
+            if (statusSettingState == 1 || (statusSettingState != 2 && fresh)) return;
+        } else if (statusSettingState == 2 || (offlineSent && statusSettingState != 1) || Math.abs(now - pauseTime) < 2000) {
+            return;
+        }
+
+        // A toggle can reverse a request already in flight. A late callback must not restore its state.
+        int generation = ++statusGeneration;
+        if (statusRequest != 0) getConnectionsManager().cancelRequest(statusRequest, true);
+        statusSettingState = online ? 1 : 2;
+        TL_account.updateStatus req = new TL_account.updateStatus();
+        req.offline = !online;
+        statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
+            if (generation != statusGeneration) return;
+            statusRequest = statusSettingState = 0;
+            if (error == null) {
+                offlineSent = !online;
+                if (online) lastStatusUpdateTime = System.currentTimeMillis();
+            } else {
+                lastStatusUpdateTime = 0;
+                retryStatusAfter = SystemClock.elapsedRealtime() + 5000;
+            }
+        });
+    }
+
     public void updateTimerProc() {
         long currentTime = System.currentTimeMillis();
 
@@ -10571,49 +10623,11 @@ public class MessagesController extends BaseController implements NotificationCe
         checkReadTasks();
 
         if (getUserConfig().isClientActivated()) {
-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
-                if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
-                    if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
-                        statusSettingState = 1;
-
-                        if (statusRequest != 0) {
-                            getConnectionsManager().cancelRequest(statusRequest, true);
-                        }
-
-                        TL_account.updateStatus req = new TL_account.updateStatus();
-                        req.offline = false;
-                        statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
-                            if (error == null) {
-                                lastStatusUpdateTime = System.currentTimeMillis();
-                                offlineSent = false;
-                                statusSettingState = 0;
-                            } else {
-                                if (lastStatusUpdateTime != 0) {
-                                    lastStatusUpdateTime += 5000;
-                                }
-                            }
-                            statusRequest = 0;
-                        });
-                    }
-                }
-            } else if (statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
-                statusSettingState = 2;
-                if (statusRequest != 0) {
-                    getConnectionsManager().cancelRequest(statusRequest, true);
-                }
-                TL_account.updateStatus req = new TL_account.updateStatus();
-                req.offline = true;
-                statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
-                    if (error == null) {
-                        offlineSent = true;
-                    } else {
-                        if (lastStatusUpdateTime != 0) {
-                            lastStatusUpdateTime += 5000;
-                        }
-                    }
-                    statusRequest = 0;
-                });
-            }
+            updateSessionPresence(currentTime);
+            int state = getConnectionsManager().getConnectionState();
+            boolean connected = state == ConnectionsManager.ConnectionStateConnected || state == ConnectionsManager.ConnectionStateUpdating;
+            if (connected && !ghostReadsConnected) flushReadyGhostReads();
+            ghostReadsConnected = connected;
 
             if (updatesQueueChannels.size() != 0) {
                 for (int a = 0; a < updatesQueueChannels.size(); a++) {
@@ -11457,8 +11471,8 @@ public class MessagesController extends BaseController implements NotificationCe
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
             return false;
         }
-        final long selfId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
-        if (dialogId == selfId) {
+        final long selfId = getUserConfig().getClientUserId();
+        if (dialogId == selfId || ghostMode.hidesActivity(dialogId, selfId) && !isMonoForum(dialogId)) {
             return false;
         }
         if (dialogId < 0) {
@@ -14634,37 +14648,130 @@ public class MessagesController extends BaseController implements NotificationCe
         }
     }
 
+    private boolean deferGhostRead(ReadTask task) {
+        return task.monoForumPeerId == 0 && !isMonoForum(task.dialogId) && ghostMode.deferRead(task.dialogId, task.owner, task.replyId, task.maxId);
+    }
+
+    // A normal five-second read task may already exist when Ghost is enabled.
     private void completeReadTask(ReadTask task) {
-        if (task.replyId != 0 && task.monoForumPeerId == 0) {
-            TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
-            req.msg_id = (int) task.replyId;
-            req.peer = getInputPeer(task.dialogId);
-            req.read_max_id = task.maxId;
-            getConnectionsManager().sendRequest(req, (response, error) -> {
+        if (task.owner != getUserConfig().getClientUserId()) return;
+        if (deferGhostRead(task)) return;
+        sendReadTask(task);
+    }
 
-            });
-        } else if (!DialogObject.isEncryptedDialog(task.dialogId)) {
-            TLRPC.InputPeer inputPeer = getInputPeer(task.dialogId);
+    public void onGhostSettingsChanged() {
+        final long selfId = getUserConfig().getClientUserId();
+        Utilities.stageQueue.postRunnable(() -> {
+            if (selfId == 0 || selfId != getUserConfig().getClientUserId()) return;
+            retryStatusAfter = 0;
+            updateSessionPresence(System.currentTimeMillis());
+            // Move already-batched reads before a fast reply can overtake their five-second timer.
+            for (int i = readTasks.size() - 1; i >= 0; i--) {
+                ReadTask task = readTasks.get(i);
+                if (task.owner == selfId && deferGhostRead(task)) {
+                    readTasks.remove(i);
+                    readTasksMap.remove(task.dialogId);
+                }
+            }
+            for (int i = repliesReadTasks.size() - 1; i >= 0; i--) {
+                ReadTask task = repliesReadTasks.get(i);
+                if (task.owner == selfId && deferGhostRead(task)) {
+                    repliesReadTasks.remove(i);
+                    threadsReadTasksMap.remove(task.dialogId + "_" + task.replyId);
+                }
+            }
+            flushReadyGhostReads();
+        });
+    }
+
+    private void flushReadyGhostReads() {
+        final long owner = getUserConfig().getClientUserId();
+        for (GhostMode.Receipt key : ghostMode.pendingReceipts()) sendDeferredRead(key, owner);
+    }
+
+    public void onGhostReplySent(long owner, TLRPC.Message sent, long sourceThread) {
+        long did = sent.dialog_id;
+        if (owner == 0 || owner != getUserConfig().getClientUserId() || sent.id <= 0 ||
+                !ghostMode.markReadAfterSend() || !ghostMode.holdsReads(did, owner) || isMonoForum(did)) return;
+        // A cross-chat quote or a reply to a root does not establish which history the user read.
+        // Prefer the originating composer. On process-restored retries only use an explicit topic.
+        long topicId = sourceThread;
+        boolean forum = isForum(did);
+        if (sourceThread < 0 || sourceThread == 0 && forum) {
+            int flags = !forum ? 0 : did > 0 ? MessagesStorage.FORUM_TYPE_BOT : MessagesStorage.FORUM_TYPE_CHAT;
+            topicId = MessageObject.getTopicId(currentAccount, sent, flags);
+            if (sourceThread < 0 && did < 0 && topicId == 0) return;
+        }
+        if (topicId < 0 || topicId > Integer.MAX_VALUE) return;
+        GhostMode.Receipt key = new GhostMode.Receipt(did, topicId);
+        int sentId = sent.id;
+        Utilities.stageQueue.postRunnable(() -> {
+            if (owner != getUserConfig().getClientUserId()) return;
+            ghostMode.releaseAfterReply(key, sentId);
+            sendDeferredRead(key, owner);
+        });
+    }
+
+    public void sendGhostReceipt(long owner, GhostMode.Receipt key, int throughId) {
+        if (owner == 0 || throughId <= 0) return;
+        Utilities.stageQueue.postRunnable(() -> {
+            if (owner != getUserConfig().getClientUserId()) return;
+            ghostMode.authorize(key, throughId);
+            sendDeferredRead(key, owner);
+        });
+    }
+
+    private void sendDeferredRead(GhostMode.Receipt key, long owner) {
+        long did = key.dialogId();
+        int maxId = ghostMode.readyToSend(key, owner);
+        if (maxId <= 0 || ghostReadsInFlight.containsKey(key) || owner == 0 || owner == did || key.topicId() < 0 || key.topicId() > Integer.MAX_VALUE) return;
+        // Resolve the correct input peer even if we just restarted. Do not guess a channel's peer type.
+        if (DialogObject.isUserDialog(did)) {
+            if (getUser(did) == null) putUser(getMessagesStorage().getUserSync(did), true);
+            if (getUser(did) == null) return;
+        } else if (DialogObject.isChatDialog(did)) {
+            if (getChat(-did) == null) putChat(getMessagesStorage().getChatSync(-did), true);
+            if (getChat(-did) == null || isMonoForum(did)) return;
+        } else return;
+        if (owner != getUserConfig().getClientUserId() || maxId > ghostMode.readyToSend(key, owner)) return;
+        ReadTask task = new ReadTask();
+        task.owner = owner;
+        task.dialogId = did;
+        task.replyId = key.topicId();
+        task.maxId = maxId;
+        task.deferredReceipt = key;
+        ghostReadsInFlight.put(key, maxId);
+        sendReadTask(task);
+    }
+
+    private void finishGhostRead(ReadTask task, int sentMaxId, TLObject response, TLRPC.TL_error error) {
+        GhostMode.Receipt key = task.deferredReceipt;
+        if (key == null || task.owner != getUserConfig().getClientUserId()) return;
+        if (!ghostReadsInFlight.remove(key, sentMaxId)) return;
+        if (error == null && response != null && !(response instanceof TLRPC.TL_boolFalse)) {
+            ghostMode.acknowledge(key, sentMaxId);
+            sendDeferredRead(key, task.owner); // a second authorized watermark may have arrived in flight
+        }
+        // Leave failures on disk; manual confirmation, a policy change or reconnect can retry.
+    }
+
+    private void sendReadTask(ReadTask task) {
+        if (!DialogObject.isEncryptedDialog(task.dialogId)) {
+            TLRPC.InputPeer peer = getInputPeer(task.dialogId);
             TLObject req;
-
             if (task.monoForumPeerId != 0) {
                 TLRPC.TL_messages_readSavedHistory request = new TLRPC.TL_messages_readSavedHistory();
-                request.parent_peer = getInputPeer(task.dialogId);
+                request.parent_peer = peer;
                 request.peer = getInputPeer(task.monoForumPeerId);
                 request.max_id = task.maxId;
                 req = request;
-            } else if (inputPeer instanceof TLRPC.TL_inputPeerChannel) {
-                TLRPC.TL_channels_readHistory request = new TLRPC.TL_channels_readHistory();
-                request.channel = getInputChannel(-task.dialogId);
-                request.max_id = task.maxId;
-                req = request;
             } else {
-                TLRPC.TL_messages_readHistory request = new TLRPC.TL_messages_readHistory();
-                request.peer = inputPeer;
-                request.max_id = task.maxId;
-                req = request;
+                req = CloudReadHistory.request(peer, (int) task.replyId, task.maxId);
             }
+            final int sentMaxId = task.maxId;
             getConnectionsManager().sendRequest(req, (response, error) -> {
+                if (task.owner != getUserConfig().getClientUserId()) return;
+                finishGhostRead(task, sentMaxId, response, error);
                 if (error == null) {
                     if (response instanceof TLRPC.TL_messages_affectedMessages) {
                         TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
@@ -14874,7 +14981,11 @@ public class MessagesController extends BaseController implements NotificationCe
         }
 
         if (createReadTask) {
+            final long owner = getUserConfig().getClientUserId();
             Utilities.stageQueue.postRunnable(() -> {
+                if (owner == 0 || owner != getUserConfig().getClientUserId()) return;
+                // Persist immediately, before batching: the reply may arrive before a read task is due.
+                if (monoForumPeerId == 0 && !isMonoForum(dialogId) && ghostMode.deferRead(dialogId, owner, threadId, maxPositiveId)) return;
                 ReadTask currentReadTask;
                 if (threadId != 0) {
                     currentReadTask = threadsReadTasksMap.get(dialogId + "_" + threadId);
@@ -14883,6 +14994,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 if (currentReadTask == null) {
                     currentReadTask = new ReadTask();
+                    currentReadTask.owner = owner;
                     currentReadTask.dialogId = dialogId;
                     currentReadTask.replyId = threadId;
                     currentReadTask.monoForumPeerId = monoForumPeerId;
@@ -17693,6 +17805,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     protected void deleteMessagesByPush(long dialogId, ArrayList<Integer> ids, long channelId) {
+        final long owner = DeletedMessageArchive.isEnabled(currentAccount) ? getUserConfig().getClientUserId() : 0;
+        final int deletedAt = getConnectionsManager().getCurrentTime();
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
             AndroidUtilities.runOnUIThread(() -> {
                 getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ids, channelId, false);
@@ -17719,6 +17833,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
             });
+            DeletedMessageArchive.capture(currentAccount, owner, dialogId, ids, deletedAt);
             getMessagesStorage().deletePushMessages(dialogId, ids);
             ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(dialogId, ids, false, true, 0, 0);
             getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, ids, dialogIds);
@@ -19328,7 +19443,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     } else {
                         blockePeers.delete(id);
                     }
-                    getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+                    notifyBlockedPeersChanged();
                     getStoriesController().updateBlockUser(id, finalUpdate.blocked_my_stories_from, false);
                 }));
             } else if (baseUpdate instanceof TL_update.TL_updateServiceNotification) {
@@ -21389,7 +21504,10 @@ public class MessagesController extends BaseController implements NotificationCe
             for (int a = 0, size = deletedMessages.size(); a < size; a++) {
                 long key = deletedMessages.keyAt(a);
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
+                long owner = DeletedMessageArchive.isEnabled(currentAccount) ? getUserConfig().getClientUserId() : 0;
+                int deletedAt = getConnectionsManager().getCurrentTime();
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                    DeletedMessageArchive.capture(currentAccount, owner, key, arrayList, deletedAt);
                     ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
                     getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
                 });

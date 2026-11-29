@@ -1,5 +1,7 @@
 package org.telegram.ui.recyclerview;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -45,6 +47,9 @@ import java.util.List;
 public class ChatListItemAnimator extends DefaultItemAnimator {
 
     public static final long DEFAULT_DURATION = 250;
+    public static long sendDuration(long stock) {
+        return IphoneMotion.enabled() ? (IosGlassMotion.motionAllowed() ? 300 : 0) : stock;
+    }
     public static final Interpolator DEFAULT_INTERPOLATOR = new CubicBezierInterpolator(0.19919472913616398, 0.010644531250000006, 0.27920937042459737, 0.91025390625);
 
     @Nullable
@@ -352,7 +357,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         }
         if (activity != null && chatMessageCell != null && activity.animatingMessageObjects.contains(chatMessageCell.getMessageObject())) {
             activity.animatingMessageObjects.remove(chatMessageCell.getMessageObject());
-            if (activity.getChatActivityEnterView().canShowMessageTransition()) {
+            if (activity.getChatActivityEnterView().canShowMessageTransition() && (!IphoneMotion.enabled() || IosGlassMotion.motionAllowed())) {
                 if (chatMessageCell.getMessageObject().isVoice()) {
                     if (Math.abs(view.getTranslationY()) < view.getMeasuredHeight() * 3f) {
                         VoiceMessageEnterTransition transition = new VoiceMessageEnterTransition(chatMessageCell, activity.getChatActivityEnterView(), recyclerListView, activity.messageEnterTransitionContainer, resourcesProvider);
@@ -1629,7 +1634,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
 
     @Override
     public long getMoveDuration() {
-        return DEFAULT_DURATION;
+        return sendDuration(DEFAULT_DURATION);
     }
 
     @Override

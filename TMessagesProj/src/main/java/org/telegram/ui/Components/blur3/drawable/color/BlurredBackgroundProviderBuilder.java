@@ -2,10 +2,16 @@ package org.telegram.ui.Components.blur3.drawable.color;
 
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import android.os.Build;
 import androidx.annotation.ColorInt;
+import org.telegram.utils.glass.GlassEngine;
+import org.telegram.utils.glass.GlassSettings;
 
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Stories.DarkThemeResourceProvider;
+
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvider {
     private final Theme.ResourcesProvider resourcesProvider;
@@ -18,6 +24,21 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
 
     public interface ColorProvider {
         int getColor(Theme.ResourcesProvider resourcesProvider, boolean isDark);
+    }
+
+    private IosGlassMaterial material;
+
+    @Override public boolean isIosPanel() {
+        return material == IosGlassMaterial.CLEAR || material == IosGlassMaterial.REGULAR;
+    }
+
+    @Override public int staticPanelColor(int fill) {
+        return material != null ? material.tint(fill, isDark(), false) : fill;
+    }
+
+    public BlurredBackgroundProviderBuilder setIosMaterial(IosGlassMaterial material) {
+        this.material = material;
+        return this;
     }
 
     private ColorProvider shadowColor;
@@ -83,17 +104,26 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
 
     @Override
     public int getBackgroundColor() {
-        return get(backgroundColor, 0);
+        final int base = get(backgroundColor, 0);
+        if (material == null) return base;
+        final GlassSettings settings = GlassEngine.peekGlassSettings();
+        return settings.iosStyle ? material.tint(base, isDark(), settings.isBlurEnabled && Build.VERSION.SDK_INT >= 31) : base;
     }
 
     @Override
     public int getStrokeColorTop() {
+        if (material != null && IosGlassSurface.enabled()) return IosGlassMaterial.highlight(reflectionTint());
         return get(strokeColorTop, 0);
     }
 
     @Override
     public int getStrokeColorBottom() {
+        if (material != null && IosGlassSurface.enabled()) return IosGlassMaterial.shade(reflectionTint());
         return get(strokeColorBottom, 0);
+    }
+
+    private int reflectionTint() {
+        return IosGlassSurface.themedTint(get(backgroundColor, 0), resourcesProvider);
     }
 
     @Override

@@ -365,13 +365,13 @@ import uz.unnarsx.cherrygram.profile.CGProfileAvatarEffectsLayout;
 import uz.unnarsx.cherrygram.profile.CGProfileGiftsView;
 import uz.unnarsx.cherrygram.Extra;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper;
 import uz.unnarsx.cherrygram.core.ui.mainTabs.MainTabsManager;
 import uz.unnarsx.cherrygram.helpers.ProfileActivityHelper;
 import uz.unnarsx.cherrygram.donates.BadgeHelper;
 import uz.unnarsx.cherrygram.misc.Constants;
 import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class ProfileActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, DialogsActivity.DialogsActivityDelegate, SharedMediaLayout.SharedMediaPreloaderDelegate, ImageUpdater.ImageUpdaterDelegate, SharedMediaLayout.Delegate, MainTabsActivity.TabFragmentDelegate {
     private RecyclerListView listView;
@@ -3073,12 +3073,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (sharedMediaLayout != null && sharedMediaLayout.isInFastScroll() && sharedMediaLayout.isPinnedToTop()) {
                     return sharedMediaLayout.dispatchFastScrollEvent(ev);
                 }
-                if (sharedMediaLayout != null && sharedMediaLayout.checkPinchToZoom(ev)) {
-                    return true;
-                }
-                if (avatarContainer2 != null && avatarContainer2.dispatchGiftTouch(ev)) {
-                    return true;
-                }
+                if (avatarContainer2 != null && avatarContainer2.dispatchGiftTouch(ev, replayProfileDown)) return true;
+                return dispatchProfileContent(ev);
+            }
+
+            private final java.util.function.Consumer<MotionEvent> replayProfileDown = this::dispatchProfileContent;
+
+            private boolean dispatchProfileContent(MotionEvent ev) {
+                if (sharedMediaLayout != null && sharedMediaLayout.checkPinchToZoom(ev)) return true;
                 return super.dispatchTouchEvent(ev);
             }
 
@@ -3881,7 +3883,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             balanceView = new ProfileBalanceView(context, resourcesProvider);
             musicView.setTrailingView(balanceView);
             if (buttonsGlass != null) {
-                musicView.setGlassFactory(buttonsGlass.actionsFactory);
+                musicView.setButtonsGlass(buttonsGlass);
             }
             balanceView.setOnClickListener(v -> {
                 if (userInfo != null && userInfo.wallet_card != null && getParentActivity() != null) {
@@ -3936,7 +3938,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             });
 
-            actionsView = new ProfileActionsView(context, cgActionsHeight());
+            actionsView = new ProfileActionsView(context, cgActionsHeight(), peerResourcesProvider);
             setActionsMode();
             updateNotifications(false);
 
@@ -5767,7 +5769,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         if (CherrygramAppearanceConfig.INSTANCE.getNewProfileDesign()) {
             CGProfileGiftsView cgGiftsView = new CGProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
-            avatarContainer2.setGiftsView(currentAccount, cgGiftsView, avatarGooey, avatarContainer, storyView, topView, this::cgOnMusicPlaying);
+            avatarContainer2.bind(currentAccount, getDialogId(), cgGiftsView, storyView, topView, this::cgOnMusicPlaying);
             giftsView = cgGiftsView;
         } else {
             giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
@@ -6177,12 +6179,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public int getStrokeColorTop() {
-            return ColorUtils.blendARGB(0x20FFFFFF, headerMenuGlassColors.getStrokeColorTop(), getHeaderSimpleFactor());
+            final int edge = IosGlassSurface.enabled() && buttonsGlass != null ? buttonsGlass.actionColors.getStrokeColorTop() : 0x20FFFFFF;
+            return ColorUtils.blendARGB(edge, headerMenuGlassColors.getStrokeColorTop(), getHeaderSimpleFactor());
         }
 
         @Override
         public int getStrokeColorBottom() {
-            return ColorUtils.blendARGB(0x14FFFFFF, headerMenuGlassColors.getStrokeColorBottom(), getHeaderSimpleFactor());
+            final int edge = IosGlassSurface.enabled() && buttonsGlass != null ? buttonsGlass.actionColors.getStrokeColorBottom() : 0x14FFFFFF;
+            return ColorUtils.blendARGB(edge, headerMenuGlassColors.getStrokeColorBottom(), getHeaderSimpleFactor());
         }
     };
 
@@ -8246,16 +8250,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private void setupHeaderGlass() {
         final BaseFragmentSimpleGlass glass = getBaseSimpleGlass();
-        buttonsGlass = new ProfileButtonsGlass(glassEngine, glass);
+        buttonsGlass = new ProfileButtonsGlass(glassEngine, glass, peerResourcesProvider);
         if (topView != null) {
             buttonsGlass.setButtonColor(topView.btnColor, topView.hasColorById);
         }
         buttonsGlass.setPhotoProgress(buttonsPhotoProgress);
         if (actionsView != null) {
-            actionsView.setGlassFactory(buttonsGlass.actionsFactory);
+            actionsView.setButtonsGlass(buttonsGlass);
         }
         if (musicView != null) {
-            musicView.setGlassFactory(buttonsGlass.actionsFactory);
+            musicView.setButtonsGlass(buttonsGlass);
         }
         simpleActionBar.setButtonsGlass(buttonsGlass.headerFactory);
         simpleActionBar.setMenuGlassStroke(false);
@@ -10091,8 +10095,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public boolean isSwipeBackEnabled(MotionEvent event) {
-        if (event != null && giftsView instanceof CGProfileGiftsView && ((CGProfileGiftsView) giftsView).isInCarouselZoneOnScreen(event.getRawX(), event.getRawY())) {
-            return false;
+        if (event != null && giftsView instanceof CGProfileGiftsView) {
+            CGProfileGiftsView carousel = (CGProfileGiftsView) giftsView;
+            if (carousel.ownsGesture(event) || carousel.isInCarouselZoneOnScreen(event.getRawX(), event.getRawY())) return false;
         }
         if (avatarsViewPager != null && avatarsViewPager.getVisibility() == View.VISIBLE && avatarsViewPager.getRealCount() > 1) {
             avatarsViewPager.getHitRect(rect);
@@ -12015,11 +12020,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (userInfo != null && userInfo.stars_rating != null && userInfo.stars_rating.stars < 0) {
                         newString2 = getString(R.string.StarRatingLevelNegative).toLowerCase(Locale.ROOT);
                     } else {
-                        if (CherrygramCoreConfig.isDevBuild() || CherrygramCoreConfig.isStandalonePremiumBuild()) {
-                            newString2 = LocaleController.formatUserStatus(currentAccount, user, isOnline, shortStatus ? new boolean[1] : null);
-                        } else {
-                            newString2 = LocaleController.getString(R.string.Online);
-                        }
+                        newString2 = LocaleController.formatUserStatus(currentAccount, user, isOnline, shortStatus ? new boolean[1] : null);
                     }
                 }
             } else if (user.id == UserObject.VERIFY) {
@@ -12190,11 +12191,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (userInfo != null && userInfo.stars_rating != null && userInfo.stars_rating.stars < 0) {
                         newString2 = getString(R.string.StarRatingLevelNegative).toLowerCase(Locale.ROOT);
                     } else {
-                        if (CherrygramCoreConfig.isDevBuild() || CherrygramCoreConfig.isStandalonePremiumBuild()) {
-                            newString2 = LocaleController.formatUserStatus(currentAccount, user, isOnline, shortStatus ? new boolean[1] : null);
-                        } else {
-                            newString2 = LocaleController.getString(R.string.Online);
-                        }
+                        newString2 = LocaleController.formatUserStatus(currentAccount, user, isOnline, shortStatus ? new boolean[1] : null);
                     }
                 }
                 photoDescriptionText = LocaleController.getString(R.string.FallbackTooltip);

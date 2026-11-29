@@ -101,6 +101,10 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 import uz.unnarsx.cherrygram.core.VibrateUtil;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 public class ActionBarLayout extends FrameLayout implements INavigationLayout, FloatingDebugProvider {
 
     public boolean highlightActionButtons = false;
@@ -826,7 +830,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             scrimPaint = new Paint();
         }
 
-        if (USE_ACTIONBAR_CROSSFADE) {
+        if (customBarCrossfade || navigationStyle == CherrygramCoreConfig.ANIMATION_FOLLOW_STYLE) {
             setWillNotDraw(false);
         }
 
@@ -1212,6 +1216,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         }
     }
 
+    private IosGlassSurface navigationLight;
     private final AnimatedFloat hasSheetsAnimator = new AnimatedFloat(this, 280, CubicBezierInterpolator.EASE_OUT_QUINT);
 
 
@@ -1243,7 +1248,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             bottomSheetTabsClip.clip(canvas, withShadow, isKeyboardVisible, getWidth(), (int) getY() + getHeight(), 1.0f);
             withShadow = false;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSheet && (!USE_SPRING_ANIMATION || !transitionAnimationInProgress) && (translationX != 0 || overrideWidthOffset != -1)) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSheet && (!springNavigation() || !transitionAnimationInProgress) && (translationX != 0 || overrideWidthOffset != -1)) {
             if (child == containerView) {
                 final WindowInsets insets = getRootWindowInsets();
                 if (insets != null) {
@@ -1310,6 +1315,25 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             drawPreviewDrawables(canvas, containerView);
         }
         final boolean result = super.drawChild(canvas, child, drawingTime);
+        final boolean phoneSlide = iphoneNavigation() && !isSheet && !inPreviewMode && !transitionAnimationPreviewMode &&
+                (startedTracking || animationInProgress || transitionAnimationInProgress && currentSpringAnimation != null);
+        if (phoneSlide && width > 0 && child == (onCloseAnimationEndRunnable != null ? containerView : containerViewBack)) {
+            scrimPaint.setColor(IphoneMotion.dimAlpha(innerTranslationX / width) << 24);
+            canvas.drawRect(0, getTop(width - (int) innerTranslationX, width), getWidth(), getHeight(), scrimPaint);
+        }
+        // Use the actual foreground child (containerViewBack on a pop), inside the existing
+        // rounded/predictive-back clip. At rest, in previews, and on pure fades there is no band.
+        if ((child == containerView || child == containerViewBack) && (innerTranslationX > 0 || transitionAnimationInProgress)
+                && !inPreviewMode && !transitionAnimationPreviewMode && !isSheet && width > 0
+                && !phoneSlide && child.getTranslationX() > 0 && child.getAlpha() > 0 && IosGlassMotion.showsMovingLight()) {
+            if (navigationLight == null) navigationLight = new IosGlassSurface();
+            final BaseFragment fragment = getLastFragment();
+            final Theme.ResourcesProvider provider = fragment == null ? null : fragment.getResourceProvider();
+            final int tint = Theme.getColor(Theme.key_featuredStickers_addButton, provider);
+            final float travel = innerTranslationX > 0 ? child.getTranslationX() / width : animationProgress;
+            navigationLight.drawTravel(canvas, child.getX(), child.getTop(), child.getX() + dp(12), child.getBottom(),
+                    0, tint, travel, child.getAlpha() * .62f);
+        }
         canvas.restoreToCount(restoreCount);
 
         if (pixelDimView != null && (child == containerView || child == containerViewBack)) {
@@ -1340,7 +1364,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             int widthOffset = overrideWidthOffset != -1 ? overrideWidthOffset : width - translationX;
             int top = getTop(widthOffset, (float) width);
             if (child == containerView) {
-                final int alpha = USE_SPRING_ANIMATION || USE_PIXEL_ANIMATION ? MathUtils.clamp(255 * widthOffset / width, 0, 255) : MathUtils.clamp(255 * widthOffset / dp(20), 0, 255);
+                final int alpha = springNavigation() || pixelNavigation() ? MathUtils.clamp(255 * widthOffset / width, 0, 255) : MathUtils.clamp(255 * widthOffset / dp(20), 0, 255);
                 if (alpha > 0) {
                     final int tabsHeight = getBottomTabsHeight(false);
                     final int additionalHeight;
@@ -1361,9 +1385,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         layerShadowDrawable.draw(canvas);
                     }
                 }
-            } else if (child == containerViewBack) {
+            } else if (!phoneSlide && child == containerViewBack) {
                 float opacity = MathUtils.clamp(widthOffset / (float) width, 0, 0.8f);
-                scrimPaint.setColor(Color.argb((int) ((USE_SPRING_ANIMATION || USE_PIXEL_ANIMATION ? USE_ACTIONBAR_CROSSFADE ? 0x29 : 0x7a : 120) * opacity), 0x00, 0x00, 0x00));
+                scrimPaint.setColor(Color.argb((int) ((springNavigation() || pixelNavigation() ? crossfadeBars() ? 0x29 : 0x7a : 120) * opacity), 0x00, 0x00, 0x00));
                 if (overrideWidthOffset != -1) {
                     canvas.drawRect(0, top, getWidth(), getHeight() * 1.5f, scrimPaint);
                 } else {
@@ -1513,14 +1537,46 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         containerViewBack.setTranslationX(0);
         containerView.setLayerType(LAYER_TYPE_NONE, null);
         setInnerTranslationX(0);
-        if (USE_ACTIONBAR_CROSSFADE) {
+        if (crossfadeBars()) {
             invalidateActionBars();
         }
+    }
+
+    private IphoneMotion.Swipe iphoneSwipe;
+    private int iphonePanStart; // retain the displacement consumed by Android's gesture arbitration
+    private SpringAnimation trackingSpring;
+
+    private void stopTrackingSpring() {
+        if (trackingSpring != null) trackingSpring.cancel();
+        trackingSpring = null;
+        iphoneSwipe = null;
+    }
+
+    private void moveIphoneSwipe(MotionEvent event, int dx) {
+        int width = Math.max(1, containerView.getMeasuredWidth());
+        velocityTracker.computeCurrentVelocity(1000);
+        iphoneSwipe.sample(event.getEventTime(), dx, velocityTracker.getXVelocity(startedTrackingPointerId), true);
+        float target = iphoneSwipe.target();
+        if (!IosGlassMotion.motionAllowed()) {
+            if (trackingSpring != null) trackingSpring.cancel();
+            updateTransitionProgress(width * target, target, false);
+            return;
+        }
+        if (trackingSpring == null) {
+            trackingSpring = new SpringAnimation(new FloatValueHolder(0));
+            trackingSpring.setSpring(new SpringForce(0).setStiffness(IphoneMotion.TRACK_K).setDampingRatio(IphoneMotion.RELEASE_DAMPING));
+            trackingSpring.addUpdateListener((a, value, velocity) -> {
+                float p = IphoneMotion.clamp(value / SPRING_MULTIPLIER);
+                updateTransitionProgress(containerView.getMeasuredWidth() * p, p, false);
+            });
+        }
+        trackingSpring.animateToFinalPosition(target * SPRING_MULTIPLIER);
     }
 
     private void prepareForMoving() {
         maybeStartTracking = false;
         startedTracking = true;
+        if (iphoneNavigation() && !predictiveInput) iphoneSwipe = new IphoneMotion.Swipe(containerView.getMeasuredWidth(), AndroidUtilities.density);
         layoutToIgnore = containerViewBack;
         containerViewBack.setVisibility(View.VISIBLE);
         beginTrackingSent = false;
@@ -1573,7 +1629,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         currentFragment.prepareFragmentToSlide(true, true);
         lastFragment.prepareFragmentToSlide(false, true);
 
-        if (USE_ACTIONBAR_CROSSFADE) {
+        if (crossfadeBars()) {
             swipeProgress = 0f;
             invalidateActionBars();
         }
@@ -1595,10 +1651,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     }
                     startedTrackingPointerId = ev.getPointerId(0);
                     maybeStartTracking = true;
-                    startedTrackingX = (int) ev.getX();
+                    startedTrackingX = iphonePanStart = (int) ev.getX();
                     startedTrackingY = (int) ev.getY();
-                    if (velocityTracker != null) {
-                        velocityTracker.clear();
+                    if (velocityTracker != null) velocityTracker.clear();
+                    if (iphoneNavigation()) {
+                        if (velocityTracker == null) velocityTracker = VelocityTracker.obtain();
+                        velocityTracker.addMovement(ev);
                     }
                 } else if (ev != null && ev.getAction() == MotionEvent.ACTION_MOVE && ev.getPointerId(0) == startedTrackingPointerId) {
                     if (velocityTracker == null) {
@@ -1607,11 +1665,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     int dx = Math.max(0, (int) (ev.getX() - startedTrackingX));
                     int dy = Math.abs((int) ev.getY() - startedTrackingY);
                     velocityTracker.addMovement(ev);
-                    if (!transitionAnimationInProgress && !inPreviewMode && maybeStartTracking && !startedTracking && dx >= AndroidUtilities.getPixelsInCM(0.4f, true) && Math.abs(dx) / 3 > dy) {
+                    if (!transitionAnimationInProgress && !inPreviewMode && maybeStartTracking && !startedTracking && dx >= (iphoneNavigation() ? dp(2) : AndroidUtilities.getPixelsInCM(0.4f, true)) && Math.abs(dx) / 3 > dy) {
                         BaseFragment currentFragment = fragmentsStack.get(fragmentsStack.size() - 1);
                         if (currentFragment.canBeginSlide() && findScrollingChild(this, ev.getX(), ev.getY()) == null) {
                             startedTrackingX = (int) ev.getX();
                             prepareForMoving();
+                            if (iphoneSwipe != null) moveIphoneSwipe(ev, dx);
                         } else {
                             maybeStartTracking = false;
                         }
@@ -1624,14 +1683,16 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                             currentFragment.onBeginSlide();
                             beginTrackingSent = true;
                         }
-                        if (newBackTransitions()) {
+                        if (iphoneSwipe != null) {
+                            moveIphoneSwipe(ev, (int) (ev.getX() - iphonePanStart));
+                        } else if (newBackTransitions()) {
                             containerView.setTranslationX(dx / (float) getWidth() * (5 * dp(56)));
                             setInnerTranslationX(dx / (float) getWidth() * (5 * dp(56)));
                         } else {
                             containerView.setTranslationX(dx);
-                            if (USE_SPRING_ANIMATION || USE_PIXEL_ANIMATION) {
-                                containerViewBack.setTranslationX(-(containerView.getMeasuredWidth() - dx) * 0.35f);
-                                if (USE_ACTIONBAR_CROSSFADE) {
+                            if (springNavigation() || pixelNavigation()) {
+                                containerViewBack.setTranslationX(-(containerView.getMeasuredWidth() - dx) * parallax());
+                                if (crossfadeBars()) {
                                     swipeProgress = MathUtils.clamp((float) dx / containerView.getMeasuredWidth(), 0f, 1f);
                                 }
                             }
@@ -1648,7 +1709,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     if (!inPreviewMode && !transitionAnimationPreviewMode && !startedTracking && currentFragment.isSwipeBackEnabled(ev)) {
                         float velX = velocityTracker.getXVelocity();
                         float velY = velocityTracker.getYVelocity();
-                        if (velX >= 3500 && velX > Math.abs(velY) && currentFragment.canBeginSlide()) {
+                        if (ev.getActionMasked() != MotionEvent.ACTION_CANCEL && velX >= 3500 && velX > Math.abs(velY) && currentFragment.canBeginSlide()) {
                             startedTrackingX = (int) ev.getX();
                             prepareForMoving();
                             if (!beginTrackingSent) {
@@ -1663,7 +1724,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         float x = containerView.getX();
                         float velX = velocityTracker.getXVelocity();
                         float velY = velocityTracker.getYVelocity();
-                        final boolean backAnimation = (newBackTransitions() ? x < dp(56) / 2 || velX < -1000 : x < containerView.getMeasuredWidth() / 3.0f) && (velX < 3500 || Math.abs(velX) < Math.abs(velY));
+                        final boolean backAnimation;
+                        if (iphoneSwipe != null) {
+                            iphoneSwipe.sample(ev.getEventTime(), ev.getX() - iphonePanStart, velX, false);
+                            backAnimation = ev.getActionMasked() == MotionEvent.ACTION_CANCEL || !iphoneSwipe.finishes();
+                            velX = ev.getActionMasked() == MotionEvent.ACTION_CANCEL ? 0f : iphoneSwipe.releaseVelocity(velX);
+                        } else backAnimation = (newBackTransitions() ? x < dp(56) / 2 || velX < -1000 : x < containerView.getMeasuredWidth() / 3.0f) && (velX < 3500 || Math.abs(velX) < Math.abs(velY));
                         animateBackEndAnimation(backAnimation, velX);
                     } else {
                         maybeStartTracking = false;
@@ -1677,6 +1743,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         velocityTracker.recycle();
                         velocityTracker = null;
                     }
+                } else if (ev == null && iphoneSwipe != null && startedTracking) {
+                    animateBackEndAnimation(true, 0f);
                 } else if (ev == null) {
                     maybeStartTracking = false;
                     startedTracking = false;
@@ -1753,7 +1821,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         float dx = dp(56) * CubicBezierInterpolator.StandardDecelerate.getInterpolation(t);
         predictiveBackHasProgress = t > 0;
 
-        if (USE_SPRING_ANIMATION || USE_PIXEL_ANIMATION) {
+        if (springNavigation() || pixelNavigation()) {
             swipeProgress = t;
 
             float maxMovement = containerView.getMeasuredWidth() * 0.15f;
@@ -1780,7 +1848,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             return;
         }
         predictiveInput = false;
-        if (USE_PIXEL_ANIMATION && !predictiveBackHasProgress) {
+        if (pixelNavigation() && !predictiveBackHasProgress) {
             predictiveBackInProgress = false;
             onSlideAnimationEnd(true);
             onBackPressed();
@@ -1790,22 +1858,22 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     }
 
     private boolean newBackTransitions() {
-        return !USE_SPRING_ANIMATION && !USE_PIXEL_ANIMATION && predictiveBackInProgress && predictiveBackHasProgress;
+        return !springNavigation() && !pixelNavigation() && predictiveBackInProgress && predictiveBackHasProgress;
     }
 
     private void updateTransitionProgress(float dx, float progress, boolean backAnimation) {
         containerView.setTranslationX(dx);
         setInnerTranslationX(dx);
 
-        if ((USE_SPRING_ANIMATION || USE_PIXEL_ANIMATION) && containerViewBack != null) {
-            float backDx = -(containerView.getMeasuredWidth() - dx) * 0.35f;
+        if ((springNavigation() || pixelNavigation()) && containerViewBack != null) {
+            float backDx = -(containerView.getMeasuredWidth() - dx) * parallax();
             containerViewBack.setTranslationX(backDx);
 
             float scale = 1f /*0.95f + (0.05f * progress)*/;
             containerViewBack.setScaleX(scale);
             containerViewBack.setScaleY(scale);
 
-            if (USE_ACTIONBAR_CROSSFADE) {
+            if (crossfadeBars()) {
                 swipeProgress = progress;
             }
         }
@@ -1823,32 +1891,32 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         final BaseFragment currentFragment = !fragmentsStack.isEmpty() ? fragmentsStack.get(fragmentsStack.size() - 1) : null;
         if (currentFragment == null) return;
 
-        float x = containerView.getX();
+        stopTrackingSpring();
+        final boolean iphone = iphoneNavigation();
+        if (iphone && !IosGlassMotion.motionAllowed()) {
+            predictiveBackInProgress = false;
+            onSlideAnimationEnd(backAnimation);
+            return;
+        }
+        float x = iphone ? containerView.getTranslationX() : containerView.getX();
         AnimatorSet animatorSet = new AnimatorSet();
         float distToMove;
         boolean overrideTransition = currentFragment.shouldOverrideSlideTransition(false, backAnimation);
 
-        if (USE_SPRING_ANIMATION || USE_PIXEL_ANIMATION) {
-            FloatValueHolder valueHolder = new FloatValueHolder((x / containerView.getMeasuredWidth()) * SPRING_MULTIPLIER);
-            if (!backAnimation) {
-                currentSpringAnimation = new SpringAnimation(valueHolder)
-                        .setSpring(new SpringForce(SPRING_MULTIPLIER)
-                                .setStiffness(SPRING_STIFFNESS)
-                                .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY));
-                if (velX != 0) {
-                    currentSpringAnimation.setStartVelocity(velX / 15f);
-                }
-            } else {
-                currentSpringAnimation = new SpringAnimation(valueHolder)
-                        .setSpring(new SpringForce(0f)
-                                .setStiffness(SPRING_STIFFNESS)
-                                .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY));
-            }
+        if (springNavigation() || pixelNavigation()) {
+            final int width = Math.max(1, containerView.getMeasuredWidth());
+            FloatValueHolder valueHolder = new FloatValueHolder(x / width * SPRING_MULTIPLIER);
+            currentSpringAnimation = new SpringAnimation(valueHolder)
+                    .setSpring(new SpringForce(backAnimation ? 0 : SPRING_MULTIPLIER)
+                            .setStiffness(iphone ? IphoneMotion.NAV_K : SPRING_STIFFNESS)
+                            .setDampingRatio(iphone ? IphoneMotion.RELEASE_DAMPING : SpringForce.DAMPING_RATIO_NO_BOUNCY));
+            if (iphone || !backAnimation) currentSpringAnimation.setStartVelocity(iphone ? velX / width * SPRING_MULTIPLIER : velX / 15f);
             currentSpringAnimation.addUpdateListener((animation, value, velocity) -> {
-                float progress = value / SPRING_MULTIPLIER;
+                float progress = iphone ? IphoneMotion.clamp(value / SPRING_MULTIPLIER) : value / SPRING_MULTIPLIER;
                 updateTransitionProgress(progress * containerView.getMeasuredWidth(), progress, backAnimation);
             });
             currentSpringAnimation.addEndListener((animation, canceled, value, velocity) -> {
+                if (currentSpringAnimation == animation) currentSpringAnimation = null;
                 predictiveBackInProgress = false;
                 onSlideAnimationEnd(backAnimation);
             });
@@ -1999,7 +2067,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         containerViewBack.setScaleY(1.0f);
         containerViewBack.setTranslationX(0);
         containerViewBack.setTranslationY(0);
-        if (USE_ACTIONBAR_CROSSFADE) {
+        if (crossfadeBars()) {
             invalidateActionBars();
         }
     }
@@ -2025,8 +2093,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             return false;
         }
         if (transitionAnimationInProgress && (transitionAnimationStartTime < System.currentTimeMillis() - 1500 || inPreviewMode
-                || USE_SPRING_ANIMATION && currentSpringAnimation != null && animationProgress >= FINISH_EARLY_PROGRESS
-                || USE_PIXEL_ANIMATION && animationRunnable != null && PIXEL_INTERPOLATOR.getInterpolation(animationProgress) >= FINISH_EARLY_PROGRESS)
+                || springNavigation() && !iphoneNavigation() && currentSpringAnimation != null && animationProgress >= FINISH_EARLY_PROGRESS
+                || pixelNavigation() && animationRunnable != null && PIXEL_INTERPOLATOR.getInterpolation(animationProgress) >= FINISH_EARLY_PROGRESS)
         ) {
             onAnimationEndCheck(true);
         }
@@ -2092,19 +2160,19 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             animationProgress = 0.0f;
             lastFrameTime = System.nanoTime() / 1000000;
         }
-        if (USE_SPRING_ANIMATION) {
-            if (USE_ACTIONBAR_CROSSFADE) {
+        if (springNavigation()) {
+            if (crossfadeBars()) {
                 swipeProgress = open ? 1f : 0f;
                 invalidateActionBars();
             }
             FloatValueHolder valueHolder = new FloatValueHolder(0);
             currentSpringAnimation = new SpringAnimation(valueHolder)
                     .setSpring(new SpringForce(SPRING_MULTIPLIER)
-                            .setStiffness(preview ? open ? SPRING_STIFFNESS_PREVIEW : SPRING_STIFFNESS_PREVIEW_OUT : SPRING_STIFFNESS)
+                            .setStiffness(preview ? open ? SPRING_STIFFNESS_PREVIEW : SPRING_STIFFNESS_PREVIEW_OUT : iphoneNavigation() ? IphoneMotion.NAV_K : SPRING_STIFFNESS)
                             .setDampingRatio(preview ? 0.6f : 1f));
             currentSpringAnimation.addUpdateListener((animation, value, velocity) -> {
                 animationProgress = value / SPRING_MULTIPLIER;
-                if (USE_ACTIONBAR_CROSSFADE) {
+                if (crossfadeBars()) {
                     swipeProgress = MathUtils.clamp(open ? (1f - animationProgress) : animationProgress, 0f, 1f);
                 }
                 if (newFragment != null) {
@@ -2146,7 +2214,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         invalidate();
                     } else {
                         containerView.setTranslationX((1.0f - interpolated) * widthNoPaddings);
-                        containerViewBack.setTranslationX(-interpolated * 0.35f * widthNoPaddings);
+                        containerViewBack.setTranslationX(-interpolated * parallax() * widthNoPaddings);
                         setInnerTranslationX((1.0f - interpolated) * widthNoPaddings);
                     }
                 } else {
@@ -2167,7 +2235,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         invalidate();
                     } else {
                         containerViewBack.setTranslationX(interpolated * widthNoPaddings);
-                        containerView.setTranslationX(-(1f - interpolated) * 0.35f * widthNoPaddings);
+                        containerView.setTranslationX(-(1f - interpolated) * parallax() * widthNoPaddings);
                         setInnerTranslationX(interpolated * widthNoPaddings);
                     }
                 }
@@ -2197,7 +2265,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     dt = 18;
                 }
                 lastFrameTime = newTime;
-                float duration = preview ? (open ? 190.0f : 150.0f) : (USE_PIXEL_ANIMATION ? PIXEL_DURATION : 150.0f);
+                float duration = preview ? (open ? 190.0f : 150.0f) : (pixelNavigation() ? PIXEL_DURATION : 150.0f);
                 animationProgress += dt / duration;
                 if (animationProgress > 1.0f) {
                     animationProgress = 1.0f;
@@ -2239,12 +2307,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     } else {
                         interpolated = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(animationProgress);
                     }
-                } else if (USE_PIXEL_ANIMATION) {
+                } else if (pixelNavigation()) {
                     interpolated = PIXEL_INTERPOLATOR.getInterpolation(animationProgress);
                 } else {
                     interpolated = decelerateInterpolator.getInterpolation(animationProgress);
                 }
-                if (!preview && USE_PIXEL_ANIMATION) {
+                if (!preview && pixelNavigation()) {
                     final float widthNoPaddings = getWidth() - getPaddingLeft() - getPaddingRight();
                     final float elapsed = animationProgress * duration;
                     if (open) {
@@ -2383,7 +2451,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         if (parentActivity.getCurrentFocus() != null && fragment.hideKeyboardOnShow() && !preview) {
             AndroidUtilities.hideKeyboard(parentActivity.getCurrentFocus());
         }
-        boolean needAnimation = preview || !forceWithoutAnimation && MessagesController.getGlobalMainSettings().getBoolean("view_animations", true);
+        boolean needAnimation = preview || !forceWithoutAnimation && (!iphoneNavigation() || IosGlassMotion.motionAllowed()) && MessagesController.getGlobalMainSettings().getBoolean("view_animations", true);
 
         final BaseFragment currentFragment = !fragmentsStack.isEmpty() ? fragmentsStack.get(fragmentsStack.size() - 1) : null;
 
@@ -2469,7 +2537,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         containerView = containerViewBack;
         containerViewBack = temp;
         containerView.setVisibility(View.VISIBLE);
-        if (USE_ACTIONBAR_CROSSFADE) {
+        if (crossfadeBars()) {
             swipeProgress = 1f;
         }
         setInnerTranslationX(0);
@@ -2608,7 +2676,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     animation = fragment.onCustomTransitionAnimation(true, () -> onAnimationEndCheck(false));
                 }
                 if (animation == null) {
-                    if (USE_SPRING_ANIMATION) {
+                    if (springNavigation()) {
                         if (preview) {
                             containerView.setAlpha(0.0f);
                             containerView.setTranslationX(0.0f);
@@ -2624,7 +2692,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                             containerView.setScaleX(0.9f);
                             containerView.setScaleY(0.9f);
                         } else {
-                            containerView.setTranslationX(USE_PIXEL_ANIMATION ? PIXEL_SHIFT * (getWidth() - getPaddingLeft() - getPaddingRight()) : 48.0f);
+                            containerView.setTranslationX(pixelNavigation() ? PIXEL_SHIFT * (getWidth() - getPaddingLeft() - getPaddingRight()) : 48.0f);
                             containerView.setScaleX(1.0f);
                             containerView.setScaleY(1.0f);
                         }
@@ -2913,7 +2981,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         layoutParams.height = LayoutHelper.MATCH_PARENT;
         fragment.fragmentView.setLayoutParams(layoutParams);
 
-        if (USE_SPRING_ANIMATION) {
+        if (springNavigation()) {
             var view = fragment.fragmentView;
             rect.set(view.getLeft(), view.getTop(), view.getRight(), view.getBottom());
             float fromMenuY;
@@ -3017,7 +3085,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             AndroidUtilities.hideKeyboard(parentActivity.getCurrentFocus());
         }
         setInnerTranslationX(0);
-        boolean needAnimation = !forceNoAnimation && (inPreviewMode || transitionAnimationPreviewMode || animated && MessagesController.getGlobalMainSettings().getBoolean("view_animations", true));
+        boolean needAnimation = !forceNoAnimation && (!iphoneNavigation() || IosGlassMotion.motionAllowed() || inPreviewMode || transitionAnimationPreviewMode) && (inPreviewMode || transitionAnimationPreviewMode || animated && MessagesController.getGlobalMainSettings().getBoolean("view_animations", true));
         final BaseFragment currentFragment = fragmentsStack.get(fragmentsStack.size() - 1);
         BaseFragment previousFragment = null;
         if (fragmentsStack.size() > 1) {
@@ -3890,6 +3958,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        if (iphoneSwipe != null) {
+            stopTrackingSpring();
+            if (velocityTracker != null) { velocityTracker.recycle(); velocityTracker = null; }
+            if (startedTracking) onSlideAnimationEnd(true);
+        }
         attached = false;
     }
 
@@ -4086,16 +4159,20 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     /** Cherrygram start */
     private SpringAnimation currentSpringAnimation;
 
-    private final boolean USE_SPRING_ANIMATION = CherrygramCoreConfig.INSTANCE.getNavigationAnimation() == CherrygramCoreConfig.ANIMATION_SPRING;
+    private final int navigationStyle = CherrygramCoreConfig.INSTANCE.getNavigationAnimation();
+    private boolean iphoneNavigation() { return navigationStyle == CherrygramCoreConfig.ANIMATION_FOLLOW_STYLE && IphoneMotion.enabled(); }
+    private boolean springNavigation() { return navigationStyle == CherrygramCoreConfig.ANIMATION_SPRING || iphoneNavigation(); }
+    private boolean pixelNavigation() { return navigationStyle == CherrygramCoreConfig.ANIMATION_PIXEL || navigationStyle == CherrygramCoreConfig.ANIMATION_FOLLOW_STYLE && !IphoneMotion.enabled(); }
+    private boolean crossfadeBars() { return iphoneNavigation() || customBarCrossfade; }
+    private final boolean customBarCrossfade = navigationStyle == CherrygramCoreConfig.ANIMATION_SPRING && CherrygramCoreConfig.INSTANCE.getActionbarCrossfade();
+    private float parallax() { return iphoneNavigation() ? IphoneMotion.PARALLAX : .35f; }
     private final float SPRING_STIFFNESS = 700f;
     private final float SPRING_STIFFNESS_PREVIEW = 650f;
     private final float SPRING_STIFFNESS_PREVIEW_OUT = 800f;
     private final float SPRING_STIFFNESS_PREVIEW_EXPAND = 750f;
     private final float SPRING_MULTIPLIER = 1000f;
     private static final float FINISH_EARLY_PROGRESS = 0.90f;
-    private final boolean USE_ACTIONBAR_CROSSFADE = USE_SPRING_ANIMATION && CherrygramCoreConfig.INSTANCE.getActionbarCrossfade();
 
-    private final boolean USE_PIXEL_ANIMATION = CherrygramCoreConfig.INSTANCE.getNavigationAnimation() == CherrygramCoreConfig.ANIMATION_PIXEL;
     public static final float PIXEL_DURATION = 450f;
     public static final float PIXEL_SHIFT = 0.15f;
     public static final float PIXEL_FADE_DURATION = 110f;
@@ -4127,7 +4204,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     }
 
     public boolean isActionBarInCrossfade() {
-        if (!USE_ACTIONBAR_CROSSFADE) {
+        if (!crossfadeBars()) {
             return false;
         }
         boolean crossfadeNoFragments = SharedConfig.animationsEnabled() && !isInPreviewMode() && (isSwipeInProgress() || isTransitionAnimationInProgress()) && currentAnimation == null;

@@ -22,6 +22,8 @@ import org.telegram.tgnet.tl.TL_account;
 import java.util.ArrayList;
 import java.util.Arrays;
 
+import uz.unnarsx.cherrygram.chats.archive.DeletedMessageArchive;
+
 public class UserConfig extends BaseController {
 
     public static int selectedAccount;
@@ -460,6 +462,7 @@ public class UserConfig extends BaseController {
     }
 
     public void clearConfig() {
+        DeletedMessageArchive.clear(currentAccount, clientUserId, null);
         getPreferences().edit().clear().apply();
 
         sharingMyLocationUntil = 0;

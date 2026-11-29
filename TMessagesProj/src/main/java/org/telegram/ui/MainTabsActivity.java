@@ -6,6 +6,8 @@ import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.Components.Premium.LimitReachedBottomSheet.TYPE_ACCOUNTS;
 
 import org.telegram.messenger.FileLog;
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.animation.Animator;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -84,6 +86,7 @@ import org.telegram.ui.Components.blur3.BlurredBackgroundWithFadeDrawable;
 import org.telegram.ui.Components.blur3.RenderNodeWithHash;
 import org.telegram.ui.Components.blur3.capture.IBlur3Hash;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.ui.Components.blur3.drawable.GlassRim;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.GlassSettings;
@@ -409,13 +412,18 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         searchButtonBackground = null;
 
         super.createView(context);
-        viewPager.setPixelManualScroll(CherrygramCoreConfig.INSTANCE.getNavigationAnimation() == CherrygramCoreConfig.ANIMATION_PIXEL);
+        final boolean phoneBar = IphoneMotion.capsule();
+        int nav = CherrygramCoreConfig.INSTANCE.getNavigationAnimation();
+        viewPager.setPixelManualScroll(nav == CherrygramCoreConfig.ANIMATION_PIXEL || nav == CherrygramCoreConfig.ANIMATION_FOLLOW_STYLE && !IphoneMotion.enabled());
         tabletLayout = false;
 
         tabsView = new MainTabsLayout(context, resourceProvider);
         tabsView.setForMainTabsCG(true);
         tabsView.setClipChildren(false);
-        tabsView.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4));
+        // Keep Android's reserved bottom inset; the visible iPhone platter is 64pt (48pt icon-only).
+        int gutter = phoneBar ? (CherrygramAppearanceConfig.INSTANCE.getShowMainTabsTitle() ? 2 : 10) : DialogsActivity.MAIN_TABS_MARGIN;
+        int tabInset = dp(gutter + 4);
+        tabsView.setPadding(tabInset, tabInset, tabInset, tabInset);
         tabsView.setMaxWidth(dp(328 + DialogsActivity.MAIN_TABS_MARGIN * 2));
 
         /*tabs = new GlassTabView[5];
@@ -483,8 +491,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3FactoryGlass.setLiquidGlassEffectAllowed(true);
 
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
-        tabsViewBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
-        tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
+        styleNavigationCapsule(tabsViewBackground);
+        tabsViewBackground.setPadding(phoneBar ? dp(gutter) : dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
         tabsView.setBackground(tabsViewBackground);
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
@@ -518,17 +526,23 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 return true;
             });
             searchButtonBackground = iBlur3FactoryGlass.create(searchButton, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
-            searchButtonBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
-            searchButtonBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
+            styleNavigationCapsule(searchButtonBackground);
+            searchButtonBackground.setPadding(phoneBar ? dp(gutter) : dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
             searchButton.setBackground(searchButtonBackground);
 
             int searchSize = DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS;
-            tabsContainer.addView(searchButton, LayoutHelper.createLinear(searchSize, searchSize, -dp(10), 0, 0, 0));
+            LinearLayout.LayoutParams searchParams = LayoutHelper.createLinear(searchSize, searchSize, -dp(10), 0, 0, 0);
+            if (phoneBar) {
+                tabsContainer.setLayoutDirection(LocaleController.isRTL ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+                searchParams.leftMargin = 0;
+                searchParams.setMarginStart(Math.round(AndroidUtilities.density * (8 - 2 * gutter)));
+            }
+            tabsContainer.addView(searchButton, searchParams);
 
             contentView.addView(tabsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM));
-            tabsContainer.setPadding(dp(2), dp(2), dp(2), dp(2));
+            tabsContainer.setPadding(dp(2), phoneBar ? 0 : dp(2), dp(2), phoneBar ? 0 : dp(2));
         } else {
-            contentView.addView(tabsView, LayoutHelper.createFrame(328 + DialogsActivity.MAIN_TABS_MARGIN * 2, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+            contentView.addView(tabsView, LayoutHelper.createFrame(phoneBar ? LayoutHelper.MATCH_PARENT : 328 + DialogsActivity.MAIN_TABS_MARGIN * 2, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         }
 
         updateLayoutWrapper = new UpdateLayoutWrapper(context);
@@ -1574,6 +1588,22 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         return appliedTabTypes;
     }
 
+    @Override
+    public BlurredBackgroundDrawableViewFactory getPopupBackdrop() {
+        BaseFragment page = getCurrentVisibleFragment();
+        return page != null ? page.getPopupBackdrop() : null;
+    }
+
+    private void styleNavigationCapsule(BlurredBackgroundDrawable drawable) {
+        if (SharedConfig.cgIosGlass && SharedConfig.cgCapsuleNavigation) {
+            drawable.useCapsuleRadius();
+            // Physical pixels, not dp. A single neutral contour replaces the stock double rim.
+            drawable.setRim(GlassRim.of(0, 0, 0, 0, 0, 1f, 0x6AF5F6F8));
+        } else {
+            drawable.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
+        }
+    }
+
     private int getTabPosition(MainTabsManager.TabType type) {
         return getTabTypes().indexOf(type);
     }
@@ -1681,6 +1711,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
             tabs[i] = view;
             tabsView.addView(view);
+            // Reverse visual order only: pager indices, persisted order, badges and callbacks stay logical.
+            if (IphoneMotion.capsule() && LocaleController.isRTL) tabsView.setPriority(view, -i);
             tabsView.setViewVisible(view, true, false);
         }
 

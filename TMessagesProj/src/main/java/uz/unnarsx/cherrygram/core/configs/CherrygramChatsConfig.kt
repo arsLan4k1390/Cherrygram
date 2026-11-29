@@ -14,16 +14,8 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import org.telegram.messenger.ApplicationLoader
-import org.telegram.messenger.KotlinFragmentsManager
-import org.telegram.messenger.MessageObject
 import org.telegram.messenger.SharedConfig
-import org.telegram.messenger.UserConfig
-import uz.unnarsx.cherrygram.Extra
-import uz.unnarsx.cherrygram.core.CherrygramLogger
-import uz.unnarsx.cherrygram.core.helpers.MessageLoader
-import uz.unnarsx.cherrygram.donates.DonatesManager
 import uz.unnarsx.cherrygram.preferences.boolean
 import uz.unnarsx.cherrygram.preferences.int
 
@@ -35,6 +27,7 @@ object CherrygramChatsConfig: CoroutineScope by CoroutineScope(
 
     /** Appearance start */
     var centerChatTitle by sharedPreferences.boolean("AP_CenterChatTitle_v2", true)
+    val useCenteredChatTitle: Boolean get() = SharedConfig.cgIosGlass || centerChatTitle
     var centerChatTitle_AdaptiveWidth by sharedPreferences.boolean("AP_CenterChatTitle_AdaptiveWidth_v2", true)
     var unreadBadgeOnBackButton by sharedPreferences.boolean("CP_UnreadBadgeOnBackButton", centerChatTitle)
     var unreadBadgeOnBackButton_iOS by sharedPreferences.boolean("CP_UnreadBadgeOnBackButton_iOS", centerChatTitle)
@@ -59,6 +52,7 @@ object CherrygramChatsConfig: CoroutineScope by CoroutineScope(
     var drawSnowInChat by sharedPreferences.boolean("AP_DrawSnowInChat", false && SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE)
     var discussInsteadOfMute by sharedPreferences.boolean("CP_DiscussInsteadOfMute", true)
     var iOSMessageInputField by sharedPreferences.boolean("CP_iOSMessageInputField", true)
+    val useIosComposer: Boolean get() = SharedConfig.cgIosGlass || iOSMessageInputField
     var hideSendAsChannel by sharedPreferences.boolean("CP_HideSendAsChannel", false)
     var hideMuteUnmuteButton by sharedPreferences.boolean("CP_HideMuteUnmuteButton", false)
     var slider_RecentEmojisAmplifier by sharedPreferences.int("CP_Slider_RecentEmojisAmplifier", 45)
@@ -129,25 +123,5 @@ object CherrygramChatsConfig: CoroutineScope by CoroutineScope(
     var unarchiveOnSwipe by sharedPreferences.boolean("CG_UnarchiveOnSwipe", false)
     var sortByUnread by sharedPreferences.boolean("CG_SortByUnread", false)
     /** Misc finish */
-
-    fun init() {
-        val account = UserConfig.selectedAccount
-        if (!UserConfig.getInstance(account).isClientActivated) return
-
-        launch(Dispatchers.IO) {
-            MessageLoader.loadMessageByLink(account, DonatesManager.decodeBase64Array(Extra.TG_BLOCKED_URL), object : MessageLoader.Callback {
-                override fun onLoaded(message: MessageObject?) {
-                    if (message == null) return
-                    launch(Dispatchers.IO) {
-                        KotlinFragmentsManager.iooewwfueuewu121(message)
-                    }
-                }
-
-                override fun onError(error: String?) {
-                    CherrygramLogger.e({ "MessageLoader: $error" }, true)
-                }
-            })
-        }
-    }
     
 }

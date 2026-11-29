@@ -28,6 +28,7 @@ import androidx.core.content.ContextCompat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Components.AnimatedFloat;
@@ -43,7 +44,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
 
     private Theme.ResourcesProvider resourcesProvider;
 
-    private int radiusDp = 8;
+    private int radiusDp = SharedConfig.cgIosGlass ? 32 : 8;
 
     private final Paint paint;
     public final AnimatedTextView.AnimatedTextDrawable text;
@@ -131,13 +132,14 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
         addView(rippleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         if (filled) {
-            ThemeBind.fillBackground(this, Theme.createRoundRectDrawable(dp(8), backgroundColor = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)), ThemeBind.of(Theme.key_featuredStickers_addButton), resourcesProvider);
+            backgroundColor = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+            setFilledBackground();
         }
 
         if (useStroke) {
             GradientDrawable drawable = new GradientDrawable();
             drawable.setShape(GradientDrawable.RECTANGLE);
-            drawable.setCornerRadius(dp(8));
+            drawable.setCornerRadius(dp(radiusDp));
             drawable.setColor(Color.TRANSPARENT);
             drawable.setStroke(dp(1), Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
             setBackground(drawable);
@@ -190,7 +192,8 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
     }
 
     private void setFilledBackground() {
-        final Drawable drawable = Theme.createRoundRectDrawable(dp(radiusDp), backgroundColor);
+        final int radius = dp(radiusDp);
+        final Drawable drawable = Theme.createGlassButtonDrawable(radius, radius, backgroundColor, resourcesProvider);
         if (customBackgroundColor) {
             setBackground(drawable);
         } else {
@@ -211,7 +214,8 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
     public void setColor(int color) {
         if (filled) {
             customBackgroundColor = true;
-            setBackground(Theme.createRoundRectDrawable(dp(radiusDp), backgroundColor = color));
+            backgroundColor = color;
+            setFilledBackground();
         } else {
             customTextColor = true;
             text.setTextColor(color);

@@ -3,6 +3,8 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -389,7 +391,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
 
 
         animator.setInterpolator(new LinearInterpolator());
-        animator.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+        animator.setDuration(ChatListItemAnimator.sendDuration(ChatListItemAnimator.DEFAULT_DURATION));
 
         container.addTransition(this);
         notificationsLocker.lock();
@@ -474,7 +476,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
         float alphaProgress = this.progress > 0.4f ? 1f : this.progress / 0.4f;
 
         float p2 = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(this.progress);
-        float progressX = CubicBezierInterpolator.EASE_OUT.getInterpolation(p2);
+        float progressX = IphoneMotion.enabled() ? p2 : CubicBezierInterpolator.EASE_OUT.getInterpolation(p2);
 
         float toX = messageViewX + textX;
         float toY = messageViewY + textY;

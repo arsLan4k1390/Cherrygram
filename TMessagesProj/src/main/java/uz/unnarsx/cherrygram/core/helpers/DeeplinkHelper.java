@@ -136,6 +136,8 @@ public class DeeplinkHelper {
                 unknown.run();
                 return;
             }
+            case DeepLinksRepo.CG_Ghost -> fragment = CherrygramPreferencesNavigator.INSTANCE.createGhost(hostFragment);
+            case DeepLinksRepo.CG_Deleted -> fragment = CherrygramPreferencesNavigator.INSTANCE.createDeleted(hostFragment);
             case DeepLinksRepo.CG_Privacy, "cg_security" -> {
                 fragment = CherrygramPreferencesNavigator.INSTANCE.createPrivacy(hostFragment);
             }
@@ -202,6 +204,8 @@ public class DeeplinkHelper {
         public static final String CG_Experimental = "experimental";
 
         public static final String CG_Privacy = "privacy";
+        public static final String CG_Ghost = "ghost";
+        public static final String CG_Deleted = "deleted_messages";
 
         public static final String CG_Restart = "restart";
 

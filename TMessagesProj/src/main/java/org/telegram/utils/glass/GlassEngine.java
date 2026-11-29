@@ -6,6 +6,7 @@ import android.os.Build;
 import android.os.Trace;
 import android.view.View;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.widget.ScrollView;
 
 import androidx.annotation.NonNull;
@@ -14,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
 
 import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.postdrawcompat.OnPostDrawListener;
 import org.telegram.messenger.postdrawcompat.ViewOnPostDrawListener;
 import org.telegram.ui.ActionBar.Theme;
@@ -74,7 +76,79 @@ public class GlassEngine {
     }
 
     public void registerDrawable(@NonNull View view, @NonNull GlassDrawable drawable) {
-        viewPositionStates.add(new ViewPositionState(view, drawable));
+        final ViewPositionState state = new ViewPositionState(view, drawable);
+        View.OnAttachStateChangeListener owner = new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {
+                drawable.setGlassSettings(peekGlassSettings());
+                drawable.updateColors();
+                viewPositionStates.add(state);
+                if (rootView != null) rootView.invalidate();
+            }
+            @Override public void onViewDetachedFromWindow(View v) {
+                viewPositionStates.remove(state);
+                if (state.visible) {
+                    state.visible = false;
+                    externalCapturePositionInvalidated = true;
+                    if (rootView != null) rootView.invalidate();
+                }
+            }
+        };
+        view.addOnAttachStateChangeListener(owner);
+        if (view.isAttachedToWindow()) owner.onViewAttachedToWindow(view);
+    }
+
+    /** Lazily registered by the drawable's first real draw in the popup, not by merely attaching its owner. */
+    public final class PopupTracker implements View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
+        private final ViewPositionState state;
+        private final int[] location = new int[2];
+        private final Rect last = new Rect();
+        private boolean registered;
+
+        public PopupTracker(View view, GlassDrawable drawable) {
+            state = new ViewPositionState(view, drawable);
+            state.popup = true;
+        }
+
+        public void ensureRegistered() {
+            View v = state.view;
+            if (registered || !v.isAttachedToWindow()) return;
+            registered = true;
+            viewPositionStates.add(state);
+            v.addOnAttachStateChangeListener(this);
+            v.getViewTreeObserver().addOnPreDrawListener(this);
+            last.setEmpty();
+            onPreDraw();
+        }
+
+        @Override public boolean onPreDraw() {
+            if (rootView == null) return true;
+            View v = state.view;
+            v.getLocationOnScreen(location);
+            int x = location[0], y = location[1];
+            rootView.getLocationOnScreen(location);
+            x -= location[0]; y -= location[1];
+            if (last.left != x || last.top != y || last.width() != v.getWidth() || last.height() != v.getHeight()) {
+                last.set(x, y, x + v.getWidth(), y + v.getHeight());
+                state.drawable.setSourceOffset(x, y);
+                rootView.invalidate();
+            }
+            return true;
+        }
+
+        public void release() {
+            if (!registered) return;
+            registered = false;
+            View v = state.view;
+            v.removeOnAttachStateChangeListener(this);
+            if (v.getViewTreeObserver().isAlive()) v.getViewTreeObserver().removeOnPreDrawListener(this);
+            viewPositionStates.remove(state);
+            state.visible = false;
+            externalCapturePositionInvalidated = true;
+            if (rootView != null) rootView.invalidate();
+        }
+
+        @Override public void onViewAttachedToWindow(View v) {}
+        @Override public void onViewDetachedFromWindow(View v) { release(); }
     }
 
     private final RectF externalCapturePosition = new RectF();
@@ -116,6 +190,7 @@ public class GlassEngine {
                 ViewOnPostDrawListener.addListener(root, onPostDrawListener);
             }
             rootView = root;
+            externalCapturePositionInvalidated = true;
         }
     }
 
@@ -249,7 +324,9 @@ public class GlassEngine {
     private final ArrayList<DownscaleScrollableNoiseSuppressor> downscaleScrollableNoiseSuppressors = new ArrayList<>();
 
     public void addNoiseSuppressor(DownscaleScrollableNoiseSuppressor downscaleScrollableNoiseSuppressor) {
-        downscaleScrollableNoiseSuppressors.add(downscaleScrollableNoiseSuppressor);
+        if (!downscaleScrollableNoiseSuppressors.contains(downscaleScrollableNoiseSuppressor)) {
+            downscaleScrollableNoiseSuppressors.add(downscaleScrollableNoiseSuppressor);
+        }
     }
 
     public void invalidate() {
@@ -321,6 +398,7 @@ public class GlassEngine {
     }
 
     private void onPostDraw() {
+        if (rootView == null) return;
         Trace.beginSection("G.CheckPositions");
         hasInvalidatedDrawables = false;
         final boolean hasInvalidatedPositionsOrVisibility = checkDrawablePositionsIfNeeded();
@@ -380,6 +458,7 @@ public class GlassEngine {
                     state.invalidated = false;
                     if (state.drawable.shouldHaveDisplayList()) {
                         state.drawable.buildDisplayList();
+                        if (state.popup) state.view.invalidate();
                     } else {
                         state.drawable.invalidateSelf();
                         state.view.invalidate();
@@ -426,7 +505,10 @@ public class GlassEngine {
 
         for (int a = 0, N = viewPositionStates.size(); a < N; a++) {
             final ViewPositionState state = viewPositionStates.get(a);
-            if (!ViewPositionWatcher.computeRectInParent(state.view, rootView, tmpPositionRect)) {
+            if (state.popup) {
+                float x = state.drawable.getSourceOffsetX(), y = state.drawable.getSourceOffsetY();
+                tmpPositionRect.set(x, y, x + state.view.getWidth(), y + state.view.getHeight());
+            } else if (!ViewPositionWatcher.computeRectInParent(state.view, rootView, tmpPositionRect)) {
                 continue;
             }
 
@@ -464,7 +546,7 @@ public class GlassEngine {
             }
 
             // what is captured: the bounds with the area the glass may still grow to
-            tmpPositionRect.set(state.drawableBoundsRelativeRoot);
+            tmpPositionRect.set(state.popup ? state.viewPositionRelativeRoot : state.drawableBoundsRelativeRoot);
             if (state.drawable.getReservedBounds(tmpReservedRect)) {
                 tmpPositionRect.union(
                     tmpReservedRect.left + state.viewPositionRelativeRoot.left,
@@ -524,6 +606,19 @@ public class GlassEngine {
         return hasInvalidatedPositionsOrVisibility;
     }
 
+    /** Explicit-band screens (Dialogs) also need the separate popup window's region. */
+    public void addPopupCaptureBands(GlassPositionsArray bands) {
+        for (int i = 0; i < viewPositionStates.size(); i++) {
+            ViewPositionState state = viewPositionStates.get(i);
+            if (state.popup && state.visible && state.drawable.shouldHaveDisplayList()) {
+                tmpPositionRect.set(state.captureBoundsRelativeRootWithOutset);
+                if (rootView != null && tmpPositionRect.intersect(0, 0, rootView.getWidth(), rootView.getHeight())) {
+                    bands.add(tmpPositionRect);
+                }
+            }
+        }
+    }
+
     /** With the parents: a glass in a hidden container, e.g. the button of another page, needs no capture. */
     private boolean isShownInRoot(View view) {
         View current = view;
@@ -535,6 +630,17 @@ public class GlassEngine {
             current = parent instanceof View ? (View) parent : null;
         }
         return true;
+    }
+
+    /** For screens with explicit capture bands: extend a region only by the visible glass of this owner. */
+    public void unionCaptureBounds(@Nullable View owner, @NonNull RectF out) {
+        if (owner == null || !owner.isAttachedToWindow()) return;
+        for (int i = 0; i < viewPositionStates.size(); i++) {
+            final ViewPositionState state = viewPositionStates.get(i);
+            if (state.view == owner && state.visible && state.drawable.shouldHaveDisplayList()) {
+                out.union(state.captureBoundsRelativeRootWithOutset);
+            }
+        }
     }
 
     public GlassPositionsArray getAllVisibleDrawablesWithDisplayListPositionsMerged() {
@@ -556,6 +662,7 @@ public class GlassEngine {
         private final RectF captureBoundsRelativeRootWithOutset = new RectF();
         private boolean invalidated;
         private boolean visible;
+        private boolean popup;
 
         private ViewPositionState(@NonNull View view, @NonNull GlassDrawable drawable) {
             this.view = view;
@@ -602,17 +709,18 @@ public class GlassEngine {
     private static int glassSettingsGenerationId;
 
     private static void checkGlassSettings() {
-        final boolean isBlurEnabled = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
-        final boolean isLiquidGlassEnabled = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
-
-        final boolean glassSettingsInvalidated = glassSettings == null
-            || glassSettings.isBlurEnabled != isBlurEnabled
-            || glassSettings.isLiquidGlassEnabled != isLiquidGlassEnabled;
-
-        if (glassSettingsInvalidated) {
-            glassSettings = new GlassSettings(isBlurEnabled, isLiquidGlassEnabled);
+        final GlassSettings next = GlassSettings.resolve(glassSettings, SharedConfig.cgIosGlass, Build.VERSION.SDK_INT,
+                SharedConfig.cgIosGlass && LiteMode.isPowerSaverApplied(), LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR),
+                LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
+        if (next != glassSettings) {
+            glassSettings = next;
             glassSettingsGenerationId++;
         }
+    }
+
+    /** Cheap snapshot for drawing. Settings changes explicitly refresh the generation. */
+    public static GlassSettings peekGlassSettings() {
+        return glassSettings != null ? glassSettings : getCurrentGlassSettings();
     }
 
     public static GlassSettings getCurrentGlassSettings() {

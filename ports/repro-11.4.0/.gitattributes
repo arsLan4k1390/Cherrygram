@@ -1,0 +1,3 @@
+# Preserve the exact Git patch bytes, including its blank context lines, on Windows.
+*.patch -text whitespace=-blank-at-eol,-space-before-tab
+*.cmd text eol=crlf

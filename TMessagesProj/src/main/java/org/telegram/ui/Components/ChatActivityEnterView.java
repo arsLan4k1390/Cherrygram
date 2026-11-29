@@ -236,6 +236,8 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 import uz.unnarsx.cherrygram.chats.translator.BaseTranslator;
 import uz.unnarsx.cherrygram.chats.translator.Translator;
 import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassControl;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
@@ -759,6 +761,20 @@ public class ChatActivityEnterView extends FrameLayout implements
     private void setHintGlass(HintView2 hint) {
         if (parentFragment != null) {
             hint.setGlass(parentFragment.getGlassHintFactory());
+        }
+    }
+
+    private BlurredBackgroundDrawableViewFactory sendButtonGlassFactory;
+
+    public void setSendButtonGlass(BlurredBackgroundDrawableViewFactory factory) {
+        sendButtonGlassFactory = factory;
+        attachButtonGlass(sendButton);
+        attachButtonGlass(doneButton); // the edit button may not exist until the first edit
+    }
+
+    private void attachButtonGlass(SendButton button) {
+        if (button != null && sendButtonGlassFactory != null && button.backdrop == null) {
+            button.backdrop = new IosGlassControl(button, sendButtonGlassFactory, currentAccount, resourcesProvider);
         }
     }
 
@@ -4172,6 +4188,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 return !doneButtonEnabled;
             }
         };
+        attachButtonGlass(doneButton);
         doneButton.setContentDescription(getString(R.string.EditMessage));
         if (bounceable) {
             ScaleStateListAnimator.apply(doneButton);
@@ -15954,6 +15971,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         private Drawable ephemeralOutlineDrawable;
+        private IosGlassControl backdrop;
+        private final IosGlassSurface buttonLight = new IosGlassSurface();
 
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
@@ -15965,7 +15984,16 @@ public class ChatActivityEnterView extends FrameLayout implements
             updateColors();
             checkBackgroundRect();
             if (isNewDesignSendButton) {
-                canvas.drawRoundRect(backgroundRect, dp(RADIUS), dp(RADIUS), backgroundPaint);
+                final int color = backgroundPaint.getColor();
+                final int radius = dp(RADIUS);
+                if (backdrop == null || !backdrop.draw(canvas, backgroundRect.left, backgroundRect.top,
+                        backgroundRect.right, backgroundRect.bottom, radius, color, bounce.isPressedProgress())) {
+                    canvas.drawRoundRect(backgroundRect, radius, radius, backgroundPaint);
+                    if (blurredBackgroundDrawable == null && IosGlassSurface.enabled()) {
+                        buttonLight.draw(canvas, backgroundRect.left, backgroundRect.top, backgroundRect.right, backgroundRect.bottom,
+                                radius, radius, IosGlassSurface.themedTint(color, resourcesProvider), 1f);
+                    }
+                }
             }
 
             final boolean inactive = isInactive();
@@ -16058,6 +16086,10 @@ public class ChatActivityEnterView extends FrameLayout implements
 
                 if (!isNewDesignSendButton) {
                     canvas.drawPath(path, backgroundPaint);
+                    if (blurredBackgroundDrawable == null && IosGlassSurface.enabled()) {
+                        buttonLight.draw(canvas, right - w, cy - h / 2f, right, cy + h / 2f,
+                                r, r, IosGlassSurface.themedTint(backgroundPaint.getColor(), resourcesProvider), 1f);
+                    }
                 }
                 canvas.clipPath(path);
                 if (loadingShown > 0) {
@@ -16598,7 +16630,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     public boolean iOSMessageInputFieldAvailable() {
         if (forcePreview) return true;
 
-        if (!CherrygramChatsConfig.INSTANCE.getIOSMessageInputField()) {
+        if (!CherrygramChatsConfig.INSTANCE.getUseIosComposer()) {
             return false;
         }
 
@@ -16858,7 +16890,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         senderSelectView.setVisibility(VISIBLE);
         senderSelectView.setAlpha(1f);
-        senderSelectView.setTranslationX(CherrygramChatsConfig.INSTANCE.getIOSMessageInputField() ? 32.66F : 0);
+        senderSelectView.setTranslationX(CherrygramChatsConfig.INSTANCE.getUseIosComposer() ? 32.66F : 0);
 
         messageTextTranslationX = 0;
         updateMessageTextParams();

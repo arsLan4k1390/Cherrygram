@@ -25,6 +25,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -71,6 +72,7 @@ import org.telegram.ui.Stories.recorder.HintView2;
 import java.util.ArrayList;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 import uz.unnarsx.cherrygram.preferences.folders.helpers.FolderIconHelper;
 
 @SuppressLint("ViewConstructor")
@@ -1621,10 +1623,17 @@ public class FilterTabsView extends FrameLayout {
             selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y, (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(28));
             if (!CherrygramAppearanceConfig.INSTANCE.getTabStyleStroke()) selectorDrawable.setAlpha(31);
             selectorDrawable.draw(canvas);
+            if (IosGlassSurface.enabled()) {
+                if (chipLight == null) chipLight = new IosGlassSurface();
+                Rect b = selectorDrawable.getBounds();
+                int tint = IosGlassSurface.themedTint(Theme.getColor(tabLineColorKey, resourcesProvider), resourcesProvider);
+                chipLight.draw(canvas, b.left, b.top, b.right, b.bottom, b.height() * .5f, b.height() * .5f, tint, .72f);
+            }
             canvas.restore();
         }
     }
 
+    private IosGlassSurface chipLight;
     private final Path clipPath = new Path();
 
     @Override

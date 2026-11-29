@@ -64,7 +64,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 
-import uz.unnarsx.cherrygram.camera.CameraXController;
 import uz.unnarsx.cherrygram.camera.CameraXUtils;
 import uz.unnarsx.cherrygram.camera.CherryZoomSliderView;
 import uz.unnarsx.cherrygram.camera.roundvideo.VideoMessagesHelper;
@@ -442,18 +441,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setListener(sessionListener)
                 .setOutputListener(upload)
                 .setScreenFlashController(this::setScreenFlashEnabled)
-                .setUseCameraX(useCameraX)
                 .build();
-        videoMessagesHelper.cameraXController = session.getCameraXController();
-        CameraXController lensController = session.getCameraXController();
-        if (lensController != null) {
-            lensController.addLensSwitchListener(lensSwitchListener);
-        }
         MediaController.getInstance().requestRecordAudioFocus(true);
         session.start();
-        if (zoomControlView != null) {
-            zoomControlView.bindCamera(session.getCameraXZoomController());
-        }
         if (evControlView != null) {
             evControlView.setValue(0.5f);
             evControlView.setTag(null);
@@ -1150,7 +1140,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             if (zoomResetAnimator != null) zoomResetAnimator.cancel();
             pinchZoomActive = false;
-            touchHadPinch = false;
+
             zoomPointerId1 = event.getPointerId(0);
             zoomPointerId2 = -1;
             if (stateInfo.getState() == RoundVideoSession.State.PREVIEWING) {
@@ -1163,7 +1153,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 && stateInfo.canControlCamera()) {
             zoomPointerId1 = event.getPointerId(0);
             zoomPointerId2 = event.getPointerId(1);
-            touchHadPinch = true;
+
             pinchStartDistance = pointerDistance(event, 0, 1);
             pinchZoomActive = pinchStartDistance > 0f;
             if (isZoomSliderActive()) {
@@ -1237,9 +1227,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 || event.getActionMasked() == MotionEvent.ACTION_CANCEL) && pinchZoomActive) {
             finishZoomGesture();
             return true;
-        }
-        if (event.getActionMasked() == MotionEvent.ACTION_UP && !touchHadPinch) {
-            onCameraTap(event.getX(), event.getY());
         }
         return true;
     }
@@ -1626,27 +1613,14 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final RoundVideoSession.CameraFacing initialFacing =
             CherrygramCameraConfig.INSTANCE.getRearCam() ? RoundVideoSession.CameraFacing.BACK : RoundVideoSession.CameraFacing.FRONT;
 
-    private boolean touchHadPinch;
     private HintView2 flashHint;
 
     private final VideoMessagesHelper videoMessagesHelper = new VideoMessagesHelper();
     public float cameraZoom;
     private boolean zoomWas;
-    private final boolean useCameraX = CameraXUtils.isCurrentCameraCameraX();;
+    private final boolean useCameraX = CameraXUtils.isCurrentCameraCameraX();
     private float pinchStartZoomProgress;
     private static final float SLIDER_PINCH_ZOOM_SENSITIVITY = 2.5f;
-
-    private final CameraXController.LensSwitchListener lensSwitchListener = new CameraXController.LensSwitchListener() {
-        @Override
-        public void onLensSwitchStarted(boolean ultraWide) {
-            showCameraSwitchPlaceholder();
-        }
-
-        @Override
-        public void onLensSettled() {
-            hideCameraSwitchPlaceholder(true);
-        }
-    };
 
     private void createZoomControl(Context context) {
         zoomControlView = new CherryZoomSliderView(context, resourcesProvider, false);
@@ -1667,21 +1641,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 28, 0, 28, 56 + 8
         ));
         zoomControlView.hideImmediately();
-        zoomControlView.setOnPresetSelectedListener(zoom -> {
-            CherrygramCameraConfig.INSTANCE.checkVideoMessagesHint();
-            int count = CherrygramCameraConfig.INSTANCE.getZoomHintCount();
-            if (count <= 5 && Random.Default.nextBoolean()) {
-                boolean shouldShow = !isFrontCameraActive() /*&& CameraXUtils.isCurrentCameraCameraX()*/;
-
-                if (!shouldShow) return;
-
-                CharSequence text = getString(R.string.CP_Zoom_Hint);
-                zoomHint.setMaxWidthPx(HintView2.cutInFancyHalf(text, zoomHint.getTextPaint()));
-                zoomHint.setText(text);
-                if (!zoomHint.shown()) zoomHint.show();
-                CherrygramCameraConfig.INSTANCE.setZoomHintCount(count + 1);
-            }
-        });
     }
 
     private boolean isZoomSliderActive() {
@@ -1783,19 +1742,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             }
             if (evControlView.getTag() != null) videoMessagesHelper.showExposureControls(this, true);
         });
-    }
-
-    private void onCameraTap(float x, float y) {
-        if (!useCameraX || session == null || stateInfo == null || stateInfo.getState() != RoundVideoSession.State.RECORDING) {
-            return;
-        }
-        if (evControlView != null) {
-            evControlView.setVisibility(VISIBLE);
-            videoMessagesHelper.showExposureControls(this, true);
-        }
-        if (!CherrygramCameraConfig.INSTANCE.getContinuousAutofocus()) {
-            session.focusCameraX(x, y);
-        }
     }
 
     private void hideExposureControlsImmediately() {

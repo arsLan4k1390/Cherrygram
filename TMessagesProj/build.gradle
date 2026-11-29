@@ -188,7 +188,13 @@ android {
         disable 'BlockedPrivateApi'
     }
 
+    // Select one Kotlin source, never generate or log Telegram credentials in BuildConfig.
+    def localTelegramApi = file('src/apiLocal/TelegramApi.kt')
+    if (!localTelegramApi.isFile()) {
+        logger.warn('No local TelegramApi.kt: this build can compile but cannot sign in. See ports/repro-11.6.0/README.ru.md.')
+    }
     sourceSets.main {
+        java.srcDir(localTelegramApi.isFile() ? 'src/apiLocal' : 'src/apiExample')
         res.srcDirs = [
                 'src/main/res',
                 'src/main/res-solar',
@@ -216,7 +222,8 @@ android {
         externalNativeBuild {
             cmake {
                 version '3.22.1'
-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24',
+                        "-DCHERRYGRAM_RUST_PIXELS=${project.findProperty('cherryRustPixels')?.toBoolean() ? 'ON' : 'OFF'}"
                 targets 'tmessages.49', 'twidget'
             }
         }

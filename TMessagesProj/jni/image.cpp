@@ -1784,6 +1784,10 @@ Java_org_telegram_messenger_Utilities_applySoftLight(
 // lookup plus one 32-bit store per pixel.
 // ---------------------------------------------------------------------------
 
+#ifdef CG_RUST_PIXELS
+extern "C" bool cg_alpha_invert(const uint8_t *src, uint8_t *dst, uint32_t w, uint32_t h,
+                               uint32_t si, uint32_t so, uint32_t bpp, int32_t intensity);
+#else
 // Builds lut[a] = the fully packed output pixel RGBA(0, 0, 0, v),
 // where v = clamp(255 - (a * intensity / 255), 0, 255).
 //
@@ -1852,6 +1856,19 @@ static void process_alpha8(
     }
 }
 
+static bool cg_alpha_invert(const uint8_t *src, uint8_t *dst, uint32_t w, uint32_t h,
+                            uint32_t si, uint32_t so, uint32_t bpp, int32_t intensity) {
+    uint32_t lut[256];
+    build_intensity_lut(lut, intensity);
+    if (bpp == 4) {
+        process_rgba8888(src, dst, w, h, si, so, lut);
+    } else {
+        process_alpha8(src, dst, w, h, si, so, lut);
+    }
+    return true;
+}
+#endif
+
 // ---------------------------------------------------------------------------
 // JNI entry point
 //
@@ -1901,8 +1918,8 @@ Java_org_telegram_messenger_Utilities_applyAlphaInvert(
             inInfo.height  != outInfo.height                  ||
             inInfo.width   == 0                               ||
             inInfo.height  == 0                               ||
-            inInfo.stride  < inInfo.width * inBpp             ||
-            outInfo.stride < outInfo.width * 4u,
+            inInfo.width   > inInfo.stride / inBpp            ||
+            outInfo.width  > outInfo.stride / 4u,
             0)) {
         return JNI_FALSE;
     }
@@ -1922,27 +1939,11 @@ Java_org_telegram_messenger_Utilities_applyAlphaInvert(
         return JNI_FALSE;
     }
 
-    // 1 KB LUT of packed output pixels — built per call because it depends on `intensity`.
-    uint32_t lut[256];
-    build_intensity_lut(lut, intensity);
-
-    const auto *src = static_cast<const uint8_t *>(inPixels);
-    auto       *dst = static_cast<uint8_t *>(outPixels);
-    const uint32_t w  = inInfo.width;
-    const uint32_t h  = inInfo.height;
-    const uint32_t si = inInfo.stride;
-    const uint32_t so = outInfo.stride;
-
-    // Dispatch before the loop so no format branching occurs inside it.
-    if (inIsRgba) {
-        process_rgba8888(src, dst, w, h, si, so, lut);
-    } else {
-        process_alpha8(src, dst, w, h, si, so, lut);
-    }
-
+    const bool ok = cg_alpha_invert(static_cast<const uint8_t *>(inPixels), static_cast<uint8_t *>(outPixels),
+                                    inInfo.width, inInfo.height, inInfo.stride, outInfo.stride, inBpp, intensity);
     AndroidBitmap_unlockPixels(env, outputBitmap);
     AndroidBitmap_unlockPixels(env, inputBitmap);
-    return JNI_TRUE;
+    return ok ? JNI_TRUE : JNI_FALSE;
 }
 
 

@@ -3,12 +3,15 @@ package org.telegram.ui.ActionBar;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PointF;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -29,6 +32,7 @@ import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.PopupSwipeBackLayout;
@@ -39,6 +43,9 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider
 
 import java.util.ArrayList;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IosMenuMotion;
+
 /**
  * Layer above a simple glass screen where the menus of {@link SimpleActionBar} open. It is not a
  * window: the fragment adds it to its root view (see {@link BaseFragment#getSimpleMenuOverlay()}).
@@ -48,11 +55,18 @@ import java.util.ArrayList;
  * a single owner.
  */
 public class SimpleActionBarMenuOverlay extends FrameLayout {
-    private static final float MENU_RADIUS = 22;
+    private static final int MENU_RADIUS = 22;
 
     private float glassColorsFactor = 1f;
     private PopupSwipeBackLayout swipeBackListening;
     private final BlurredBackgroundColorProvider glassColors = new BlurredBackgroundColorProvider() {
+        @Override public boolean isIosPanel() { return true; }
+
+        @Override public int staticPanelColor(int fill) {
+            BlurredBackgroundColorProvider provider = base();
+            return provider != null ? provider.staticPanelColor(fill) : fill;
+        }
+
         @Nullable
         private BlurredBackgroundColorProvider base() {
             return bar != null ? bar.getMenuGlassColorProvider() : null;
@@ -168,6 +182,9 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
 
     private final RectF startRect = new RectF(), endRect = new RectF(), shapeRect = new RectF(), tmpRect = new RectF();
     private final RectF bulgedRect = new RectF();
+    private final RectF openingRect = new RectF();
+    private final int[] screenPosition = new int[2];
+    private PointF touchOrigin;
     private final float[] shapeRadii = new float[8];
     private final Path clipPath = new Path();
 
@@ -245,6 +262,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
         setVisibility(VISIBLE);
         opened = true;
         openedAt = SystemClock.uptimeMillis();
+        touchOrigin = SharedConfig.cgIosGlass && item != null ? IosMenuMotion.screenAnchor(item) : null;
         startAnimation();
         bar.setMenuOverlay(this, item);
         computeStartRect();
@@ -463,7 +481,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
         if (animStart == 0) {
             animStart = now;
         }
-        final float scale = getAnimatorDurationScale();
+        final float scale = SharedConfig.cgIosGlass && !IosGlassMotion.motionAllowed() ? 0f : getAnimatorDurationScale();
         return scale <= 0 ? 10f : (now - animStart) / 1000f / scale;
     }
 
@@ -475,10 +493,14 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
         final float f = animFrom;
         if (opened) {
             wobble = 0;
-            menuW = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t, 0.78, 0.30);        // ≈2% overshoot
-            menuH = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t - 0.02, 0.80, 0.34); // ≈1.5%
-            if (t > 0.7f) {
-                setAnimating(false);
+            if (IphoneMotion.enabled()) {
+                float p = IphoneMotion.CONTEXT.getInterpolation(IphoneMotion.clamp(t * 1000f / IphoneMotion.MENU_MS));
+                menuH = menuW = f + (1f - f) * p;
+                if (t * 1000 >= IphoneMotion.MENU_MS) setAnimating(false);
+            } else {
+                menuW = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t, 0.78, 0.30);        // ≈2% overshoot
+                menuH = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t - 0.02, 0.80, 0.34); // ≈1.5%
+                if (t > 0.7f) setAnimating(false);
             }
         } else {
             final float u = Utilities.clamp01(t / 0.2f), uw = Utilities.clamp01(t / 0.17f);
@@ -594,18 +616,24 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
         computeContentRect(endRect);
 
         final float pw = menuW, ph = menuH, m = Utilities.clamp01(Math.max(pw, ph));
+        openingRect.set(startRect);
+        if (touchOrigin != null && m < 1f) {
+            getLocationOnScreen(screenPosition);
+            float x = Math.max(startRect.left, Math.min(startRect.right, touchOrigin.x - screenPosition[0]));
+            float y = Math.max(startRect.top, Math.min(startRect.bottom, touchOrigin.y - screenPosition[1]));
+            float r = dp(5);
+            openingRect.set(x - r, y - r, x + r, y + r);
+        }
         shapeRect.set(
-            lerp(startRect.left, endRect.left, pw),
-            lerp(startRect.top, endRect.top, ph),
-            lerp(startRect.right, endRect.right, pw),
-            lerp(startRect.bottom, endRect.bottom, ph)
+            lerp(openingRect.left, endRect.left, pw), lerp(openingRect.top, endRect.top, ph),
+            lerp(openingRect.right, endRect.right, pw), lerp(openingRect.bottom, endRect.bottom, ph)
         );
         if (wobble != 0) {
             final float cx = shapeRect.centerX(), cy = shapeRect.centerY();
             final float hw = shapeRect.width() / 2f * (1f + wobble * 0.5f), hh = shapeRect.height() / 2f * (1f - wobble);
             shapeRect.set(cx - hw, cy - hh, cx + hw, cy + hh);
         }
-        final float radius = Math.min(Math.min(shapeRect.height(), shapeRect.width()) / 2f, lerp(startRect.height() / 2f, dp(MENU_RADIUS), Utilities.clamp01(ph)));
+        final float radius = Math.min(Math.min(shapeRect.height(), shapeRect.width()) / 2f, lerp(startRect.height() / 2f, dp(IphoneMotion.menuRadius(MENU_RADIUS, 26)), Utilities.clamp01(ph)));
         // out of a pill below (the QR screen's chip menu): the moving top edge bulges forward with its speed, as liquid;
         // a dome of the glass's own shape, the top raised and its corners rounder, so the rim follows it
         final float bulge = pillBelow ? 0.75f * dp(5) * Utilities.clamp01(menuHVel / 9f) : 0f;

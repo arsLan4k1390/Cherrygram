@@ -29,6 +29,7 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -103,7 +104,7 @@ public class ChatInputPreviewView extends FrameLayout {
                 null,
                 true,
                 resourcesProvider,
-                CherrygramChatsConfig.INSTANCE.getIOSMessageInputField()
+                CherrygramChatsConfig.INSTANCE.getUseIosComposer()
         ) {
             @Override
             public boolean dispatchTouchEvent(MotionEvent ev) {
@@ -206,7 +207,7 @@ public class ChatInputPreviewView extends FrameLayout {
         );
 
         if (chatActivityEnterView.messageEditText != null) {
-            chatActivityEnterView.messageEditText.setTranslationX(CherrygramChatsConfig.INSTANCE.getIOSMessageInputField() ? 30 : 0);
+            chatActivityEnterView.messageEditText.setTranslationX(CherrygramChatsConfig.INSTANCE.getUseIosComposer() ? 30 : 0);
             chatActivityEnterView.messageEditText.setText(null);
 
             chatActivityEnterView.messageEditText.setHintText(getString(R.string.TypeMessage));
@@ -224,7 +225,7 @@ public class ChatInputPreviewView extends FrameLayout {
 
     private void setupGlass(Theme.ResourcesProvider resourcesProvider) {
         BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactory;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (!SharedConfig.cgIosGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             final ViewPositionWatcher viewPositionWatcher = new ViewPositionWatcher(this);
 
             GlassSourceWrapped navbarContentSourceWallpaper = new GlassSourceWrapped();
@@ -251,7 +252,7 @@ public class ChatInputPreviewView extends FrameLayout {
                 glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider)
         );
 
-        if (CherrygramChatsConfig.INSTANCE.getIOSMessageInputField()) {
+        if (CherrygramChatsConfig.INSTANCE.getUseIosComposer()) {
             chatInputViewsContainer.setLeftBubbleDrawable(
                     glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider)
             );

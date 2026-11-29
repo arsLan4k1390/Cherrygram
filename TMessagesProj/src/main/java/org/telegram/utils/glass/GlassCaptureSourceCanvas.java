@@ -22,6 +22,8 @@ import androidx.annotation.RequiresApi;
 
 import org.telegram.messenger.utils.RenderNodeEffects;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.blur3.Blur3HashImpl;
+import org.telegram.ui.Components.blur3.IosBackdropBlur;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
 import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
@@ -60,7 +62,7 @@ public class GlassCaptureSourceCanvas {
 
     private View rootView;
 
-    private final RenderNode debugRenderNode = new RenderNode("debug");
+    private RenderNode debugRenderNode;
     private final Source blurredSource = new SourceImpl(SourceIndex.BLURRED);
     private final Source glassSource = new SourceImpl(SourceIndex.GLASS);
     private final Source frostedGlassSource = new SourceImpl(SourceIndex.FROSTED_GLASS);
@@ -70,12 +72,23 @@ public class GlassCaptureSourceCanvas {
     private @Nullable ColorFilter frostedFilteredColorFilter;
 
 
+    public void clearViews() {
+        capture = null;
+        rootView = null;
+        positions.clear();
+        positionsCount = 0;
+        debugRenderNode = null;
+    }
+
     public void setRootView(View rootView) {
         this.rootView = rootView;
     }
 
     public void setCapture(IBlur3Capture capture) {
-        this.capture = capture;
+        if (this.capture != capture) {
+            this.capture = capture;
+            for (Position position : positions) position.previousContent = null;
+        }
     }
 
     public void setPositions(GlassPositionsArray positionsArray) {
@@ -176,12 +189,13 @@ public class GlassCaptureSourceCanvas {
         }
     }
 
-    public void invalidate() {
+    public void invalidate(boolean force) {
         for (int a = 0; a < positionsCount; a++) {
             final Position position = positions.get(a);
-            position.capture(capture, frostedFilteredRequested, rootView.getWidth(), rootView.getHeight());
+            position.capture(capture, frostedFilteredRequested, rootView.getWidth(), rootView.getHeight(), force);
         }
 
+        if (debugRenderNode == null) return;
         debugRenderNode.setPosition(0, 0, rootView.getWidth(), rootView.getHeight());
         final RecordingCanvas recordingCanvas = debugRenderNode.beginRecording();
         for (int a = 0; a < positionsCount; a++) {
@@ -336,6 +350,7 @@ public class GlassCaptureSourceCanvas {
 
 
     public View createDebugView(Context context) {
+        if (debugRenderNode == null) debugRenderNode = new RenderNode("debug");
         return new GlassCaptureDebugView(context, debugRenderNode);
     }
 
@@ -409,6 +424,7 @@ public class GlassCaptureSourceCanvas {
 
         private final RectF paddedPosition = new RectF();
 
+        private boolean optical;
         private float glassRadius;
         private float frostedGlassRadius;
 
@@ -420,11 +436,12 @@ public class GlassCaptureSourceCanvas {
                 int frostedGlassDownsample,
                 int normalizationDownsample
         ) {
-            if (this.glassDownsample != glassDownsample) {
+            final boolean useOptics = IosBackdropBlur.optical();
+            if (this.glassDownsample != glassDownsample || optical != useOptics) {
+                optical = useOptics;
                 this.glassDownsample = glassDownsample;
                 glassRadius = blurRadiusForDownsample(dpf2(7), glassDownsample);
-                renderNode.setRenderEffect(RenderEffect.createBlurEffect(
-                        glassRadius, glassRadius, Shader.TileMode.CLAMP));
+                renderNode.setRenderEffect(IosBackdropBlur.create(glassRadius, glassRadius, optical));
             }
             if (this.frostedGlassDownsample != frostedGlassDownsample) {
                 this.frostedGlassDownsample = frostedGlassDownsample;
@@ -463,7 +480,11 @@ public class GlassCaptureSourceCanvas {
             originalPosition.set(position);
         }
 
-        public void capture(IBlur3Capture capture, boolean frostedFiltered, int rootWidth, int rootHeight) {
+        private final Blur3HashImpl contentHash = new Blur3HashImpl();
+        private long previousHash;
+        private IBlur3Capture previousContent;
+
+        public void capture(IBlur3Capture capture, boolean frostedFiltered, int rootWidth, int rootHeight, boolean force) {
             final int padding = blurPadding(glassRadius, glassDownsample)
                     + blurPadding(frostedGlassRadius, frostedGlassDownsample)
                     + normalizationDownsample / 2 + 1;
@@ -479,6 +500,28 @@ public class GlassCaptureSourceCanvas {
                     frostedGlassOffsetX, frostedGlassOffsetY);
             clipToRoot(normalizedPositionFrostedGlassWithOffset, frostedGlassDownsample, rootWidth, rootHeight);
 
+            // Only skip a *recording*, never freeze a screenshot. Live child RenderNodes keep updating their pixels.
+            if (GlassEngine.peekGlassSettings().iosStyle && !force) {
+                contentHash.start();
+                contentHash.add(glassDownsample);
+                contentHash.add(frostedGlassDownsample);
+                contentHash.add(frostedFiltered);
+                for (int i = 0; i < 2; i++) {
+                    RectF crop = i == 0 ? normalizedPositionGlassWithOffset : normalizedPositionFrostedGlassWithOffset;
+                    contentHash.addF(crop.left); contentHash.addF(crop.top);
+                    contentHash.addF(crop.right); contentHash.addF(crop.bottom);
+                }
+                capture.captureCalculateHash(contentHash, normalizedPositionGlassWithOffset);
+                long hash = contentHash.get();
+                boolean reusable = !contentHash.isUnsupported() && previousContent == capture && previousHash == hash
+                        && renderNode.hasDisplayList() && renderNodeGlass.hasDisplayList() && renderNodeGlassFrosted.hasDisplayList()
+                        && (!frostedFiltered || renderNodeFiltered.hasDisplayList() && renderNodeFrostedFiltered.hasDisplayList());
+                if (reusable) return;
+                previousHash = hash;
+                previousContent = contentHash.isUnsupported() ? null : capture;
+            } else {
+                previousContent = null;
+            }
             glassWidth = normalizedPosition.width() / glassDownsample;
             glassHeight = normalizedPosition.height() / glassDownsample;
             frostedGlassWidth = Math.max(1, Math.round(normalizedPositionFrostedGlassWithOffset.width() / frostedGlassDownsample));

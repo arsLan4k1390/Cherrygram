@@ -276,7 +276,7 @@
     <string name="CP_ReplyCustomColors">Кастомные цвета в ответах и превью ссылок</string>
     <string name="CP_ReplyBackgroundEmoji">Эмодзи в ответах и превью ссылок</string>
     <string name="CG_NewProfileDesign">Новый дизайн профиля</string>
-    <string name="CG_NewProfileDesign_Desc">Цвет профиля заполняет весь экран, а карточки, текст и иконки подстраиваются под него.</string>
+    <string name="CG_NewProfileDesign_Desc">Цвет профиля заполняет весь экран, а карточки, текст и иконки подстраиваются под него. Проведите по коллекционному подарку рядом с аватаром, чтобы повернуть карусель, или нажмите, чтобы открыть карточку.</string>
     <string name="CP_RoundProfileActions">Круглые кнопки профиля</string>
     <string name="CP_RoundProfileActions_Desc">Кнопки под именем в виде кругов с подписью снизу, как в iOS.</string>
     <string name="CP_HideStories">Скрыть Истории (локально)</string>
@@ -309,7 +309,7 @@
     <string name="CP_MainTabs_ShowTabs">Показывать вкладки</string>
     <string name="CP_MainTabs_OpenSettings">Открывать настройки свайпом</string>
     <string name="CP_MainTabs_OpenSettings_Desc">Свайп слева направо по вкладкам открывает настройки, как боковое меню, когда вкладки отключены.</string>
-    <string name="CP_MainTabs_Layout_Desc">Нажмите, чтобы включить/отключить, удерживайте и перетаскивайте, чтобы изменить порядок.</string>
+    <string name="CP_MainTabs_Layout_Desc">Нажмите на вкладку, чтобы показать или скрыть её. Удерживайте и перетаскивайте для изменения порядка. Чаты нельзя скрыть, а поиск остаётся с краю.</string>
     <string name="CP_MainTabs_DoubleTap_Desc">Двойное нажатие на вкладку чатов открывает "Избранное". Двойное нажатие на вкладку профиля (или на Настройки, если вкладка профиля скрыта) переключает аккаунт.</string>
     <string name="CP_MainTabs_ShowTabsTitle">Показывать названия вкладок</string>
     <string name="CP_MainTabs_ForceOpenChats">Всегда искать в чатах</string>
@@ -333,10 +333,10 @@
 
     <string name="CP_MessageMenu">Меню сообщения</string>
     <string name="CP_MessageMenuItems">Элементы меню сообщения</string>
-    <string name="CP_BlurMessageMenu">Меню сообщений в стиле iOS</string>
-    <string name="CP_BlurMessageMenu_Desc">Добавляет размытие фона в меню сообщений и размещает панель реакций над сообщением, как в Telegram на iOS. Не поддерживается на планшетах.</string>
+    <string name="CP_BlurMessageMenu">Размытие фона меню сообщения</string>
+    <string name="CP_BlurMessageMenu_Desc">Размывает переписку за выделенным сообщением. Панель реакций остаётся штатной. Недоступно на планшетах и для защищённых сообщений.</string>
     <string name="CP_MessageMenuNativeBlur">Системный блюр</string>
-    <string name="CP_MessageMenuNativeBlur_Desc">Для размытия фона меню сообщений будет использоваться встроенная в Android система размытия: плавная, живая и с минимальной нагрузкой на устройство.</string>
+    <string name="CP_MessageMenuNativeBlur_Desc">Использовать системное размытие списка сообщений вместо статичного фона.</string>
     <string name="CG_MsgMenuOpenByLongPress">Меню по долгому нажатию</string>
     <string name="CG_MsgMenuOpenByLongPress_Desc">Как в iOS: удерживайте сообщение, чтобы открыть меню</string>
     <string name="CG_MsgMenuShowWholeAlbum">Показывать альбом целиком</string>
@@ -361,7 +361,7 @@
     <string name="CP_DisableSwipeToNext_Desc">Отключить переключение на следующий канал при прокрутке любого канала</string>
     <string name="CP_BottomBar">Нижняя панель</string>
     <string name="CP_iOSMessageInputField">Панель в стиле iOS</string>
-    <string name="CP_iOSMessageInputField_Desc">Переносит иконку вложений влево, а также разделяет кнопки по пузырям.</string>
+    <string name="CP_iOSMessageInputField_Desc">Оставлять скрепку слева и кнопки в отдельных капсулах, даже если «Стекло iOS-стиля» выключено.</string>
     <string name="CP_HideMuteUnmuteButton">Скрыть нижнюю панель в каналах</string>
     <string name="CP_HideKbdOnScroll">Интенсивность скролла для скрытия клавиатуры при прокрутке</string>
     <string name="CP_HideSendAsChannel">Скрыть \"Отправить как канал\"</string>
@@ -506,6 +506,42 @@
     <!--Experimental Preferences-->
 
     <!--Security Preferences-->
+    <string name="CG_HideArchivedStories">Скрыть архивированные истории</string>
+    <string name="CG_HideArchivedStoriesInfo">Не показывать раздел архивированных историй в профиле.</string>
+    <string name="CG_IosLiquidGlass">Стекло iOS-стиля</string>
+    <string name="CG_CapsuleNavigation">Капсульная навигация</string>
+    <string name="CG_IosIcons">iOS-иконки</string>
+    <string name="CG_IosLiquidGlassInfo">Цельная шапка, округлое поле сообщения и меню, которые раскрываются от места нажатия. На Android 13+ поддерживаемые элементы преломляют фон, если в энергосбережении включены размытие и Liquid Glass. При отключённых анимациях блики не движутся.</string>
+    <string name="CG_DeletedMessagesSettings">Удалённые сообщения</string>
+    <string name="CG_GhostHoldReads">Не отправлять отметки о прочтении</string>
+    <string name="CG_GhostReadAfterSend">Отправлять отметку после текстового ответа</string>
+    <string name="CG_GhostReadAfterSendInfo">Отметка охватывает только прочитанные сообщения до принятого ответа в том же чате или теме. Её также можно отправить из меню чата.</string>
+    <string name="CG_GhostHideActivity">Скрывать набор текста, запись и загрузку файлов</string>
+    <string name="CG_GhostIncludeChats">Применять также в группах и каналах</string>
+    <string name="CG_GhostSendReceipt">Отправить отметку о прочтении</string>
+    <string name="CG_GhostSendReceiptInfo">Сообщить Telegram, какие сообщения вы уже прочитали здесь? Новые сообщения не будут отмечены.</string>
+    <string name="CG_ArchiveBotText">Сохранять также удалённый текст из чатов с ботами</string>
+    <string name="CG_DeleteLocalCopy">Удалить эту локальную копию?</string>
+    <string name="CG_DeleteLocalCopyInfo">Удаление замечено: %1$s. Копия исчезнет только с этого устройства.</string>
+    <string name="CG_ArchiveUnknownDate">неизвестно (старая копия)</string>
+    <string name="CG_NavigationIphone">По оформлению (iPhone или Pixel)</string>
+    <string name="CG_GhostMode">Режим «Призрак»</string>
+    <string name="CG_GhostModeInfo">Выберите, какие действия видны из этой сессии. При выключении режима или разрешении отметок о прочтении накопленные отметки для этих чатов будут отправлены.</string>
+    <string name="CG_GhostExceptions">Всегда показывать активность</string>
+    <string name="CG_GhostHideOnline">Скрывать статус «В сети»</string>
+    <string name="CG_GhostHideOnlineInfo">Не объявлять этот сеанс «В сети». Чтобы статус видели только исключения «Призрака», примените список ниже.</string>
+    <string name="CG_GhostApplyOnlineList">Показывать «В сети» только исключениям</string>
+    <string name="CG_GhostApplyOnlineListInfo">Заменить правила Telegram «Время захода» на «Никто», кроме выбранных пользователей (%1$d)? Это изменит настройки аккаунта на всех устройствах, даже после выключения «Призрака». После сохранения клиент начнёт передавать статус по этим правилам. Если измените список, примените его снова.</string>
+    <string name="CG_GhostOnlineListUnavailable">Не все пользователи доступны. Проверьте список исключений или измените настройки времени захода в Telegram.</string>
+    <string name="CG_GhostLimits">Локальные счётчики обновляются как обычно. Другие сессии, отправка сообщений, просмотры, упоминания и воспроизведение медиа могут выдать активность. Секретные чаты и их таймеры не меняются.</string>
+    <string name="CG_DeletedTextArchive">Удалённые сообщения на устройстве</string>
+    <string name="CG_ArchiveDeletedText">Сохранять текст удалённых сообщений</string>
+    <string name="CG_ArchiveDeletedTextInfo">Когда Telegram сообщает об удалении, текст или подпись из кеша остаётся в меню чата. Файлы, секретные чаты, исчезающие и защищённые сообщения не сохраняются. Копии останутся на этом устройстве до очистки архива или выхода из аккаунта.</string>
+    <string name="CG_DeletedTextArchiveEmpty">Для этого чата пока нет сохранённых удалённых сообщений.</string>
+    <string name="CG_ClearDeletedArchive">Очистить локальный архив сообщений</string>
+    <string name="CG_DisableDeletedArchive">Выключить и очистить архив?</string>
+    <string name="CG_ClearDeletedArchiveInfo">Безвозвратно удалить с устройства весь архив удалённых сообщений этого аккаунта? Переписка в Telegram не изменится.</string>
+
     <string name="SP_Header_Privacy">Приватность</string>
     <string name="SP_GoogleAnalytics_Desc">Включив это, все сбои приложений (вылеты) и статистика будут отправлены в \"console.firebase.google.com\" для дальнейшего изучения разработчиком.</string>
 
@@ -604,4 +640,7 @@
     <!--Alternative Support-->
     <!--Cherrygram screens-->
 
+
+    <string name="CG_AppearanceThemes">Темы приложения</string>
+    <string name="CG_Apply">Применить</string>
 </resources>

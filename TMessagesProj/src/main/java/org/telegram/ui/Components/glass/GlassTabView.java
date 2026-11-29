@@ -4,6 +4,9 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -35,6 +38,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
@@ -54,6 +58,7 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.ui.folders.FoldersHelper;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, FactorAnimator.Target, Theme.Colorable {
     private final TextView textView;
@@ -75,7 +80,35 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private int colorDefault;
     private boolean usePremiumCounter;
 
+    private boolean phoneMainTab;
+    private android.graphics.Typeface phoneSelectedTypeface;
     private TabAnimation tabAnimation;
+
+    private int phoneIcon() {
+        if (!phoneMainTab || !SharedConfig.cgIosIcons || tabAnimation == null) return 0;
+        return switch (tabAnimation) {
+            case CHATS -> R.raw.cg_iphone_tab_chats;
+            case CONTACTS -> R.raw.cg_iphone_tab_contacts;
+            case CALLS -> R.raw.cg_iphone_tab_calls;
+            case SETTINGS -> R.raw.cg_iphone_tab_settings;
+            default -> 0;
+        };
+    }
+
+    private void usePhoneLabel() {
+        phoneMainTab = true;
+        defaultTextPaint.setTypeface(AndroidUtilities.bold()); // 500 on Android; measure the resting label
+        textView.setTypeface(defaultTextPaint.getTypeface());
+        phoneSelectedTypeface = android.os.Build.VERSION.SDK_INT >= 28
+                ? android.graphics.Typeface.create(defaultTextPaint.getTypeface(), 600, false)
+                : android.graphics.Typeface.create(defaultTextPaint.getTypeface(), android.graphics.Typeface.BOLD);
+        isSelectedAnimator.setDuration(250);
+        isSelectedAnimator.setInterpolator(CubicBezierInterpolator.EASE_BOTH);
+        textView.setIncludeFontPadding(false);
+        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
+        textView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 8));
+    }
     private TLRPC.TL_attachMenuBot tabAnimationBot;
 
     private final TextPaint defaultTextPaint;
@@ -135,6 +168,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     private boolean hasGestureSelectedOverride;
     private float gestureSelectedOverride;
+    private final IosGlassSurface tabLens = new IosGlassSurface();
     private boolean skipDrawSelector;
 
     public void setGestureSelectedOverride(float gestureSelectedOverride, boolean allow) {
@@ -164,6 +198,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             canvas.save();
             canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
             canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
+            if (IosGlassSurface.enabled()) {
+                tabLens.draw(canvas, 0, 0, viewWidth, getHeight(), r, r, IosGlassSurface.themedTint(colorSelected, resourcesProvider), alpha);
+            }
             canvas.restore();
         }
 
@@ -235,10 +272,18 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     public void setSelected(boolean selected, boolean animated) {
+        if (phoneMainTab && animated && isSelectedAnimator.getValue() == selected) return;
+        if (phoneMainTab && !IosGlassMotion.motionAllowed()) animated = false;
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
-        textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+        if (phoneMainTab) {
+            textView.setTypeface(selected ? phoneSelectedTypeface : defaultTextPaint.getTypeface());
+        } else textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+    }
+
+    public int getSelectorColor() {
+        return colorSelected;
     }
 
     public boolean isTabSelected() {
@@ -272,8 +317,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     public void updateColors() {
         // every theme frame: applyColors allocates a color filter, so only when a color changed
         if (colorDefault != Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider) ||
-            colorSelected != Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider) ||
-            colorSelectedText != Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider)) {
+            colorSelected != Theme.getColor(foldersAtBottom ? Theme.key_actionBarTabLine : Theme.key_glass_tabSelected, resourcesProvider) ||
+            colorSelectedText != Theme.getColor(foldersAtBottom ? Theme.key_actionBarTabActiveText : Theme.key_glass_tabSelectedText, resourcesProvider)) {
             updateColorsLottie();
         }
     }
@@ -281,8 +326,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     @Override
     public void addColorKeys(java.util.HashSet<Integer> colors) {
         colors.add(Theme.key_glass_tabUnselected);
-        colors.add(Theme.key_glass_tabSelected);
-        colors.add(Theme.key_glass_tabSelectedText);
+        colors.add(foldersAtBottom ? Theme.key_actionBarTabLine : Theme.key_glass_tabSelected);
+        colors.add(foldersAtBottom ? Theme.key_actionBarTabActiveText : Theme.key_glass_tabSelectedText);
     }
 
     public void updateColorsLottie() {
@@ -331,6 +376,44 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             return;
         }
 
+        int phoneIcon = phoneIcon();
+        if (phoneIcon != 0) {
+            boolean installed = lastIconAnimationRaw != phoneIcon;
+            if (installed) {
+                imageView.setAnimation(phoneIcon, 48, 48);
+                lastIconAnimationRaw = phoneIcon;
+            }
+            RLottieDrawable icon = imageView.getAnimatedDrawable();
+            if (icon != null) {
+                icon.setAutoRepeat(0);
+                if (animated && isSelected && !lastIsSelected) {
+                    icon.setCurrentFrame(0);
+                    imageView.playAnimation();
+                } else if (installed || !animated || lastIsSelected && !isSelected) {
+                    imageView.stopAnimation();
+                    icon.setCurrentFrame(Math.max(0, icon.getFramesCount() - 1));
+                }
+            }
+            lastIsSelected = isSelected;
+            return;
+        }
+        if (phoneMainTab && !animated && !IosGlassMotion.motionAllowed() && tabAnimation.iconStatic == -1) {
+            int raw = isSelected ? tabAnimation.iconToFilled : tabAnimation.iconToOutline;
+            if (lastIconAnimationRaw != raw) {
+                imageView.setAnimation(raw, 24, 24);
+                lastIconAnimationRaw = raw;
+            }
+            RLottieDrawable icon = imageView.getAnimatedDrawable();
+            if (icon != null) {
+                imageView.stopAnimation();
+                int last = Math.max(0, icon.getFramesCount() - 1);
+                int resting = tabAnimation.endFrameMid != -1 ? (isSelected ? tabAnimation.endFrameMid : 0) :
+                        !isSelected && tabAnimation.iconToFilled == tabAnimation.iconToOutline ? 0 : last;
+                icon.setCurrentFrame(resting);
+            }
+            lastIsSelected = isSelected;
+            return;
+        }
         if (tabAnimation.iconStatic != -1) {
             imageView.setImageResource(tabAnimation.iconStatic);
             applyColors();
@@ -419,23 +502,44 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     public static GlassTabView createMainTab(Context context, Theme.ResourcesProvider resourcesProvider, TabAnimation tabAnimation, @StringRes int stringRes) {
+        // Statistics, gifts and stories reuse this factory but keep their compact tab layout.
+        return createMainTab(context, resourcesProvider, tabAnimation, stringRes, false);
+    }
+
+    private static GlassTabView createMainTab(Context context, Theme.ResourcesProvider resourcesProvider, TabAnimation tabAnimation, @StringRes int stringRes, boolean phoneMain) {
         GlassTabView tab = new GlassTabView(context);
         tab.resourcesProvider = resourcesProvider;
         tab.tabAnimation = tabAnimation;
         tab.textView.setText(LocaleController.getString(stringRes));
         tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
+        if (phoneMain) tab.usePhoneLabel();
+        if (tab.phoneIcon() != 0) {
+            tab.imageView.setLayoutParams(LayoutHelper.createFrame(48, 48, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, -4, 0, 0));
+        } else if (SharedConfig.cgIosIcons && tabAnimation != null) {
+            int symbol = switch (tabAnimation) {
+                case CHATS -> R.drawable.msg_viewchats;
+                case CONTACTS -> R.drawable.msg_contacts;
+                case CALLS -> R.drawable.msg_calls;
+                case SETTINGS -> R.drawable.msg_settings;
+                default -> 0;
+            };
+            if (symbol != 0) {
+                tab.tabAnimation = null;
+                tab.imageView.setImageResource(symbol);
+            }
+        }
         tab.checkPlayAnimation(false);
         // tab.imageView.getAnimatedDrawable().setAutoRepeat();
 
-        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        tab.applyColors();
+        tab.updateColorsLottie();
         return tab;
     }
 
     public static GlassTabView createAvatar(Context context, Theme.ResourcesProvider resourcesProvider, int currentAccount, @StringRes int stringRes) {
         GlassTabView tab = new GlassTabView(context);
+        tab.resourcesProvider = resourcesProvider;
+        if (IphoneMotion.capsule()) tab.usePhoneLabel();
+        tab.setContentDescription(LocaleController.getString(stringRes));
         if (CherrygramAppearanceConfig.INSTANCE.getShowMainTabsTitle()) {
             tab.textView.setText(LocaleController.getString(stringRes));
         } else {
@@ -456,10 +560,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         } else {
             tab.addView(backupImageView, LayoutHelper.createFrame(22, 22, Gravity.CENTER, 0, 0, 0, 0));
         }
-        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        tab.applyColors();
+        tab.updateColorsLottie();
         return tab;
     }
 
@@ -477,10 +578,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.textView.setPadding(dp(8), 0, dp(8), 0);
         tab.checkPlayAnimation(false);
         tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
-        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        tab.applyColors();
+        tab.updateColorsLottie();
         return tab;
     }
 
@@ -494,10 +592,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.checkPlayAnimation(false);
         tab.backupImageView = new BackupImageView(context);
         tab.addView(tab.backupImageView, LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
-        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        tab.applyColors();
+        tab.updateColorsLottie();
         return tab;
     }
 
@@ -712,12 +807,13 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private final boolean foldersAtBottom = FoldersHelper.INSTANCE.moveFoldersToBottom();
 
     public static GlassTabView createMainTabCG(Context context, Theme.ResourcesProvider resourcesProvider, TabAnimation tabAnimation, @StringRes int stringRes) {
-        GlassTabView tab = createMainTab(context, resourcesProvider, tabAnimation, stringRes);
+        GlassTabView tab = createMainTab(context, resourcesProvider, tabAnimation, stringRes, IphoneMotion.capsule());
         if (!CherrygramAppearanceConfig.INSTANCE.getShowMainTabsTitle()) {
             tab.setContentDescription(LocaleController.getString(stringRes));
             tab.textView.setText(null);
             tab.textView.setVisibility(View.GONE);
-            tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER));
+            int size = tab.phoneIcon() == 0 ? 24 : 48;
+            tab.imageView.setLayoutParams(LayoutHelper.createFrame(size, size, Gravity.CENTER));
         }
         return tab;
     }
@@ -733,6 +829,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.resourcesProvider = resourcesProvider;
 
         tab.imageView.setImageResource(iconRes);
+        tab.setContentDescription(LocaleController.getString(stringRes));
+        if (IphoneMotion.capsule()) tab.usePhoneLabel();
 
         if (showTitle) {
             tab.textView.setText(LocaleController.getString(stringRes));
@@ -743,13 +841,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER, 0, 0, 0, 0));
         }
 
-        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-
+        tab.updateColorsLottie();
         tab.imageView.setColorFilter(new PorterDuffColorFilter(tab.colorDefault, PorterDuff.Mode.SRC_IN));
-
-        tab.updateColors();
         return tab;
     }
 

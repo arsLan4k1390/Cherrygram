@@ -36,6 +36,9 @@ import java.util.ArrayList;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassControl;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 @SuppressLint("ViewConstructor")
 public class FragmentFloatingButton extends FrameLayout implements FactorAnimator.Target, Theme.Colorable {
     private final int ANIMATOR_ID_BUTTON_VISIBLE = 0;
@@ -53,13 +56,20 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     private final Theme.ResourcesProvider resourcesProvider;
     private ArrayList<View> additionalContentViews;
     private final boolean isSubButton;
+    private final IosGlassControl backdrop;
 
     public FragmentFloatingButton(@NonNull Context context, Theme.ResourcesProvider resourcesProvider) {
         this(context, resourcesProvider, false);
     }
 
     public FragmentFloatingButton(@NonNull Context context, Theme.ResourcesProvider resourcesProvider, boolean isSubButton) {
+        this(context, resourcesProvider, isSubButton, null, 0);
+    }
+
+    public FragmentFloatingButton(@NonNull Context context, Theme.ResourcesProvider resourcesProvider, boolean isSubButton,
+                                  @Nullable BlurredBackgroundDrawableViewFactory factory, int currentAccount) {
         super(context);
+        backdrop = factory != null ? new IosGlassControl(this, factory, currentAccount, resourcesProvider) : null;
 
         this.resourcesProvider = resourcesProvider;
         this.isSubButton = isSubButton;
@@ -81,15 +91,15 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         }
 
         if (isSubButton) {
-            iBlur3ColorProviderTabs = new BlurredBackgroundColorProviderThemed(null, Theme.key_dialogBackground) {
+            iBlur3ColorProviderTabs = new BlurredBackgroundColorProviderThemed(resourcesProvider, Theme.key_dialogBackground) {
                 @Override
                 public int getStrokeColorTop() {
-                    return isDark() ? 0x06FFFFFF : 0x11000000;
+                    return IosGlassSurface.enabled() ? super.getStrokeColorTop() : isDark() ? 0x06FFFFFF : 0x11000000;
                 }
 
                 @Override
                 public int getStrokeColorBottom() {
-                    return isDark() ? 0x11FFFFFF : 0x20000000;
+                    return IosGlassSurface.enabled() ? super.getStrokeColorBottom() : isDark() ? 0x11FFFFFF : 0x20000000;
                 }
 
                 @Override
@@ -174,7 +184,7 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             progressView.setProgressColor(Theme.getColor(Theme.key_actionBarDefaultIcon, resourcesProvider));
 
             if (iBlur3SourceColor != null) {
-                iBlur3SourceColor.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                iBlur3SourceColor.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
             }
             if (iBlur3ColorProviderTabs != null) {
                 iBlur3ColorProviderTabs.updateColors();
@@ -215,7 +225,7 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             } else {
                 themedBackgroundColor = color;
                 themedBackgroundPressedColor = pressedColor;
-                setBackground(themedBackground = Theme.createSimpleSelectorCircleDrawable(dp(48), color, pressedColor));
+                setBackground(themedBackground = Theme.createSimpleSelectorCircleDrawable(dp(48), color, pressedColor, resourcesProvider, backdrop));
             }
         }
     }
@@ -264,8 +274,13 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
 
     @Override
     public void draw(@NonNull Canvas canvas) {
+        if (backdrop != null && !isSubButton && getBackground() != themedBackground) backdrop.hide();
         if (iBlur3Background != null) {
-            iBlur3Background.draw(canvas);
+            final android.graphics.Rect b = iBlur3Background.getPaddedBounds();
+            if (backdrop == null || !backdrop.draw(canvas, b.left, b.top, b.right, b.bottom, dp(18),
+                    Theme.getColor(Theme.key_dialogBackground, resourcesProvider))) {
+                iBlur3Background.draw(canvas);
+            }
         }
         super.draw(canvas);
     }

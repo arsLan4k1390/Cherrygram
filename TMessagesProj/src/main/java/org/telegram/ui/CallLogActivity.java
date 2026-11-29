@@ -825,7 +825,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 			emptyView.showTextView();
 		}
 
-		floatingButton = new FragmentFloatingButton(context, resourceProvider);
+		floatingButton = new FragmentFloatingButton(context, resourceProvider, false, getBaseSimpleGlass().factory, currentAccount);
 		floatingButton.imageView.setImageResource(R.drawable.filled_calls_plus);
 		floatingButton.setContentDescription(getString(R.string.Call));
 		floatingButton.setOnClickListener(v -> openCreateCall());

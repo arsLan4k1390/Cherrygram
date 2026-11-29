@@ -37,10 +37,10 @@ import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class ProfileMusicView extends View {
 
@@ -227,11 +227,15 @@ public class ProfileMusicView extends View {
     @Nullable
     private BlurredBackgroundDrawable glass;
     private float glassRadius;
+    private ProfileButtonsGlass buttonsGlass;
+    private IosGlassSurface pillLight;
 
-    /** The pill on glass, see {@link ProfileButtonsGlass#actionsFactory}. */
-    public void setGlassFactory(@Nullable BlurredBackgroundDrawableViewFactory factory) {
-        if (trailingView != null) trailingView.setGlassFactory(factory);
-        glass = factory != null ? factory.create(this, ProfileButtonsGlass.NO_COLORS) : null;
+    public void setButtonsGlass(@Nullable ProfileButtonsGlass buttonsGlass) {
+        if (trailingView != null) trailingView.setButtonsGlass(buttonsGlass);
+        if (this.buttonsGlass == buttonsGlass) return;
+        this.buttonsGlass = buttonsGlass;
+        if (glass != null) glass.setBounds(0, 0, 0, 0);
+        glass = buttonsGlass != null ? buttonsGlass.createActionDrawable(this) : null;
         glassRadius = 0;
         invalidate();
     }
@@ -352,6 +356,7 @@ public class ProfileMusicView extends View {
                 glassRadius = radius;
                 glass.setRadius(radius);
             }
+            glass.setIosPressProgress(bounce.isPressedProgress());
             glass.setBounds((int) rect.left, (int) rect.top, (int) Math.ceil(rect.right), (int) Math.ceil(rect.bottom));
             glass.setAlpha((int) (0xFF * alpha));
             glass.draw(canvas);
@@ -376,6 +381,11 @@ public class ProfileMusicView extends View {
                 radialGradient.setLocalMatrix(matrix);
                 shaderPaint.setAlpha((int) (0xFF * alpha));
                 canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, shaderPaint);
+            }
+            if ((buttonColor >>> 24) != 0 && IosGlassSurface.enabled()) {
+                if (pillLight == null) pillLight = new IosGlassSurface();
+                pillLight.draw(canvas, rect.left, rect.top, rect.right, rect.bottom, rect.height() / 2f, rect.height() / 2f,
+                        IosGlassSurface.themedTint(buttonColor | 0xff000000, resourcesProvider), alpha);
             }
         }
 

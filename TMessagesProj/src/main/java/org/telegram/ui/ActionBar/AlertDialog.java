@@ -86,6 +86,8 @@ import org.telegram.ui.Stars.StarsIntroActivity;
 import java.util.ArrayList;
 import java.util.Map;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 public class AlertDialog extends Dialog implements Drawable.Callback, NotificationCenter.NotificationCenterDelegate {
 
     public static final int ALERT_TYPE_MESSAGE = 0;
@@ -629,6 +631,14 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
         private AnimatedFloat blurPaintAlpha = new AnimatedFloat(0, this);
         private Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final IosGlassSurface panelGlass = new IosGlassSurface();
+
+        private void drawGlassLight(Canvas canvas, float left, float top, float right, float bottom, float radius) {
+            if (IosGlassSurface.enabled()) {
+                panelGlass.draw(canvas, left, top, right, bottom, radius, radius,
+                        IosGlassSurface.themedTint(backgroundColor, resourcesProvider), 1f);
+            }
+        }
 
         @Override
         public void draw(Canvas canvas) {
@@ -667,6 +677,8 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 backgroundPaint.setColor(backgroundColor);
                 backgroundPaint.setAlpha((int) (backgroundPaint.getAlpha() * (blurAlpha * (blurOpacity - 1f) + 1f)));
                 canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, backgroundPaint);
+                drawGlassLight(canvas, AndroidUtilities.rectTmp.left, AndroidUtilities.rectTmp.top,
+                        AndroidUtilities.rectTmp.right, AndroidUtilities.rectTmp.bottom, r);
             }
             super.draw(canvas);
         }
@@ -684,6 +696,15 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 } else {
                     shadowDrawable.draw(canvas);
                 }
+            }
+            if (blurredBackground && blurredNativeBackground) {
+                drawGlassLight(canvas, 0, 0, getWidth(), getHeight(), dp(12));
+            } else if (!blurredBackground && shadowDrawable != null && (drawBackground || getBackground() == shadowDrawable) && IosGlassSurface.enabled()) {
+                canvas.save();
+                if (topView != null && notDrawBackgroundOnTopView) canvas.clipRect(0, topView.getBottom(), getWidth(), getHeight());
+                final int pad = dp(8); // stay inside popup_fixed_alert4's shadow
+                drawGlassLight(canvas, pad, pad, getWidth() - pad, getHeight() - pad, dp(12));
+                canvas.restore();
             }
             super.dispatchDraw(canvas);
         }
@@ -1015,7 +1036,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             progressViewContainer = new FrameLayout(getContext());
             backgroundColor = getThemedColor(backgroundColorKey = Theme.key_dialog_inlineProgressBackground);
             if (!(blurredBackground && !blurredNativeBackground)) {
-                progressViewContainer.setBackgroundDrawable(Theme.createRoundRectDrawable(dp(18), backgroundColor));
+                progressViewContainer.setBackgroundDrawable(Theme.createGlassButtonDrawable(dp(18), dp(18), backgroundColor, resourcesProvider));
             }
             containerView.addView(progressViewContainer, LayoutHelper.createLinear(86, 86, Gravity.CENTER));
 

@@ -103,7 +103,7 @@ public class MainTabsPreferencesEntry extends BaseCGPreferencesEntry {
         tabsView.setOnTabsChangedListener(this::onTabsChanged);
         tabsView.setTabs(tabs, getContext(), getResourceProvider(), currentAccount, true, true);
 
-        previewContainer.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER, dp(5), 0, dp(5), 0));
+        previewContainer.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER, 5, 0, 5, 0));
 
         if (CherrygramAppearanceConfig.INSTANCE.getShowMainTabs()) {
             items.add(UItem.asShadow(null));

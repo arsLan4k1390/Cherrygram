@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 
 import org.jspecify.annotations.Nullable;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
+import org.telegram.ui.Components.blur3.capture.IBlur3Hash;
 import org.telegram.utils.glass.source.GlassSourceBitmap;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 
@@ -77,6 +78,26 @@ public class Blur3Utils {
                 canvas.restore();
             }
         }
+    }
+
+    public static IBlur3Capture relativeCapture(IBlur3Capture content, View view, ViewGroup parent) {
+        return new IBlur3Capture() {
+            @Override public void capture(Canvas canvas, RectF rect) {
+                captureRelativeParent(content, canvas, rect, view, parent);
+            }
+
+            @Override public void captureCalculateHash(IBlur3Hash hash, RectF rect) {
+                if (!ViewPositionWatcher.computeRectInParent(view, parent, captureTmpChildPos)) {
+                    hash.unsupported();
+                    return;
+                }
+                hash.addF(captureTmpChildPos.left);
+                hash.addF(captureTmpChildPos.top);
+                captureTmpRectF.set(rect);
+                captureTmpRectF.offset(-captureTmpChildPos.left, -captureTmpChildPos.top);
+                content.captureCalculateHash(hash, captureTmpRectF);
+            }
+        };
     }
 
     public static Drawable wrapCenteredDrawable(Drawable drawable, int w, int h) {

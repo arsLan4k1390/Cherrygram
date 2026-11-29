@@ -2,6 +2,8 @@ package org.telegram.ui.Components.chat;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Path;
@@ -17,6 +19,7 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 
+import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.blur3.BlurredBackgroundWithFadeDrawable;
@@ -80,7 +83,10 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
     public void setInputIslandBubbleDrawable(BlurredBackgroundDrawable drawable) {
         blurredBackgroundDrawable = drawable;
         blurredBackgroundDrawable.setPadding(dp(7));
-        blurredBackgroundDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
+        // Telegram-iOS keeps the single-line corner radius even as a multiline composer grows.
+        if (IphoneMotion.enabled()) blurredBackgroundDrawable.setRadius(dp(20));
+        else if (SharedConfig.cgIosGlass) blurredBackgroundDrawable.useCapsuleRadius();
+        else blurredBackgroundDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
     }
 
     public void setUnderKeyboardBackgroundDrawable(BlurredBackgroundDrawable drawable) {
@@ -283,6 +289,7 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         if (leftBubbleDrawable != null && leftBubbleSet) {
             int bTop = blurTop + (int) bubbleInputTranlationY + inputBubbleHeightRound - BUBBLE_BUTTON_SIZE;
             tmpRect2.set(leftBubbleLeft, bTop, leftBubbleRight, bTop + BUBBLE_BUTTON_SIZE);
+            tmpRect2.inset(sideButtonInset, sideButtonInset);
             leftBubbleDrawable.setBounds(tmpRect2);
             leftBubbleDrawable.setAlpha(sideBubblesAlpha);
             leftBubbleDrawable.draw(canvas);
@@ -290,6 +297,7 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         if (rightBubbleDrawable != null && rightBubbleSet) {
             int bTop = blurTop + (int) bubbleInputTranlationY + inputBubbleHeightRound - BUBBLE_BUTTON_SIZE;
             tmpRect2.set(rightBubbleLeft, bTop, rightBubbleRight, bTop + BUBBLE_BUTTON_SIZE);
+            tmpRect2.inset(sideButtonInset, sideButtonInset);
             rightBubbleDrawable.setBounds(tmpRect2);
             rightBubbleDrawable.setAlpha(sideBubblesAlpha);
             rightBubbleDrawable.draw(canvas);
@@ -393,16 +401,19 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
     public BlurredBackgroundDrawable rightBubbleDrawable;
 
     private final int BUBBLE_BUTTON_SIZE = dp(44);
+    private final int sideButtonInset = IphoneMotion.enabled() ? dp(2) : 0;
     private int sideBubblesAlpha = 255;
 
     public void setLeftBubbleDrawable(BlurredBackgroundDrawable drawable) {
         leftBubbleDrawable = drawable;
-        leftBubbleDrawable.setRadius(dp(22));
+        if (SharedConfig.cgIosGlass) leftBubbleDrawable.useCapsuleRadius();
+        else leftBubbleDrawable.setRadius(dp(22));
     }
 
     public void setRightBubbleDrawable(BlurredBackgroundDrawable drawable) {
         rightBubbleDrawable = drawable;
-        rightBubbleDrawable.setRadius(dp(22));
+        if (SharedConfig.cgIosGlass) rightBubbleDrawable.useCapsuleRadius();
+        else rightBubbleDrawable.setRadius(dp(22));
     }
 
     private int leftBubbleLeft, leftBubbleRight;

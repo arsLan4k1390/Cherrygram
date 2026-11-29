@@ -59,7 +59,7 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
             RLottieDrawable drawable = stateMap.get(getAnyState(currentState));
             drawable.stop();
 
-            drawable.setProgress(state == State.VOICE && !CherrygramChatsConfig.INSTANCE.getIOSMessageInputField() ? 0.5f : 0, false);
+            drawable.setProgress(state == State.VOICE && !CherrygramChatsConfig.INSTANCE.getUseIosComposer() ? 0.5f : 0, false);
             setAnimation(drawable);
         } else {
             TransitState transitState = getState(fromState, currentState);
@@ -70,10 +70,10 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
             animatingState = transitState;
             RLottieDrawable drawable = stateMap.get(transitState);
             drawable.stop();
-            if (transitState == TransitState.VIDEO_TO_VOICE && !CherrygramChatsConfig.INSTANCE.getIOSMessageInputField()) {
+            if (transitState == TransitState.VIDEO_TO_VOICE && !CherrygramChatsConfig.INSTANCE.getUseIosComposer()) {
                 drawable.setCustomEndFrame(30);
                 drawable.setProgress(0, false);
-            } else if (transitState == TransitState.VOICE_TO_VIDEO && !CherrygramChatsConfig.INSTANCE.getIOSMessageInputField()) {
+            } else if (transitState == TransitState.VOICE_TO_VIDEO && !CherrygramChatsConfig.INSTANCE.getUseIosComposer()) {
                 drawable.setCustomEndFrame(60);
                 drawable.setProgress(0.5f, false);
             } else {
@@ -197,13 +197,13 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
 
         int getResource() {
             if (this == VOICE_TO_VIDEO) {
-                return CherrygramChatsConfig.INSTANCE.getIOSMessageInputField()
+                return CherrygramChatsConfig.INSTANCE.getUseIosComposer()
                         ? R.raw.voice_and_video_cg
                         : R.raw.voice_and_video;
             }
 
             if (this == VIDEO_TO_VOICE) {
-                return CherrygramChatsConfig.INSTANCE.getIOSMessageInputField()
+                return CherrygramChatsConfig.INSTANCE.getUseIosComposer()
                         ? R.raw.voice_and_video_cg_2
                         : R.raw.voice_and_video;
             }

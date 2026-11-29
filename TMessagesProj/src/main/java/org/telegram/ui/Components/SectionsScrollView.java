@@ -31,6 +31,8 @@ import org.telegram.ui.FiltersSetupActivity;
 import java.util.ArrayList;
 import java.util.Objects;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 public class SectionsScrollView extends ScrollView implements IBlur3Capture {
 
     private static final float OPAQUE_BACKGROUND_OVERLAP = 1.0f;
@@ -301,16 +303,22 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         );
     }
 
+    private final IosGlassSurface sectionGlass = new IosGlassSurface();
+
     private void drawSectionsBackgrounds(Canvas canvas) {
         captureRect.set(
                 getScrollX(), getScrollY(),
                 getScrollX() + getWidth(), getScrollY() + getHeight()
         );
+        final boolean glass = IosGlassSurface.enabled();
+        final int tint = glass ? IosGlassSurface.themedTint(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), resourcesProvider) : 0;
         for (int i = 0; i < sectionsCount; i += SECTION_VALUES_COUNT) {
             if (!captureRect.intersects(
                     sections[i], sections[i + 1], sections[i + 2], sections[i + 3])) continue;
             sectionPaint.setColor(getSectionColor(sections[i + 4]));
             canvas.drawRect(sections[i], sections[i + 1], sections[i + 2], sections[i + 3], sectionPaint);
+            if (glass) sectionGlass.draw(canvas, sections[i], sections[i + 1], sections[i + 2], sections[i + 3],
+                    sectionRadius, sectionRadius, tint, sections[i + 4]);
         }
     }
 

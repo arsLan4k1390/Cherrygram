@@ -58,35 +58,17 @@ object MainTabsManager {
         return getEnabledTabs().map { it.type }
     }
 
-    private const val DEFAULT_ORDER = "SETTINGS,CHATS,PROFILE,!CONTACTS,!CALLS,SEARCH"
-
     private fun loadTabs(): MutableList<Tab> {
-        val allPossibleTypes = TabType.entries.toMutableList()
-        val value = CherrygramAppearanceConfig.mainTabsOrder ?: DEFAULT_ORDER
-
-        val result = mutableListOf<Tab>()
-
-        for (p in value.split(",")) {
-            val disabled = p.startsWith("!")
-            val type = try {
-                TabType.valueOf(if (disabled) p.substring(1) else p)
-            } catch (_: Exception) {
-                continue
-            }
-            if (!allPossibleTypes.remove(type)) continue
-            result.add(Tab(type, !disabled || type == TabType.CHATS))
+        val remaining = TabType.entries.toMutableSet().apply { remove(TabType.SEARCH) }
+        val tabs = mutableListOf<Tab>()
+        for (token in CherrygramAppearanceConfig.mainTabsOrder.split(',')) {
+            val type = TabType.entries.find { it.name == token.removePrefix("!") } ?: continue
+            if (remaining.remove(type)) tabs.add(Tab(type, type == TabType.CHATS || !token.startsWith('!')))
         }
-
-        for (newType in allPossibleTypes) {
-            if (newType == TabType.SEARCH) {
-                result.add(Tab(newType, true))
-            } else {
-                val searchIndex = result.indexOfFirst { it.type == TabType.SEARCH }
-                result.add(if (searchIndex == -1) result.size else searchIndex, Tab(newType, false))
-            }
-        }
-
-        return result
+        for (type in remaining) tabs.add(Tab(type, type == TabType.CHATS))
+        // Search is a separate trailing button in MainTabsActivity, never a draggable page.
+        tabs.add(Tab(TabType.SEARCH, CherrygramAppearanceConfig.showSearchInTabs))
+        return tabs
     }
 
     fun createTabView(
