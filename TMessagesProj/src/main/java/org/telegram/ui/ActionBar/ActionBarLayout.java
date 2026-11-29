@@ -101,6 +101,9 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 import uz.unnarsx.cherrygram.core.VibrateUtil;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 public class ActionBarLayout extends FrameLayout implements INavigationLayout, FloatingDebugProvider {
 
     public boolean highlightActionButtons = false;
@@ -1212,6 +1215,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         }
     }
 
+    private IosGlassSurface navigationLight;
     private final AnimatedFloat hasSheetsAnimator = new AnimatedFloat(this, 280, CubicBezierInterpolator.EASE_OUT_QUINT);
 
 
@@ -1310,6 +1314,19 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             drawPreviewDrawables(canvas, containerView);
         }
         final boolean result = super.drawChild(canvas, child, drawingTime);
+        // Use the actual foreground child (containerViewBack on a pop), inside the existing
+        // rounded/predictive-back clip. At rest, in previews, and on pure fades there is no band.
+        if ((child == containerView || child == containerViewBack) && (innerTranslationX > 0 || transitionAnimationInProgress)
+                && !inPreviewMode && !transitionAnimationPreviewMode && !isSheet && width > 0
+                && child.getTranslationX() > 0 && child.getAlpha() > 0 && IosGlassMotion.showsMovingLight()) {
+            if (navigationLight == null) navigationLight = new IosGlassSurface();
+            final BaseFragment fragment = getLastFragment();
+            final Theme.ResourcesProvider provider = fragment == null ? null : fragment.getResourceProvider();
+            final int tint = Theme.getColor(Theme.key_featuredStickers_addButton, provider);
+            final float travel = innerTranslationX > 0 ? child.getTranslationX() / width : animationProgress;
+            navigationLight.drawTravel(canvas, child.getX(), child.getTop(), child.getX() + dp(12), child.getBottom(),
+                    0, tint, travel, child.getAlpha() * .62f);
+        }
         canvas.restoreToCount(restoreCount);
 
         if (pixelDimView != null && (child == containerView || child == containerViewBack)) {

@@ -12,7 +12,6 @@ package uz.unnarsx.cherrygram
 import android.app.Activity
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
-import org.telegram.messenger.BuildConfig
 import org.telegram.messenger.ChatObject
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
@@ -27,11 +26,6 @@ import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper
 import uz.unnarsx.cherrygram.helpers.UserHelper
 
 object Extra {
-
-    // https://core.telegram.org/api/obtaining_api_id
-
-    fun getAppID(): Int = BuildConfig.LOCAL_TG_API_ID
-    fun getAppHash(): String = BuildConfig.LOCAL_TG_API_HASH
 
     // https://developers.google.com/identity/sms-retriever/verify#computing_your_apps_hash_string
     const val SMS_HASH = ""

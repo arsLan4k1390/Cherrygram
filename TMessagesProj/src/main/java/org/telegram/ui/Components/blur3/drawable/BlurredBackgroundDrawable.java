@@ -51,6 +51,8 @@ import java.lang.ref.WeakReference;
 import java.util.Arrays;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
 
 /**
  * The glass: a rounded rect of a {@link GlassSource} under a tint, with a shadow and a {@link GlassRim}.
@@ -748,6 +750,18 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         return this;
     }
 
+    private float iosIndex = IosGlassMaterial.lensIndex(0f);
+
+    /** Change only the optical uniform of an already eligible lens, never its bounds or capture policy. */
+    public void setIosPressProgress(float progress) {
+        float index = IosGlassMaterial.lensIndex(progress > 0f && getGlassSettings().iosStyle &&
+                isLiquidGlassEffectEnabled() && IosGlassMotion.motionAllowed() ? progress : 0f);
+        if (index != iosIndex) {
+            iosIndex = index;
+            invalidateDisplayList();
+        }
+    }
+
     private boolean isLiquidGlassEffectEnabled() {
         return Build.VERSION.SDK_INT >= 33 && getGlassSettings().allowsRefraction(liquidGlassEffectAllowed, iosLiquidGlassEffectAllowed);
     }
@@ -1294,7 +1308,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                     boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6],
                     thickness,
                     boundProps.liquidIntensity * (getGlassSettings().iosStyle ? 1.18f : 1f),
-                    getGlassSettings().iosStyle ? 1.43f : boundProps.liquidIndex,
+                    getGlassSettings().iosStyle ? iosIndex : boundProps.liquidIndex,
                     backgroundColor,
                     originX - sL, originY - sT,
                     downsample

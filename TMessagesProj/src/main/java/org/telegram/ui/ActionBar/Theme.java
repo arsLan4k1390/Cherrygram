@@ -149,7 +149,9 @@ import java.util.concurrent.CountDownLatch;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.helpers.ui.MonetHelper;
+
 import uz.unnarsx.cherrygram.core.ui.glass.IosGlassControl;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassRipple;
 import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class Theme {
@@ -2275,7 +2277,6 @@ public class Theme {
     public static double autoNightLocationLatitude = 10000;
     public static double autoNightLocationLongitude = 10000;
 
-    private static Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private static int loadingCurrentTheme;
     private static int lastLoadingCurrentThemeTime;
@@ -5071,27 +5072,26 @@ public class Theme {
             maskType == RIPPLE_MASK_ROUNDRECT_6DP ||
             maskType == 100
         ) {
-            maskPaint.setColor(0xffffffff);
-            maskDrawable = new Drawable() {
+            maskDrawable = new IosGlassRipple.Mask() {
 
                 RectF rect;
 
                 @Override
-                public void draw(Canvas canvas) {
+                public void drawMask(Canvas canvas, Paint paint) {
                     android.graphics.Rect bounds = getBounds();
                     if (maskType == 100) {
                         if (rect == null) {
                             rect = new RectF();
                         }
                         rect.set(bounds);
-                        canvas.drawRoundRect(rect, radius, radius, maskPaint);
+                        canvas.drawRoundRect(rect, radius, radius, paint);
                     } else if (maskType == RIPPLE_MASK_ROUNDRECT_6DP) {
                         if (rect == null) {
                             rect = new RectF();
                         }
                         rect.set(bounds);
                         float rad = radius <= 0 ? dp(6) : radius;
-                        canvas.drawRoundRect(rect, rad, rad, maskPaint);
+                        canvas.drawRoundRect(rect, rad, rad, paint);
                     } else {
                         int rad;
                         if (maskType == RIPPLE_MASK_CIRCLE_20DP || maskType == 6) {
@@ -5103,23 +5103,8 @@ public class Theme {
                             // RIPPLE_MASK_CIRCLE_TO_BOUND_CORNER = 4
                             rad = (int) Math.ceil(Math.sqrt((bounds.left - bounds.centerX()) * (bounds.left - bounds.centerX()) + (bounds.top - bounds.centerY()) * (bounds.top - bounds.centerY())));
                         }
-                        canvas.drawCircle(bounds.centerX(), bounds.centerY(), rad, maskPaint);
+                        canvas.drawCircle(bounds.centerX(), bounds.centerY(), rad, paint);
                     }
-                }
-
-                @Override
-                public void setAlpha(int alpha) {
-
-                }
-
-                @Override
-                public void setColorFilter(ColorFilter colorFilter) {
-
-                }
-
-                @Override
-                public int getOpacity() {
-                    return PixelFormat.UNKNOWN;
                 }
             };
         } else if (maskType == RIPPLE_MASK_ALL) {
@@ -5149,31 +5134,17 @@ public class Theme {
     }
 
     public static Drawable createInsetRoundRectDrawable(int color, float radius, int insetL, int insetT, int insetR, int insetB) {
-        maskPaint.setColor(0xffffffff);
-        Drawable maskDrawable = new Drawable() {
+        Drawable maskDrawable = new IosGlassRipple.Mask() {
             private final RectF rectF = new RectF();
 
             @Override
-            public void draw(Canvas canvas) {
+            public void drawMask(Canvas canvas, Paint paint) {
                 rectF.set(getBounds());
                 rectF.left += insetL;
                 rectF.top += insetT;
                 rectF.right -= insetR;
                 rectF.bottom -= insetB;
-                canvas.drawRoundRect(rectF, radius, radius, maskPaint);
-            }
-
-            @Override
-            public void setAlpha(int alpha) {
-            }
-
-            @Override
-            public void setColorFilter(ColorFilter colorFilter) {
-            }
-
-            @Override
-            public int getOpacity() {
-                return PixelFormat.UNKNOWN;
+                canvas.drawRoundRect(rectF, radius, radius, paint);
             }
         };
         ColorStateList colorStateList = new ColorStateList(
@@ -5184,27 +5155,13 @@ public class Theme {
     }
 
     public static Drawable createCircleSelectorDrawable(int color, int leftInset, int rightInset) {
-        maskPaint.setColor(0xffffffff);
-        Drawable maskDrawable = new Drawable() {
+        Drawable maskDrawable = new IosGlassRipple.Mask() {
 
             @Override
-            public void draw(Canvas canvas) {
+            public void drawMask(Canvas canvas, Paint paint) {
                 Rect bounds = getBounds();
                 final int rad = (Math.max(bounds.width(), bounds.height()) / 2) + leftInset + rightInset;
-                canvas.drawCircle(bounds.centerX() - leftInset + rightInset, bounds.centerY(), rad, maskPaint);
-            }
-
-            @Override
-            public void setAlpha(int alpha) {
-            }
-
-            @Override
-            public void setColorFilter(ColorFilter colorFilter) {
-            }
-
-            @Override
-            public int getOpacity() {
-                return PixelFormat.UNKNOWN;
+                canvas.drawCircle(bounds.centerX() - leftInset + rightInset, bounds.centerY(), rad, paint);
             }
         };
         ColorStateList colorStateList = new ColorStateList(
@@ -5402,29 +5359,29 @@ public class Theme {
             );
         }
 
-        private static class CircleDrawable extends Drawable {
+        private static class CircleDrawable extends IosGlassRipple.Mask {
 
-            private static Paint maskPaint;
-            private Paint paint;
-            private float radius;
+            private final Paint fill;
+            private final float radius;
 
             public CircleDrawable(float radius) {
                 this.radius = radius;
-                if (this.maskPaint == null) {
-                    this.maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    this.maskPaint.setColor(0xffffffff);
-                }
-                this.paint = this.maskPaint;
+                fill = null;
             }
 
             public CircleDrawable(float radius, int paintColor) {
                 this.radius = radius;
-                this.paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                this.paint.setColor(paintColor);
+                fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+                fill.setColor(paintColor);
             }
 
             @Override
             public void draw(@NonNull Canvas canvas) {
+                if (fill == null) super.draw(canvas); else drawMask(canvas, fill);
+            }
+
+            @Override
+            public void drawMask(Canvas canvas, Paint paint) {
                 android.graphics.Rect bounds = getBounds();
                 float rad;
                 if (Math.abs(radius - RADIUS_TO_BOUNDS) < 0.01f) {
@@ -5437,14 +5394,6 @@ public class Theme {
                 canvas.drawCircle(bounds.centerX(), bounds.centerY(), rad, paint);
             }
 
-            @Override
-            public void setAlpha(int i) {}
-            @Override
-            public void setColorFilter(@Nullable ColorFilter colorFilter) {}
-            @Deprecated @Override
-            public int getOpacity() {
-                return PixelFormat.TRANSPARENT;
-            }
         }
 
         private static float[] calcRadii(float ...radii) {
@@ -5489,7 +5438,7 @@ public class Theme {
         }
     }
 
-    public static class RippleRadMaskDrawable extends Drawable {
+    public static class RippleRadMaskDrawable extends IosGlassRipple.Mask {
         private Path path = new Path();
         private float[] radii = new float[8];
         boolean invalidatePath = true;
@@ -5526,29 +5475,14 @@ public class Theme {
         }
 
         @Override
-        public void draw(Canvas canvas) {
+        public void drawMask(Canvas canvas, Paint paint) {
             if (invalidatePath) {
                 invalidatePath = false;
                 path.reset();
                 AndroidUtilities.rectTmp.set(getBounds());
                 path.addRoundRect(AndroidUtilities.rectTmp, radii, Path.Direction.CW);
             }
-            canvas.drawPath(path, maskPaint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.UNKNOWN;
+            canvas.drawPath(path, paint);
         }
     }
 
@@ -5581,7 +5515,6 @@ public class Theme {
     }
 
     public static Drawable createRadSelectorDrawable(int color, int topRad, int bottomRad) {
-        maskPaint.setColor(0xffffffff);
         Drawable maskDrawable = new RippleRadMaskDrawable(topRad, bottomRad);
         ColorStateList colorStateList = new ColorStateList(
             new int[][] { StateSet.WILD_CARD },
@@ -5591,7 +5524,6 @@ public class Theme {
     }
 
     public static Drawable createRadSelectorDrawable(int color, int rippleColor, int topRad, int bottomRad) {
-        maskPaint.setColor(0xffffffff);
         Drawable maskDrawable = new RippleRadMaskDrawable(topRad, bottomRad);
         ColorStateList colorStateList = new ColorStateList(
             new int[][] { StateSet.WILD_CARD },
@@ -5601,7 +5533,6 @@ public class Theme {
     }
 
     public static Drawable createRadSelectorDrawable(int color, int topLeftRad, int topRightRad, int bottomRightRad, int bottomLeftRad) {
-        maskPaint.setColor(0xffffffff);
         Drawable maskDrawable = new RippleRadMaskDrawable(topLeftRad, topRightRad, bottomRightRad, bottomLeftRad);
         ColorStateList colorStateList = new ColorStateList(
                 new int[][]{StateSet.WILD_CARD},

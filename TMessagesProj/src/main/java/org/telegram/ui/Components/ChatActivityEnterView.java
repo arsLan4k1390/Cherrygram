@@ -15987,7 +15987,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 final int color = backgroundPaint.getColor();
                 final int radius = dp(RADIUS);
                 if (backdrop == null || !backdrop.draw(canvas, backgroundRect.left, backgroundRect.top,
-                        backgroundRect.right, backgroundRect.bottom, radius, color)) {
+                        backgroundRect.right, backgroundRect.bottom, radius, color, bounce.isPressedProgress())) {
                     canvas.drawRoundRect(backgroundRect, radius, radius, backgroundPaint);
                     if (blurredBackgroundDrawable == null && IosGlassSurface.enabled()) {
                         buttonLight.draw(canvas, backgroundRect.left, backgroundRect.top, backgroundRect.right, backgroundRect.bottom,

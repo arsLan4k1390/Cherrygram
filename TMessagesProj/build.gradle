@@ -188,7 +188,13 @@ android {
         disable 'BlockedPrivateApi'
     }
 
+    // Select one Kotlin source, never generate or log Telegram credentials in BuildConfig.
+    def localTelegramApi = file('src/apiLocal/TelegramApi.kt')
+    if (!localTelegramApi.isFile()) {
+        logger.warn('No local TelegramApi.kt: this build can compile but cannot sign in. See ports/repro-11.6.0/README.ru.md.')
+    }
     sourceSets.main {
+        java.srcDir(localTelegramApi.isFile() ? 'src/apiLocal' : 'src/apiExample')
         res.srcDirs = [
                 'src/main/res',
                 'src/main/res-solar',
@@ -221,24 +227,6 @@ android {
                 targets 'tmessages.49', 'twidget'
             }
         }
-
-        // Local Telegram app credentials. Never commit the properties file or echo its values.
-        def apiFile = rootProject.file('cherrygram-api.properties')
-        def apiId = '0'
-        def apiHash = ''
-        if (apiFile.isFile()) {
-            def api = new Properties()
-            apiFile.withInputStream { api.load(it) }
-            apiId = api.getProperty('api_id', '').trim()
-            apiHash = api.getProperty('api_hash', '').trim()
-            if (!(apiId ==~ /[1-9][0-9]{0,9}/) || apiId.toLong() > Integer.MAX_VALUE || !(apiHash ==~ /[0-9a-fA-F]{32}/)) {
-                throw new GradleException('Invalid api_id or api_hash in cherrygram-api.properties (values not shown).')
-            }
-        } else {
-            logger.warn('No cherrygram-api.properties: this build can be compiled but cannot sign in to Telegram.')
-        }
-        buildConfigField 'int', 'LOCAL_TG_API_ID', apiId
-        buildConfigField 'String', 'LOCAL_TG_API_HASH', '"' + apiHash + '"'
 
         def cherryVersion = project.getProperty("APP_VERSION_NAME_CHERRY")
         def sourceCodeVersion = project.getProperty("APP_VERSION_CODE_SOURCE")

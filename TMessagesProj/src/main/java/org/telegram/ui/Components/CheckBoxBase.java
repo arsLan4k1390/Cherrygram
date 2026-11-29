@@ -29,6 +29,9 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.MessageDrawable;
 import org.telegram.ui.ActionBar.Theme;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 public class CheckBoxBase {
 
     private View parentView;
@@ -385,13 +388,15 @@ public class CheckBoxBase {
         }
         isChecked = checked;
 
-        if (attachedToWindow && animated) {
+        if (attachedToWindow && animated && (!IosGlassSurface.enabled() || IosGlassMotion.motionAllowed())) {
             animateToCheckedState(checked);
         } else {
             cancelCheckAnimator();
             setProgress(checked ? 1.0f : 0.0f);
         }
     }
+
+    private IosGlassSurface selectionLight;
 
     public void draw(Canvas canvas) {
         float rad = dp(size / 2);
@@ -554,10 +559,13 @@ public class CheckBoxBase {
                     canvas.saveLayerAlpha(0, 0, dp(size), dp(size), 255, Canvas.ALL_SAVE_FLAG);
                 }
                 Paint circlePaint = circlePaintProvider.provide(null);
+                boolean glass = !forbidden && enabled && IosGlassSurface.enabled();
+                if (glass && selectionLight == null) selectionLight = new IosGlassSurface();
                 if (backgroundType == 12 || backgroundType == 13) {
                     int a = circlePaint.getAlpha();
                     circlePaint.setAlpha((int) (255 * roundProgress));
                     canvas.drawCircle(sizeHalf, sizeHalf, rad * roundProgress, circlePaint);
+                    if (glass) selectionLight.drawSelection(canvas, sizeHalf, sizeHalf, rad * roundProgress, rad * roundProgress, circlePaint, resourcesProvider, roundProgress);
                     if (circlePaint != paint) {
                         circlePaint.setAlpha(a);
                     }
@@ -565,6 +573,7 @@ public class CheckBoxBase {
                     rad -= dp(0.5f);
                     final float rad2 = lerp(rad, customRadius, customRadiusFactor);
                     canvas.drawRoundRect(sizeHalf - rad, sizeHalf - rad, sizeHalf + rad, sizeHalf + rad, rad2, rad2, circlePaint);
+                    if (glass) selectionLight.drawSelection(canvas, sizeHalf, sizeHalf, rad, rad2, circlePaint, resourcesProvider, roundProgress);
                     final float r = rad * (1.0f - roundProgress);
                     final float rr = lerp(r, customRadius, customRadiusFactor);
                     if (needSaveLayer && r > 0) {
@@ -573,6 +582,7 @@ public class CheckBoxBase {
                 } else {
                     rad -= dp(0.5f);
                     canvas.drawCircle(sizeHalf, sizeHalf, rad, circlePaint);
+                    if (glass) selectionLight.drawSelection(canvas, sizeHalf, sizeHalf, rad, rad, circlePaint, resourcesProvider, roundProgress);
                     final float r = rad * (1.0f - roundProgress);
                     if (needSaveLayer && r > 0) {
                         canvas.drawCircle(sizeHalf, sizeHalf, r, Theme.PAINT_CLEAR);

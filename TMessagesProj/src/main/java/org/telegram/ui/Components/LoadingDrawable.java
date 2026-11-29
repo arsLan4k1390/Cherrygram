@@ -1,6 +1,5 @@
 package org.telegram.ui.Components;
 
-
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.CornerPathEffect;
@@ -20,10 +19,11 @@ import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
+
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
 
 public class LoadingDrawable extends Drawable {
 
@@ -99,6 +99,7 @@ public class LoadingDrawable extends Drawable {
     public int colorKey2 = Theme.key_dialogBackgroundGray;
     public boolean stroke;
     public Integer backgroundColor, color1, color2, strokeColor1, strokeColor2;
+    private boolean glassGradient;
     private int gradientWidth;
     private float gradientWidthScale = 1f;
     private float speed = 1f;
@@ -233,23 +234,25 @@ public class LoadingDrawable extends Drawable {
         if (width <= 0) {
             width = AndroidUtilities.dp(200);
         }
-        int gwidth = (int) (Math.min(AndroidUtilities.dp(400), width) * gradientWidthScale);
+        int gwidth = Math.max(1, (int) (Math.min(AndroidUtilities.dp(400), width) * gradientWidthScale));
         int color1 = this.color1 != null ? this.color1 : Theme.getColor(colorKey1, resourcesProvider);
         int color2 = this.color2 != null ? this.color2 : Theme.getColor(colorKey2, resourcesProvider);
         int strokeColor1 = this.strokeColor1 != null ? this.strokeColor1 : Theme.getColor(colorKey1, resourcesProvider);
         int strokeColor2 = this.strokeColor2 != null ? this.strokeColor2 : Theme.getColor(colorKey2, resourcesProvider);
-        if (gradient == null || gwidth != gradientWidth || color1 != gradientColor1 || color2 != gradientColor2 || strokeColor1 != gradientStrokeColor1 || strokeColor2 != gradientStrokeColor2) {
+        final boolean glass = IosGlassMotion.showsMovingLight();
+        if (gradient == null || glass != glassGradient || gwidth != gradientWidth || color1 != gradientColor1 || color2 != gradientColor2 || strokeColor1 != gradientStrokeColor1 || strokeColor2 != gradientStrokeColor2) {
+            glassGradient = glass;
             gradientWidth = gwidth;
 
             gradientColor1 = color1;
             gradientColor2 = color2;
-            gradient = new LinearGradient(0, 0, gradientWidth, 0, new int[] { gradientColor1, gradientColor2, gradientColor1 }, new float[] { 0f, .67f, 1f }, Shader.TileMode.REPEAT);
+            gradient = glass ? glassBand(gwidth, color1, color2) : new LinearGradient(0, 0, gradientWidth, 0, new int[] { gradientColor1, gradientColor2, gradientColor1 }, new float[] { 0f, .67f, 1f }, Shader.TileMode.REPEAT);
             gradient.setLocalMatrix(matrix);
             paint.setShader(gradient);
 
             gradientStrokeColor1 = strokeColor1;
             gradientStrokeColor2 = strokeColor2;
-            strokeGradient = new LinearGradient(0, 0, gradientWidth, 0, new int[] { gradientStrokeColor1, gradientStrokeColor1, gradientStrokeColor2, gradientStrokeColor1 }, new float[] { 0f, .4f, .67f, 1f }, Shader.TileMode.REPEAT);
+            strokeGradient = glass ? glassBand(gwidth, strokeColor1, strokeColor2) : new LinearGradient(0, 0, gradientWidth, 0, new int[] { gradientStrokeColor1, gradientStrokeColor1, gradientStrokeColor2, gradientStrokeColor1 }, new float[] { 0f, .4f, .67f, 1f }, Shader.TileMode.REPEAT);
             strokeGradient.setLocalMatrix(strokeMatrix);
             strokePaint.setShader(strokeGradient);
         }
@@ -318,10 +321,11 @@ public class LoadingDrawable extends Drawable {
             }
         }
 
-        matrix.setTranslate(offset, 0);
+        matrix.setSkew(glass ? -.24f : 0f, 0f);
+        matrix.postTranslate(offset, 0);
         gradient.setLocalMatrix(matrix);
 
-        strokeMatrix.setTranslate(offset, 0);
+        strokeMatrix.set(matrix);
         strokeGradient.setLocalMatrix(strokeMatrix);
 
         Path drawPath;
@@ -364,6 +368,12 @@ public class LoadingDrawable extends Drawable {
         if (!isDisappeared()) {
             invalidateSelf();
         }
+    }
+
+    // Two sloped faces and a narrow crest travel on the existing clock, inside the caller's path.
+    private static LinearGradient glassBand(int width, int trough, int crest) {
+        return new LinearGradient(0, 0, width, 0, new int[]{trough, trough, crest, IosGlassMaterial.glint(crest), crest, trough},
+                new float[]{0f, .28f, .50f, .56f, .63f, 1f}, Shader.TileMode.REPEAT);
     }
 
     protected void drawContent(Canvas canvas, Path path) {

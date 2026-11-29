@@ -34,7 +34,6 @@ import android.graphics.RectF;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.VectorDrawable;
 import android.text.SpannableString;
@@ -65,6 +64,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.Adapters.FiltersView;
+import org.telegram.ui.Cells.BaseCell;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Components.BackupImageView;
@@ -3297,10 +3297,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             if (isBackPillMode()) {
                 final int color = actionModeVisible ? itemsActionModeBackgroundColor : itemsBackgroundColor;
                 if (pillRipple == null) {
-                    GradientDrawable mask = new GradientDrawable();
-                    mask.setColor(Color.WHITE);
-                    mask.setCornerRadius(dp(23));
-                    pillRipple = new RippleDrawable(ColorStateList.valueOf(color), null, mask);
+                    pillRipple = new BaseCell.RippleDrawableSafe(ColorStateList.valueOf(color), null,
+                            Theme.createRoundRectDrawable(dp(23), Color.WHITE));
                     pillRipple.setCallback(this);
                     pillRipple.setState(getDrawableState());
                 } else {

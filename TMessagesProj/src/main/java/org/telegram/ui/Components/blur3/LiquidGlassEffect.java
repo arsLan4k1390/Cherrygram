@@ -112,7 +112,7 @@ public class LiquidGlassEffect {
             Math.abs(this.radiusLeftBottom - radiusLeftBottom) > 0.1f ||
             Math.abs(this.thickness - thickness) > 0.1f ||
             Math.abs(this.intensity - intensity) > 0.1f ||
-            Math.abs(this.index - index) > 0.1f ||
+            Math.abs(this.index - index) > 0.01f ||
             this.foregroundColor != foregroundColor ||
             arrowChanged
         ) {

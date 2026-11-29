@@ -279,7 +279,7 @@
     <string name="CP_ReplyCustomColors">Custom colors in replies and links preview</string>
     <string name="CP_ReplyBackgroundEmoji">Emoji in replies and links preview</string>
     <string name="CG_NewProfileDesign">New profile design</string>
-    <string name="CG_NewProfileDesign_Desc">The profile color fills the whole screen, and cards, text and icons adapt to it.</string>
+    <string name="CG_NewProfileDesign_Desc">The profile color fills the whole screen, and cards, text and icons adapt to it. Swipe a collectible gift beside the avatar to rotate the gifts, or tap it for details.</string>
     <string name="CP_RoundProfileActions">Round profile buttons</string>
     <string name="CP_RoundProfileActions_Desc">Show the buttons under the name as circles with a label below, like on iOS.</string>
     <string name="CP_HideStories">Hide Stories (locally)</string>
@@ -518,7 +518,7 @@
     <string name="CG_HideArchivedStories">Hide archived stories</string>
     <string name="CG_HideArchivedStoriesInfo">Hide the archived stories section on your profile.</string>
     <string name="CG_IosLiquidGlass">iOS Liquid Glass</string>
-    <string name="CG_IosLiquidGlassInfo">Glass follows the theme and each button’s color across profiles, chats, tabs, settings and menus. Live refraction needs a backdrop, Android 13+ and both blur and Liquid Glass enabled in Power Saving.</string>
+    <string name="CG_IosLiquidGlassInfo">Glass follows button presses, selections, progress indicators, menus and navigation. Moving highlights use standard Glare effects and respect reduced motion. Live refraction needs a backdrop, Android 13+ and both blur and Liquid Glass enabled in Power Saving.</string>
     <string name="CG_DeletedMessagesSettings">Deleted messages</string>
     <string name="CG_GhostMode">Ghost mode</string>
     <string name="CG_GhostModeInfo">In one-to-one cloud chats, hide typing and send read receipts only after you send a text reply. Turning this off sends pending receipts.</string>

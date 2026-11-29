@@ -3073,12 +3073,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (sharedMediaLayout != null && sharedMediaLayout.isInFastScroll() && sharedMediaLayout.isPinnedToTop()) {
                     return sharedMediaLayout.dispatchFastScrollEvent(ev);
                 }
-                if (sharedMediaLayout != null && sharedMediaLayout.checkPinchToZoom(ev)) {
-                    return true;
-                }
-                if (avatarContainer2 != null && avatarContainer2.dispatchGiftTouch(ev)) {
-                    return true;
-                }
+                if (avatarContainer2 != null && avatarContainer2.dispatchGiftTouch(ev, replayProfileDown)) return true;
+                return dispatchProfileContent(ev);
+            }
+
+            private final java.util.function.Consumer<MotionEvent> replayProfileDown = this::dispatchProfileContent;
+
+            private boolean dispatchProfileContent(MotionEvent ev) {
+                if (sharedMediaLayout != null && sharedMediaLayout.checkPinchToZoom(ev)) return true;
                 return super.dispatchTouchEvent(ev);
             }
 
@@ -10093,8 +10095,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public boolean isSwipeBackEnabled(MotionEvent event) {
-        if (event != null && giftsView instanceof CGProfileGiftsView && ((CGProfileGiftsView) giftsView).isInCarouselZoneOnScreen(event.getRawX(), event.getRawY())) {
-            return false;
+        if (event != null && giftsView instanceof CGProfileGiftsView) {
+            CGProfileGiftsView carousel = (CGProfileGiftsView) giftsView;
+            if (carousel.ownsGesture(event) || carousel.isInCarouselZoneOnScreen(event.getRawX(), event.getRawY())) return false;
         }
         if (avatarsViewPager != null && avatarsViewPager.getVisibility() == View.VISIBLE && avatarsViewPager.getRealCount() > 1) {
             avatarsViewPager.getHitRect(rect);

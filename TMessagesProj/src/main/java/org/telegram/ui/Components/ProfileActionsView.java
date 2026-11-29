@@ -162,11 +162,12 @@ public class ProfileActionsView extends View {
         invalidate();
     }
 
-    private void drawGlass(Canvas canvas, RectF rect, float radius, float alpha) {
+    private void drawGlass(Canvas canvas, RectF rect, float radius, float alpha, float pressure) {
         if (glassUsed == glass.size()) {
             glass.add(buttonsGlass.createActionDrawable(this).setRadius(radius));
         }
         final BlurredBackgroundDrawable drawable = glass.get(glassUsed++);
+        drawable.setIosPressProgress(pressure);
         drawable.setBounds((int) rect.left, (int) rect.top, (int) Math.ceil(rect.right), (int) Math.ceil(rect.bottom));
         drawable.setAlpha((int) (0xFF * alpha));
         drawable.draw(canvas);
@@ -323,7 +324,7 @@ public class ProfileActionsView extends View {
                 action.rect.height() / 2.0f * (1.0f - action.getScale())
             );
             if (buttonsGlass != null) {
-                drawGlass(canvas, AndroidUtilities.rectTmp, r, action.getAlpha() * alphaFraction1);
+                drawGlass(canvas, AndroidUtilities.rectTmp, r, action.getAlpha() * alphaFraction1, action.bounce.isPressedProgress());
                 continue;
             }
             int wasAlpha = paint.getAlpha();
@@ -1391,7 +1392,7 @@ public class ProfileActionsView extends View {
         if (circle.width() <= 0) return;
         final float alpha = action.getAlpha() * alphaFraction;
         if (buttonsGlass != null) {
-            drawGlass(canvas, circle, getRoundRadius(), alpha);
+            drawGlass(canvas, circle, getRoundRadius(), alpha, action.bounce.isPressedProgress());
             return;
         }
         final float radius = circle.width() / 2f;

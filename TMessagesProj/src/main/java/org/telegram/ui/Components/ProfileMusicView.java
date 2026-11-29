@@ -356,6 +356,7 @@ public class ProfileMusicView extends View {
                 glassRadius = radius;
                 glass.setRadius(radius);
             }
+            glass.setIosPressProgress(bounce.isPressedProgress());
             glass.setBounds((int) rect.left, (int) rect.top, (int) Math.ceil(rect.right), (int) Math.ceil(rect.bottom));
             glass.setAlpha((int) (0xFF * alpha));
             glass.draw(canvas);

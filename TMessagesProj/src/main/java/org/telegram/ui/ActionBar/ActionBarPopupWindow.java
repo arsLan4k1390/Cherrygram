@@ -569,10 +569,15 @@ public class ActionBarPopupWindow extends PopupWindow {
                         final int pad = dp(8);
                         final int radius = rounded_corners ? dp(cornerRadius != 0 ? cornerRadius : 12) : dp(8);
                         final Rect b = backgroundDrawable.getBounds();
-                        panelGlass.draw(canvas, b.left + (rounded_corners ? bgPaddings.left : pad),
-                                b.top + (rounded_corners ? bgPaddings.top : pad), b.right - (rounded_corners ? bgPaddings.right : pad),
-                                b.bottom - (rounded_corners ? bgPaddings.top : pad), radius, radius,
-                                IosGlassSurface.themedTint(backgroundColor, resourcesProvider), applyAlpha ? backAlpha / 255f : 1f);
+                        final float left = b.left + (rounded_corners ? bgPaddings.left : pad);
+                        final float top = b.top + (rounded_corners ? bgPaddings.top : pad);
+                        final float right = b.right - (rounded_corners ? bgPaddings.right : pad);
+                        final float bottom = b.bottom - (rounded_corners ? bgPaddings.top : pad);
+                        final int tint = IosGlassSurface.themedTint(backgroundColor, resourcesProvider);
+                        final float alpha = applyAlpha ? backAlpha / 255f : 1f;
+                        panelGlass.draw(canvas, left, top, right, bottom, radius, radius, tint, alpha);
+                        panelGlass.drawTravel(canvas, left, top, right, bottom, radius, tint,
+                                Math.min(Math.min(backScaleX, backScaleY), reactionsEnterProgress), alpha * .28f);
                     }
                     if (clipChildren) {
                         AndroidUtilities.rectTmp2.left += bgPaddings.left;

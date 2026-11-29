@@ -83,6 +83,45 @@ public final class IosGlassSurface {
         canvas.restore();
     }
 
+    private LinearGradient travellingBand;
+    private int travellingTint;
+
+    /** A short-lived reflection driven by the owner's transition; never start a second clock. */
+    public void drawTravel(Canvas canvas, float left, float top, float right, float bottom, float radius,
+                           int tint, float progress, float opacity) {
+        float w = right - left, h = bottom - top;
+        if (progress <= 0f || progress >= 1f || w <= 1f || h <= 1f || opacity <= 0f ||
+                !IosGlassMotion.showsMovingLight()) return;
+        if (travellingBand == null || tint != travellingTint) {
+            travellingTint = tint;
+            int front = IosGlassMaterial.highlight(tint), back = IosGlassMaterial.shade(tint);
+            travellingBand = new LinearGradient(0, 0, 1, 0, new int[]{front & 0xffffff, front, back, back & 0xffffff},
+                    new float[]{0f, .42f, .56f, 1f}, Shader.TileMode.CLAMP);
+        }
+        float band = Math.max(AndroidUtilities.dpf2(2), w * .38f);
+        float skew = Math.min(.18f, band * .65f / h);
+        matrix.setScale(band, 1);
+        matrix.postSkew(-skew, 0);
+        matrix.postTranslate(-band + progress * (w + band + skew * h), 0);
+        travellingBand.setLocalMatrix(matrix);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(travellingBand);
+        paint.setAlpha(Math.round((tint >>> 24) * opacity * 4f * progress * (1f - progress)));
+        canvas.save();
+        canvas.translate(left, top);
+        canvas.drawRoundRect(0, 0, w, h, radius, radius, paint);
+        canvas.restore();
+    }
+
+    /** The native selection owns the fill, CLEAR mask and glyph. Light it before the mask/glyph. */
+    public void drawSelection(Canvas canvas, float cx, float cy, float radius, float corner, Paint fill,
+                              Theme.ResourcesProvider provider, float progress) {
+        if (fill.getShader() != null || fill.getColorFilter() != null || fill.getXfermode() != null ||
+                fill.getStyle() != Paint.Style.FILL || fill.getAlpha() == 0) return;
+        draw(canvas, cx - radius, cy - radius, cx + radius, cy + radius, corner, corner,
+                themedTint(fill.getColor(), provider), progress);
+    }
+
     /** The bubble already has a direction, tail and joined corners. Light its exact edge, not a pill over it. */
     public void drawPathEdge(Canvas canvas, Path path, Rect bounds, int tint, float visibility) {
         int glare = glareMode();

@@ -28,12 +28,16 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 public class RadioButton extends View {
 
     private static Paint paint;
     private static Paint eraser;
     private static Paint checkedPaint;
 
+    private IosGlassSurface selectionLight;
     private int checkedColor;
     private int color;
 
@@ -147,7 +151,7 @@ public class RadioButton extends View {
         }
         isChecked = checked;
 
-        if (attachedToWindow && animated) {
+        if (attachedToWindow && animated && (!IosGlassSurface.enabled() || IosGlassMotion.motionAllowed())) {
             animateToCheckedState(checked);
         } else {
             cancelCheckAnimator();
@@ -182,12 +186,14 @@ public class RadioButton extends View {
         float rad = size / 2 - (1 + circleProgress) * AndroidUtilities.density;
         canvas.drawCircle(getMeasuredWidth() / 2, getMeasuredHeight() / 2, rad, paint);
         if (icon == null) {
-            if (progress <= 0.5f) {
-                canvas.drawCircle(getMeasuredWidth() / 2, getMeasuredHeight() / 2, (rad - AndroidUtilities.dp(1)), checkedPaint);
-                canvas.drawCircle(getMeasuredWidth() / 2, getMeasuredHeight() / 2, (rad - AndroidUtilities.dp(1)) * (1.0f - circleProgress), eraser);
-            } else {
-                canvas.drawCircle(getMeasuredWidth() / 2, getMeasuredHeight() / 2, size / 4 + (rad - AndroidUtilities.dp(1) - size / 4) * circleProgress, checkedPaint);
+            float dot = progress <= 0.5f ? rad - AndroidUtilities.dp(1) : size / 4 + (rad - AndroidUtilities.dp(1) - size / 4) * circleProgress;
+            int cx = getMeasuredWidth() / 2, cy = getMeasuredHeight() / 2;
+            canvas.drawCircle(cx, cy, dot, checkedPaint);
+            if (progress > 0 && IosGlassSurface.enabled()) {
+                if (selectionLight == null) selectionLight = new IosGlassSurface();
+                selectionLight.drawSelection(canvas, cx, cy, dot, dot, checkedPaint, null, Math.min(1f, progress * 2f));
             }
+            if (progress <= 0.5f) canvas.drawCircle(cx, cy, dot * (1.0f - circleProgress), eraser);
         }
         canvas.restore();
         if (icon != null) {

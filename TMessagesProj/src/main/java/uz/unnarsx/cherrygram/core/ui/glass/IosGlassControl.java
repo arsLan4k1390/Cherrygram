@@ -32,6 +32,11 @@ public final class IosGlassControl implements BlurredBackgroundColorProvider {
 
     /** False means draw the original fill (including its alpha/filter) and the no-backdrop material. */
     public boolean draw(Canvas canvas, float left, float top, float right, float bottom, float radius, int color) {
+        float pressure = owner.getBackground() instanceof IosGlassRipple ? ((IosGlassRipple) owner.getBackground()).pressProgress() : 0f;
+        return draw(canvas, left, top, right, bottom, radius, color, pressure);
+    }
+
+    public boolean draw(Canvas canvas, float left, float top, float right, float bottom, float radius, int color, float pressure) {
         GlassSettings settings = GlassEngine.peekGlassSettings();
         if (!settings.iosStyle || !settings.isBlurEnabled || Build.VERSION.SDK_INT < 31 || (color >>> 24) != 255
                 || !(factory.getSource() instanceof GlassSourceRenderNode) || !BlurredBackgroundProviderImpl.checkBlurEnabled(account, resources)) {
@@ -51,6 +56,7 @@ public final class IosGlassControl implements BlurredBackgroundColorProvider {
             this.radius = radius;
             drawable.setRadius(radius);
         }
+        drawable.setIosPressProgress(pressure);
         drawable.setBounds(Math.round(left), Math.round(top), Math.round(right), Math.round(bottom));
         drawable.draw(canvas);
         return true;

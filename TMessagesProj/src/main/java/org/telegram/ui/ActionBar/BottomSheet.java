@@ -88,6 +88,7 @@ import java.util.HashSet;
 
 import uz.unnarsx.cherrygram.camera.CameraXView;
 import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
 
 public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     private final static boolean AVOID_SYSTEM_CUTOUT_FULLSCREEN = false;
@@ -241,6 +242,16 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         private int tint;
         private final IosGlassSurface panelGlass = new IosGlassSurface();
 
+        private float travel;
+
+        void setTravel(float fraction) {
+            float next = fraction > 0 && fraction < 1 && IosGlassMotion.showsMovingLight() ? fraction : 0f;
+            if (travel != next) {
+                travel = next;
+                invalidateSelf(); // also remove the last glint when the translated sheet comes to rest
+            }
+        }
+
         FilterTrackingDrawable(Drawable drawable) {
             super(drawable);
         }
@@ -277,9 +288,17 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 return; // an opaque custom filter: don't guess its hue
             }
             final Rect b = getBounds();
-            panelGlass.draw(canvas, b.left + backgroundPaddingLeft, b.top + backgroundPaddingTop,
-                    b.right - backgroundPaddingLeft, b.bottom, dp(24), 0,
-                    IosGlassSurface.themedTint(color, resourcesProvider), getAlpha() / 255f);
+            final float left = b.left + backgroundPaddingLeft, top = b.top + backgroundPaddingTop, right = b.right - backgroundPaddingLeft;
+            final int surfaceTint = IosGlassSurface.themedTint(color, resourcesProvider);
+            final float visibility = getAlpha() / 255f;
+            final int r = dp(24);
+            panelGlass.draw(canvas, left, top, right, b.bottom, r, 0, surfaceTint, visibility);
+            if (travel != 0f) {
+                canvas.save();
+                canvas.clipRect(left, top, right, b.bottom);
+                panelGlass.drawTravel(canvas, left, top, right, b.bottom + r, r, surfaceTint, travel, visibility * .24f);
+                canvas.restore();
+            }
         }
     }
     protected int backgroundPaddingTop;
@@ -1588,6 +1607,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 @Override
                 public void setTranslationY(float translationY) {
                     super.setTranslationY(translationY);
+                    if (getBackground() instanceof FilterTrackingDrawable && getHeight() > 0) {
+                        ((FilterTrackingDrawable) getBackground()).setTravel(1f - translationY / getHeight());
+                    }
                     if (topBulletinContainer != null) {
                         topBulletinContainer.setTranslationY(-(container.getHeight() - containerView.getY()) + backgroundPaddingTop);
                     }

@@ -22,6 +22,8 @@ mykey.jks
 actions-runner
 /secrets_for_ci.env
 /cherrygram-api.properties
+/TMessagesProj/src/apiLocal/
+/TelegramApi.kt
 *.jks
 TMessagesProj/jni/colorado/
 TMessagesProj/jni/security/

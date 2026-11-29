@@ -1,14 +1,19 @@
 package org.telegram.ui.Components;
 
-
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
-import android.util.Log;
 import android.view.View;
+import android.view.animation.Interpolator;
 import android.view.animation.OvershootInterpolator;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 public class ButtonBounce {
+
+    private static final Interpolator PRESS = IosGlassMotion.pressCurve(CubicBezierInterpolator.DEFAULT, false);
+    private static final Interpolator BOUNCE = IosGlassMotion.releaseCurve(new OvershootInterpolator(), 1.6f);
 
     public View view;
     private final float durationPressMultiplier;
@@ -65,6 +70,11 @@ public class ButtonBounce {
             if (pastAnimator != null) {
                 pastAnimator.cancel();
             }
+            if (IosGlassSurface.enabled() && !IosGlassMotion.motionAllowed()) {
+                pressedT = pressed ? 1f : 0f;
+                invalidate();
+                return;
+            }
             animator = ValueAnimator.ofFloat(pressedT, pressed ? 1 : 0);
             animator.addUpdateListener(anm -> {
                 pressedT = (float) anm.getAnimatedValue();
@@ -81,11 +91,11 @@ public class ButtonBounce {
                 }
             });
             if (isPressed) {
-                animator.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                animator.setInterpolator(PRESS);
                 animator.setDuration((long) (60 * durationPressMultiplier));
                 animator.setStartDelay(0);
             } else {
-                animator.setInterpolator(new OvershootInterpolator(overshoot));
+                animator.setInterpolator(IosGlassMotion.releaseCurve(new OvershootInterpolator(overshoot), overshoot));
                 animator.setDuration((long) (350 * durationReleaseMultiplier));
                 animator.setStartDelay(releaseDelay);
             }
@@ -96,6 +106,11 @@ public class ButtonBounce {
     public void bounce() {
         if (bounceAnimator != null) {
             bounceAnimator.cancel();
+        }
+        if (IosGlassSurface.enabled() && !IosGlassMotion.motionAllowed()) {
+            bounceScale = 1f;
+            invalidate();
+            return;
         }
         bounceAnimator = ValueAnimator.ofFloat(.9f, 1f);
         bounceAnimator.addUpdateListener(anm -> {
@@ -113,7 +128,7 @@ public class ButtonBounce {
             }
         });
         bounceAnimator.setDuration(320);
-        bounceAnimator.setInterpolator(new OvershootInterpolator());
+        bounceAnimator.setInterpolator(BOUNCE);
         bounceAnimator.start();
     }
 

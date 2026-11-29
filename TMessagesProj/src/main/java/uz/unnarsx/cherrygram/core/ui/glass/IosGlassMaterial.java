@@ -37,6 +37,16 @@ public enum IosGlassMaterial {
         return isDark(tint) ? mix(tint, 0xffffff, 62, 96) : mix(tint, 0, 137, 91);
     }
 
+    /** Flatten a pressed live lens in four small steps; don't rebuild a RenderEffect for every subpixel of bounce. */
+    public static float lensIndex(float pressure) {
+        return 1.43f - .045f * Math.round(Math.max(0f, Math.min(1f, pressure)) * 4f);
+    }
+
+    /** Shimmer colors can be translucent or even invisible. Never change their coverage. */
+    public static int glint(int color) {
+        return mix(color, 0xffffff, isDark(color) ? 82 : 108, color >>> 24);
+    }
+
     private static boolean isDark(int color) {
         return (((color >> 16) & 255) * 54 + ((color >> 8) & 255) * 183 + (color & 255) * 19) < 128 * 256;
     }

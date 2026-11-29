@@ -276,7 +276,7 @@
     <string name="CP_ReplyCustomColors">Кастомные цвета в ответах и превью ссылок</string>
     <string name="CP_ReplyBackgroundEmoji">Эмодзи в ответах и превью ссылок</string>
     <string name="CG_NewProfileDesign">Новый дизайн профиля</string>
-    <string name="CG_NewProfileDesign_Desc">Цвет профиля заполняет весь экран, а карточки, текст и иконки подстраиваются под него.</string>
+    <string name="CG_NewProfileDesign_Desc">Цвет профиля заполняет весь экран, а карточки, текст и иконки подстраиваются под него. Проведите по коллекционному подарку рядом с аватаром, чтобы повернуть карусель, или нажмите, чтобы открыть карточку.</string>
     <string name="CP_RoundProfileActions">Круглые кнопки профиля</string>
     <string name="CP_RoundProfileActions_Desc">Кнопки под именем в виде кругов с подписью снизу, как в iOS.</string>
     <string name="CP_HideStories">Скрыть Истории (локально)</string>
@@ -509,7 +509,7 @@
     <string name="CG_HideArchivedStories">Скрыть архивированные истории</string>
     <string name="CG_HideArchivedStoriesInfo">Не показывать раздел архивированных историй в профиле.</string>
     <string name="CG_IosLiquidGlass">Liquid Glass в стиле iOS</string>
-    <string name="CG_IosLiquidGlassInfo">Стекло учитывает цвет темы и каждой кнопки: в профилях, чатах, вкладках, настройках и меню. Там, где доступен фон, работает живое преломление. Для него нужен Android 13+; в энергосбережении должны быть включены размытие и Liquid Glass.</string>
+    <string name="CG_IosLiquidGlassInfo">Стекло реагирует на нажатия, выделение, загрузку и переходы между экранами. Движущиеся блики видны в стандартном режиме бликов, если анимации включены. Для живого преломления нужен фон, Android 13+ и включённые в энергосбережении размытие и Liquid Glass.</string>
     <string name="CG_DeletedMessagesSettings">Удалённые сообщения</string>
     <string name="CG_GhostMode">Режим «Призрак»</string>
     <string name="CG_GhostModeInfo">В личных облачных чатах собеседник не видит, что вы печатаете. Отметка о прочтении появится после вашего текстового ответа. При выключении режима накопленные отметки будут отправлены.</string>

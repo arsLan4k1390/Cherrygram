@@ -14,6 +14,7 @@ import android.os.Build;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.Extra;
+import uz.unnarsx.cherrygram.TelegramApi;
 import uz.unnarsx.cherrygram.misc.Constants;
 
 import com.android.billingclient.api.ProductDetails;
@@ -53,8 +54,8 @@ public class BuildVars {
     public static boolean SUPPORTS_FPNV = true;
 
     static {
-        APP_ID = Extra.INSTANCE.getAppID();
-        APP_HASH = Extra.INSTANCE.getAppHash();
+        APP_ID = TelegramApi.INSTANCE.getAppID();
+        APP_HASH = TelegramApi.INSTANCE.getAppHash();
         PLAYSTORE_APP_URL = Constants.UPDATE_APP_URL;
         HUAWEI_STORE_URL = Constants.UPDATE_APP_URL;
 

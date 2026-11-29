@@ -13,6 +13,8 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 
+import java.util.function.Consumer;
+
 public class CGProfileAvatarEffectsLayout extends FrameLayout implements CGProfileMusicBeat.Listener, NotificationCenter.NotificationCenterDelegate {
     public interface PlaybackListener { void changed(boolean playing); }
     private CGProfileGiftsView gifts;
@@ -37,7 +39,9 @@ public class CGProfileAvatarEffectsLayout extends FrameLayout implements CGProfi
         observe();
     }
 
-    public boolean dispatchGiftTouch(MotionEvent event) { return gifts != null && gifts.dispatchFromScreen(event); }
+    public boolean dispatchGiftTouch(MotionEvent event, Consumer<MotionEvent> replayDown) {
+        return gifts != null && gifts.dispatchFromScreen(event, replayDown);
+    }
     public void setStoryRingDim(float dim) { if (stories != null) stories.setAlpha(1f - Math.min(.4f, dim)); }
 
     public void applyPatternPulse(Canvas canvas, View host) {
