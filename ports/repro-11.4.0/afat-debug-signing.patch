@@ -1,0 +1,28 @@
+diff --git a/TMessagesProj_App/build.gradle b/TMessagesProj_App/build.gradle
+index 05a7ad1edebe0c63517cf545bda44c6c3b0f0f12..9d1d29e7309bd9795d0a4bbb62f2bd352f450a49 100644
+--- a/TMessagesProj_App/build.gradle
++++ b/TMessagesProj_App/build.gradle
+@@ -62,13 +62,7 @@ android {
+     }
+ 
+     signingConfigs {
+-        debug {
+-            storeFile file('../Your_Key.jks')
+-            storePassword 'Your_Password'
+-            keyAlias 'Your_Alias'
+-            keyPassword 'Your_Password'
+-        }
+-
++        // Local debug builds use the Android plugin's per-developer debug keystore.
+         release {
+             storeFile file('../Your_Key.jks')
+             storePassword 'Your_Password'
+@@ -87,7 +81,7 @@ android {
+         debug {
+             debuggable true
+             jniDebuggable true
+-            signingConfig signingConfigs.release
++            signingConfig signingConfigs.debug
+ //            applicationIdSuffix ".beta"
+             minifyEnabled false
+             shrinkResources false
