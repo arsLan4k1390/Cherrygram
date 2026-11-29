@@ -35,7 +35,7 @@ object CherrygramResetKeys {
 
         /** CherrygramAppearanceConfig */
         "AP_CenterTitle", "AP_HideSearchField", "AP_DrawSnowInActionBar",
-        "AP_IconBasedSplash", "AP_Icon_Replacements1", "AP_OneUI_SwitchStyle", "AP_DisableDividers", "AP_GlareEffect", "AP_IosLiquidGlass",
+        "AP_IconBasedSplash", "AP_Icon_Replacements1", "AP_OneUI_SwitchStyle", "AP_DisableDividers", "AP_GlareEffect", "AP_IosLiquidGlass", "cg_ios_glass", "cg_capsule_navigation", "cg_ios_icons",
         "CP_NewTabs_RemoveAllChats", "CP_NewTabs_NoCounter", "CP_TabsIncludeMutedInCounter",
         "AP_TabMode", "AP_TabStyleAddStroke", "AP_FolderNameInHeader", "AP_FoldersAtBottom",
         "AP_ShowMainTabs", "AP_OpenSettingsBySwipe", "AP_MainTabsPosition_New", "AP_ShowSearchInTabs_New",

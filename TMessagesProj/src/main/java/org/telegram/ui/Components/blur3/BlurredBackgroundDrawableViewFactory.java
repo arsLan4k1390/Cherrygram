@@ -5,11 +5,13 @@ import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
+import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.utils.glass.source.GlassSource;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.utils.glass.GlassEngine;
+import org.telegram.utils.glass.source.GlassSourceEmpty;
 
 import java.lang.ref.WeakReference;
 
@@ -21,6 +23,10 @@ public class BlurredBackgroundDrawableViewFactory {
     private final GlassSource frostedSource;
     private final GlassSource staticSource;
     private int outsetX, outsetY;
+
+    public static BlurredBackgroundDrawableViewFactory withoutBackdrop() {
+        return new BlurredBackgroundDrawableViewFactory(GlassSourceEmpty.INSTANCE);
+    }
 
     public BlurredBackgroundDrawableViewFactory(GlassSource source) {
         this(source, source, source);
@@ -170,11 +176,14 @@ public class BlurredBackgroundDrawableViewFactory {
             linkedViews.add(view);
         }
 
-        if (engine != null && view != null) {
+        boolean popup = multiwindow && SharedConfig.cgIosGlass && engine != null && view != null;
+        if (popup) {
+            drawable.setPopupTracker(engine.new PopupTracker(view, drawable));
+        } else if (engine != null && view != null) {
             engine.registerDrawable(view, drawable);
         }
 
-        if (viewPositionWatcher != null && parent != null && view != null) {
+        if (!popup && viewPositionWatcher != null && parent != null && view != null) {
             final WeakReference<View> viewInstance = new WeakReference<>(view);
             viewPositionWatcher.subscribe(view, parent, (v, pos) -> {
                 drawable.setSourceOffset(pos.left, pos.top);

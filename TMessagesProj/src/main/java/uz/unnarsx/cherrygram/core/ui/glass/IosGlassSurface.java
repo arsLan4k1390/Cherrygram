@@ -83,6 +83,7 @@ public final class IosGlassSurface {
         canvas.restore();
     }
 
+    private IosGlassMotion.LightClock travelClock;
     private LinearGradient travellingBand;
     private int travellingTint;
 
@@ -92,6 +93,8 @@ public final class IosGlassSurface {
         float w = right - left, h = bottom - top;
         if (progress <= 0f || progress >= 1f || w <= 1f || h <= 1f || opacity <= 0f ||
                 !IosGlassMotion.showsMovingLight()) return;
+        if (travelClock == null) travelClock = new IosGlassMotion.LightClock();
+        progress = travelClock.sample(progress);
         if (travellingBand == null || tint != travellingTint) {
             travellingTint = tint;
             int front = IosGlassMaterial.highlight(tint), back = IosGlassMaterial.shade(tint);

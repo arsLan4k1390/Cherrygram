@@ -21,6 +21,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Cells.TextCell;
@@ -36,7 +37,6 @@ import java.util.Set;
 
 import kotlin.Pair;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
@@ -49,7 +49,7 @@ import uz.unnarsx.cherrygram.preferences.helpers.TelegramSettingsHelper;
 public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
 
     private final int themePickerRow = 14;
-    private static final int IOS_GLASS = 15;
+    private static final int IOS_GLASS = 15, CAPSULE_NAV = 16, IOS_ICONS = 17;
     private final int centerTitleRow = 1;
     private final int hideSearchBar = 2;
     private final int snowflakesRow = 3;
@@ -102,11 +102,17 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
 
         items.add(UItem.asHeader(getString(R.string.AP_Header_Appearance)));
         items.add(SettingsHelper.asSwitchCG(IOS_GLASS, getString(R.string.CG_IosLiquidGlass), getString(R.string.CG_IosLiquidGlassInfo))
-                .setChecked(CherrygramAppearanceConfig.INSTANCE.getIosGlass()).slug("liquidGlass"));
+                .setChecked(SharedConfig.cgIosGlass).slug("liquidGlass"));
+        if (SharedConfig.cgIosGlass) {
+            items.add(SettingsHelper.asSwitchCG(CAPSULE_NAV, getString(R.string.CG_CapsuleNavigation))
+                    .setChecked(SharedConfig.cgCapsuleNavigation).slug("capsuleNavigation"));
+        }
+        items.add(SettingsHelper.asSwitchCG(IOS_ICONS, getString(R.string.CG_IosIcons))
+                .setChecked(SharedConfig.cgIosIcons).slug("iosIcons"));
         items.add(UItem.asButton(themePickerRow, getString(R.string.CG_AppearanceThemes), Theme.getCurrentTheme().getName()));
-        items.add(UItem.asButton(iconPackRow, getString(R.string.AP_IconReplacements), getIconPackValueText())
-                .slug("iconPack")
-        );
+        if (!SharedConfig.cgIosIcons) {
+            items.add(UItem.asButton(iconPackRow, getString(R.string.AP_IconReplacements), getIconPackValueText()).slug("iconPack"));
+        }
         items.add(SettingsHelper.asSwitchCG(oneUISwitchesRow, getString(R.string.AP_OneUI_Switch_Style))
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getOneUI_SwitchStyle())
                 .slug("oneUI_Switches")
@@ -161,7 +167,6 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
             items.add(UItem.asShadow(null));
 
             ChatHeaderPreviewView headerPreviewView = new ChatHeaderPreviewView(getContext(), this, getResourceProvider());
-            headerPreviewView.setTitleCentered(CherrygramChatsConfig.INSTANCE.getCenterChatTitle());
             headerPreviewView.updateIOSUnreadBadge();
             items.add(SettingsHelper.asCustomWithBackground(headerPreviewView, 62));
             items.add(UItem.asShadow(null));
@@ -214,14 +219,22 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == IOS_GLASS) {
-            boolean enabled = !CherrygramAppearanceConfig.INSTANCE.getIosGlass();
-            CherrygramAppearanceConfig.INSTANCE.setIosGlass(enabled);
-            // Every live GlassEngine and stand-alone drawable tracks this generation.
+        if (item.id == IOS_GLASS || item.id == CAPSULE_NAV || item.id == IOS_ICONS) {
+            if (item.id == IOS_GLASS) {
+                SharedConfig.setCgIosGlass(!SharedConfig.cgIosGlass);
+            } else if (item.id == CAPSULE_NAV) {
+                SharedConfig.setCgCapsuleNavigation(!SharedConfig.cgCapsuleNavigation);
+            } else {
+                SharedConfig.setCgIosIcons(!SharedConfig.cgIosIcons);
+                if (getParentActivity() instanceof LaunchActivity) ((LaunchActivity) getParentActivity()).reloadResources();
+                Theme.reloadAllResources(getContext() != null ? getContext() : ApplicationLoader.applicationContext);
+            }
             org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
-            SettingsHelper.updateCheckState(view, enabled);
-            // Also redraw cached display lists of ordinary buttons, cards and open windows.
             ThemeBind.updateAll(false, fragmentView);
+            updateRows(false);
+            // Geometry and icon IDs are chosen in createView, including the nested main tabs.
+            if (getParentActivity() instanceof LaunchActivity launch) launch.rebuildAllFragments(true);
+            else if (getParentLayout() != null) getParentLayout().rebuildAllFragmentViews(true, true);
         } else if (item.id == themePickerRow) {
             presentFragment(new org.telegram.ui.ThemeActivity(org.telegram.ui.ThemeActivity.THEME_TYPE_THEMES_BROWSER));
         } else if (item.id == glareEffectsSectionRow) {

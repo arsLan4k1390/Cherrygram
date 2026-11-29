@@ -14,6 +14,24 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 public final class IosGlassMotion {
     private IosGlassMotion() {}
 
+    /** Rate-limit only a moving reflection; list scrolling, native ripples and controls keep their refresh rate. */
+    public static final class LightClock {
+        private long last = Long.MIN_VALUE;
+        private float value;
+
+        public float sample(float next) { return sample(next, System.nanoTime()); }
+
+        float sample(float next, long now) {
+            if (last == Long.MIN_VALUE || now - last >= 16_666_667L) {
+                value = next;
+                last = now;
+            }
+            return value;
+        }
+
+        public void reset() { last = Long.MIN_VALUE; }
+    }
+
     public static boolean motionAllowed() {
         return SharedConfig.animationsEnabled() && !LiteMode.isPowerSaverApplied() &&
                 (Build.VERSION.SDK_INT >= 26 ? ValueAnimator.areAnimatorsEnabled() : AndroidUtilities.getAnimatorDurationScale() > 0f);

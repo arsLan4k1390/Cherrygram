@@ -28,6 +28,14 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
 
     private IosGlassMaterial material;
 
+    @Override public boolean isIosPanel() {
+        return material == IosGlassMaterial.CLEAR || material == IosGlassMaterial.REGULAR;
+    }
+
+    @Override public int staticPanelColor(int fill) {
+        return material != null ? material.tint(fill, isDark(), false) : fill;
+    }
+
     public BlurredBackgroundProviderBuilder setIosMaterial(IosGlassMaterial material) {
         this.material = material;
         return this;

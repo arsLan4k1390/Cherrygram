@@ -68,6 +68,7 @@ import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.utils.GradientProtectionDrawable;
@@ -94,6 +95,8 @@ import java.util.HashMap;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
+
+import uz.unnarsx.cherrygram.core.ui.glass.IosMenuMotion;
 
 public class ActionBarMenuItem extends FrameLayout {
 
@@ -499,7 +502,7 @@ public class ActionBarMenuItem extends FrameLayout {
         if (subMenuFactory != null) {
             popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
                     .setColorProvider(subMenuProvider)
-                    .setRadius(dp(12))
+                    .setRadius(dp(SharedConfig.cgIosGlass ? 24 : 12))
                     .setPadding(dp(8)));
         }
 
@@ -839,7 +842,7 @@ public class ActionBarMenuItem extends FrameLayout {
         if (popupLayout != null && subMenuFactory != null) {
             popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
                     .setColorProvider(subMenuProvider)
-                    .setRadius(dp(12))
+                    .setRadius(dp(SharedConfig.cgIosGlass ? 24 : 12))
                     .setPadding(dp(8)));
         }
     }
@@ -971,9 +974,9 @@ public class ActionBarMenuItem extends FrameLayout {
             }
             if (topView instanceof ActionBarMenuSubItem || topView instanceof LinearLayout) {
                 if (subMenuFactory != null) {
-                    frameLayout.setBackground(subMenuFactory.create(popupLayout, true)
+                    frameLayout.setBackground(subMenuFactory.create(frameLayout, true)
                         .setColorProvider(subMenuProvider)
-                        .setRadius(dp(12))
+                        .setRadius(dp(SharedConfig.cgIosGlass ? 24 : 12))
                         .setPadding(dp(8))
                         .setHasPadding(true));
                 } else {
@@ -996,7 +999,7 @@ public class ActionBarMenuItem extends FrameLayout {
         }
 
         popupWindow = new ActionBarPopupWindow(container, LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
-        if (animationEnabled) {
+        if (animationEnabled || SharedConfig.cgIosGlass) {
             popupWindow.setAnimationStyle(0);
         } else {
             popupWindow.setAnimationStyle(R.style.PopupAnimation);
@@ -1043,7 +1046,15 @@ public class ActionBarMenuItem extends FrameLayout {
         if (popupLayout.getSwipeBack() != null) {
             popupLayout.getSwipeBack().closeForeground(false);
         }
-        popupWindow.startAnimation();
+        if (SharedConfig.cgIosGlass) {
+            container.setAlpha(1f);
+            container.setTranslationY(0);
+            container.setScaleX(1f);
+            container.setScaleY(1f);
+            if (animationEnabled) IosMenuMotion.enter(container, IosMenuMotion.screenAnchor(showSubMenuFrom != null ? showSubMenuFrom : this));
+        } else {
+            popupWindow.startAnimation();
+        }
         if (dimMenu > 0) {
             popupWindow.dimBehind(dimMenu);
         }

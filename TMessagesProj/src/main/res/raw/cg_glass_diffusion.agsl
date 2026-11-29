@@ -1,0 +1,9 @@
+// One axis of a normalized, separable blur. The second pass reads the first, not the window.
+uniform shader img;
+uniform float2 axis;
+
+half4 main(float2 p) {
+    return img.eval(p) * 0.375
+        + (img.eval(p - axis) + img.eval(p + axis)) * 0.25
+        + (img.eval(p - 2.0 * axis) + img.eval(p + 2.0 * axis)) * 0.0625;
+}

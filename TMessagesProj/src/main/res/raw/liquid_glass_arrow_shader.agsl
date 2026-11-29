@@ -8,6 +8,7 @@ uniform float thickness;
 uniform float refract_index;
 uniform float refract_intensity;
 uniform float4 foreground_color_premultiplied;
+uniform float2 surface_optics; // saturation, specular; both zero for the Android material
 // the arrow: its height, the radius of its tip, of the fillets at the edge, the half width of the stripe it changes
 uniform float4 arrow;
 // xy: the point of the edge on its axis, from the center; zw: the direction out of the body
@@ -94,5 +95,15 @@ half4 main(in float2 fragCoord) {
   float2 tip = arrow_axis.zw * arrow.x;
   uv = clamp(uv, center - size + 0.5 + min(tip, 0.0), center + size - 0.5 + max(tip, 0.0));
 
-  return srcOver(half4(foreground_color_premultiplied), img.eval(uv));
+  half4 bg = img.eval(uv);
+  if (surface_optics.x > 0.0) {
+    half luma = dot(bg.rgb, half3(0.213, 0.715, 0.072));
+    bg.rgb = clamp(mix(half3(luma), bg.rgb, 1.10), 0.0, bg.a);
+  }
+  half4 lit = srcOver(half4(foreground_color_premultiplied), bg);
+  // No clock or new capture: press/refraction changes the normal of the moving edge.
+  half facing = max(dot(normal.xy, half2(-0.6, -0.8)), 0.0);
+  half shine = surface_optics.y * 0.24 * facing * facing * n_cos2;
+  lit.rgb = mix(lit.rgb, half3(lit.a), shine);
+  return lit;
 }

@@ -81,6 +81,7 @@ import org.telegram.ui.Components.SnowflakesEffect;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.utils.glass.source.GlassSourceCrossfade;
 import org.telegram.ui.MainTabsLayout;
 
@@ -99,6 +100,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassHeader;
 import uz.unnarsx.cherrygram.helpers.ui.FontHelper;
 import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
@@ -220,6 +222,19 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private boolean glassMode;
     private boolean glassOnlyBack;
+    private IosGlassHeader iosHeader;
+
+    public IosGlassHeader getIosHeader() {
+        return iosHeader;
+    }
+
+    public void setupIosHeader(BlurredBackgroundDrawableViewFactory factory, int surfaceKey, View titleHost) {
+        iosHeader = new IosGlassHeader(factory.create(this,
+                BlurredBackgroundProviderImpl.continuousHeader(resourcesProvider, surfaceKey, Theme.key_actionBarDefaultTitle)), titleHost);
+        if (titleHost == titlesContainer) setCenterTitleAndGlass(true);
+        if (glassDrawable != null) glassDrawable.setAlpha(0);
+        if (glassDrawableBack != null) glassDrawableBack.setAlpha(0);
+    }
     private boolean glassModeIsForum;
 
     private ChatAvatarContainer chatAvatarContainer;
@@ -1721,7 +1736,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 }
 
                 if (titleTextView[i] != null && titleTextView[i].getVisibility() != GONE) {
-                    titleTextView[i].measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24) + titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom(), MeasureSpec.AT_MOST));
+                    final int titleWidth = iosHeader != null
+                            ? IosGlassHeader.titleWidth(Math.min(availableWidth, width - 2 * Math.max(textLeft, menuWidth + dp(12))))
+                            : availableWidth;
+                    titleTextView[i].measure(MeasureSpec.makeMeasureSpec(titleWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24) + titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom(), MeasureSpec.AT_MOST));
                     if (centerScale) {
                         CharSequence text = titleTextView[i].getText();
                         titleTextView[i].setPivotX(titleTextView[i].getTextPaint().measureText(text, 0, text.length()) / 2f);
@@ -2624,6 +2642,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int s = dp(46);
         final boolean inCrossfade = parentFragment != null && parentFragment.getParentLayout() != null && parentFragment.getParentLayout().isActionBarInCrossfade();
         crossfadeGlassTitle = crossfadeGlassBack = crossfadeGlassMenu = crossfadeMenuWithAvatar = false;
+        if (iosHeader != null && !inCrossfade) {
+            iosHeader.draw(canvas, getWidth(), getHeight(), customHeaderAlpha);
+        }
 
         final float actionModeFactor = getActionModeFactor();
         int defaultMenuWidth = Math.max(0, menu != null ? menu.getItemsWidth() - dp(1) - dp(1) : 0);
@@ -2645,7 +2666,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 int titleWidth = (int) Math.ceil(titleTextView[0].getTextWidth()) + p * 2 + dp(48);
                 int titleLeft = (getWidth() - titleWidth) / 2 + Math.round(titleTextView[0].getTranslationX());
                 glassDrawable.setBounds(titleLeft, t, titleLeft + titleWidth, b);
-                if (!doNotDrawCenterGlass) {
+                if (!doNotDrawCenterGlass && iosHeader == null) {
                     glassDrawable.draw(canvas);
                 }
             } else {
@@ -2713,9 +2734,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
                 glassDrawable.setBounds(left, t, right, b);
                 if (inCrossfade) {
-                    crossfadeGlassTitle = true;
+                    crossfadeGlassTitle = iosHeader == null;
                 } else {
-                    if (!doNotDrawCenterGlass) {
+                    if (!doNotDrawCenterGlass && iosHeader == null) {
                         glassDrawable.draw(canvas);
                     }
                 }
@@ -2731,17 +2752,17 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
             glassDrawableBack.setBounds(0, t, backPillWidth, b);
             if (inCrossfade) {
-                crossfadeGlassBack = true;
-            } else {
+                crossfadeGlassBack = iosHeader == null;
+            } else if (iosHeader == null) {
                 glassDrawableBack.draw(canvas);
             }
         }
         if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
-            glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
+            glassDrawableMenu.setAlpha(iosHeader != null ? 0 : hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
             if (inCrossfade) {
-                crossfadeGlassMenu = true;
-            } else {
+                crossfadeGlassMenu = iosHeader == null;
+            } else if (iosHeader == null) {
                 glassDrawableMenu.draw(canvas);
             }
         }
@@ -2757,7 +2778,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
 
-        if (blurredBackground && actionBarColor != Color.TRANSPARENT) {
+        if (iosHeader == null && blurredBackground && actionBarColor != Color.TRANSPARENT) {
             rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
             blurScrimPaint.setColor(actionBarColor);
             if (adaptiveBackground) {
@@ -2768,7 +2789,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
 
         // Legacy bars without the glass factory: keep their own fill (and any existing blur).
-        if (glassDrawable == null && glassDrawableBack == null && glassDrawableMenu == null && !drawSectionsBackground
+        if (iosHeader == null && glassDrawable == null && glassDrawableBack == null && glassDrawableMenu == null && !drawSectionsBackground
                 && IosGlassSurface.enabled() && (blurredBackground || getBackground() instanceof ColorDrawable)) {
             int color = blurredBackground ? actionBarColor : ((ColorDrawable) getBackground()).getColor();
             if (Color.alpha(color) != 0) {
@@ -2808,7 +2829,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             invalidate();
         }
 
-        if (glassDrawable != null && glassDrawable.getAlpha() != alpha) {
+        if (iosHeader == null && glassDrawable != null && glassDrawable.getAlpha() != alpha) {
             glassDrawable.setAlpha(alpha);
             invalidate();
         }
@@ -2829,6 +2850,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         this.useContainerForTitles = true;
         if (titlesContainer == null) {
             titlesContainer = new FrameLayout(getContext()) {
+                @Override
+                protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+                    if (iosHeader == null || child != titleTextView[0] && child != titleTextView[1]) {
+                        return super.drawChild(canvas, child, drawingTime);
+                    }
+                    canvas.save();
+                    iosHeader.transformTitle(canvas, child);
+                    boolean drawn = super.drawChild(canvas, child, drawingTime);
+                    canvas.restore();
+                    return drawn;
+                }
+
                 @Override
                 protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                     setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec));
@@ -3067,7 +3100,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     public void onDrawCrossfadeBackground(Canvas canvas) {
-        if (blurredBackground && actionBarColor != Color.TRANSPARENT) {
+        if (iosHeader != null) {
+            iosHeader.draw(canvas, getWidth(), getHeight(), customHeaderAlpha);
+        } else if (blurredBackground && actionBarColor != Color.TRANSPARENT) {
             rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
             blurScrimPaint.setColor(actionBarColor);
             contentView.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint, true);
@@ -3081,7 +3116,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private boolean isTitleCentered() {
-        return CherrygramAppearanceConfig.INSTANCE.getCenterTitle() || chatAvatarContainer2 != null && chatAvatarContainer2.isCentered();
+        return iosHeader != null || CherrygramAppearanceConfig.INSTANCE.getCenterTitle() || chatAvatarContainer2 != null && chatAvatarContainer2.isCentered();
     }
 
     private boolean isAvatarAlignAllowed() {
@@ -3280,7 +3315,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     public boolean iOSUnreadBadgeAvailable() {
-        return CherrygramChatsConfig.INSTANCE.getCenterChatTitle() && CherrygramChatsConfig.INSTANCE.getUnreadBadgeOnBackButton_iOS() && isIOSUnreadBadgeAvailable;
+        return CherrygramChatsConfig.INSTANCE.getUseCenteredChatTitle() && CherrygramChatsConfig.INSTANCE.getUnreadBadgeOnBackButton_iOS() && isIOSUnreadBadgeAvailable;
     }
 
     public class UnreadImageView extends ImageView {

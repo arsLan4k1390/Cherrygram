@@ -16,6 +16,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.Shape;
+import android.os.Build;
 import android.view.animation.DecelerateInterpolator;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -123,19 +124,25 @@ public class IosGlassRipple extends RippleDrawable {
         final Rect hotspot = new Rect();
         final ValueAnimator animator = new ValueAnimator();
         RadialGradient shader;
+        final IosGlassMotion.LightClock clock = new IosGlassMotion.LightClock();
         float progress;
         boolean engaged;
         int color, lastTint;
 
         Light() {
             animator.setInterpolator(new DecelerateInterpolator());
-            animator.addUpdateListener(a -> { progress = (float) a.getAnimatedValue(); invalidateSelf(); });
+            animator.addUpdateListener(a -> {
+                float value = (float) a.getAnimatedValue();
+                float next = value == 0f || value == 1f ? value : clock.sample(value);
+                if (next != progress) { progress = next; invalidateSelf(); }
+            });
         }
 
         void clear() { animator.cancel(); engaged = false; progress = 0f; invalidateSelf(); }
 
         void animate(float target) {
             animator.cancel();
+            clock.reset();
             if (target == 0f) {
                 if (!engaged) return;
                 // Even a DOWN/UP within one frame gets a short visible release.
@@ -196,7 +203,7 @@ public class IosGlassRipple extends RippleDrawable {
             } else {
                 // Borderless native ripples stay unbounded; only the added light is kept inside the button.
                 float r = Math.min(hotspot.width(), hotspot.height()) / 2f;
-                if (getRadius() >= 0) r = Math.min(r, getRadius());
+                if (Build.VERSION.SDK_INT >= 23 && getRadius() >= 0) r = Math.min(r, getRadius());
                 canvas.drawCircle(hotspot.exactCenterX(), hotspot.exactCenterY(), r, paint);
             }
             canvas.restore();

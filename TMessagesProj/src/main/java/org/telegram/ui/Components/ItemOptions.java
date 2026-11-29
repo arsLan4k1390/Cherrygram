@@ -54,6 +54,7 @@ import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
@@ -73,6 +74,7 @@ import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
+import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.source.GlassSourceBitmap;
 import org.telegram.ui.Components.blur3.utils.Blur3Utils;
 import org.telegram.ui.ContactsActivity;
@@ -89,6 +91,7 @@ import java.util.HashSet;
 import java.util.Objects;
 
 import uz.unnarsx.cherrygram.chats.ui.WindowBlurHelper;
+import uz.unnarsx.cherrygram.core.ui.glass.IosMenuMotion;
 import uz.unnarsx.cherrygram.donates.BadgeHelper;
 
 public class ItemOptions {
@@ -160,6 +163,7 @@ public class ItemOptions {
 
     private boolean blur;
     private boolean blurForMenu;
+    private boolean useBitmapScrim;
     private boolean longPressSelectionEnabled = true;
 
     public ItemOptions setLongPressSelectionEnabled(boolean enabled) {
@@ -1235,7 +1239,7 @@ public class ItemOptions {
                 .setColorProvider(colorProvider)
                 .setPadding(dp(8))
                 .setHasPadding(true)
-                .setRadius(dp(12)));
+                .setRadius(dp(SharedConfig.cgIosGlass ? 24 : 12)));
         }
         return this;
     }
@@ -1317,19 +1321,20 @@ public class ItemOptions {
                     continue;
                 final View first = popupLayout.getItemAt(0);
                 final View last = popupLayout.getItemAt(popupLayout.getItemsCount() - 1);
+                final int radius = SharedConfig.cgIosGlass ? 24 : 12;
                 if (first instanceof ActionBarMenuSubItem) {
-                    ((ActionBarMenuSubItem) first).updateSelectorBackground(true, first == last, 12);
+                    ((ActionBarMenuSubItem) first).updateSelectorBackground(true, first == last, radius);
                 } else if (first instanceof MessagePreviewView.ToggleButton || first instanceof FrameLayout) {
-                    ThemeBind.selectorBackground(first, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector, resourcesProvider), 12, first == last ? 12 : 0), null, ThemeBind.of(Theme.key_dialogButtonSelector), resourcesProvider);
+                    ThemeBind.selectorBackground(first, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector, resourcesProvider), radius, first == last ? radius : 0), null, ThemeBind.of(Theme.key_dialogButtonSelector), resourcesProvider);
                 } else if (first != null && first.getBackground() instanceof RippleDrawable) {
-                    ThemeBind.selectorBackground(first, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector, resourcesProvider), 12, first == last ? 12 : 0), null, ThemeBind.of(Theme.key_dialogButtonSelector), resourcesProvider);
+                    ThemeBind.selectorBackground(first, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector, resourcesProvider), radius, first == last ? radius : 0), null, ThemeBind.of(Theme.key_dialogButtonSelector), resourcesProvider);
                 }
                 if (last instanceof ActionBarMenuSubItem) {
-                    ((ActionBarMenuSubItem) last).updateSelectorBackground(last == first, true, 12);
+                    ((ActionBarMenuSubItem) last).updateSelectorBackground(last == first, true, radius);
                 } else if (last instanceof MessagePreviewView.ToggleButton || last instanceof FrameLayout) {
-                    ThemeBind.selectorBackground(last, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector, resourcesProvider), first == last ? 12 : 0, 12), null, ThemeBind.of(Theme.key_dialogButtonSelector), resourcesProvider);
+                    ThemeBind.selectorBackground(last, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector, resourcesProvider), first == last ? radius : 0, radius), null, ThemeBind.of(Theme.key_dialogButtonSelector), resourcesProvider);
                 } else if (last != null && last.getBackground() instanceof RippleDrawable) {
-                    ThemeBind.selectorBackground(last, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector, resourcesProvider), first == last ? 12 : 0, 12), null, ThemeBind.of(Theme.key_dialogButtonSelector), resourcesProvider);
+                    ThemeBind.selectorBackground(last, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector, resourcesProvider), first == last ? radius : 0, radius), null, ThemeBind.of(Theme.key_dialogButtonSelector), resourcesProvider);
                 }
             }
         }
@@ -1373,7 +1378,8 @@ public class ItemOptions {
             }
         }
 
-        if ((blur || blurForMenu) && scrimBlur3SourceBitmap == null) {
+        useBitmapScrim = !SharedConfig.cgIosGlass && (blur || blurForMenu) && scrimView != null;
+        if (useBitmapScrim && scrimBlur3SourceBitmap == null) {
             scrimBlur3SourceBitmap = new GlassSourceBitmap();
         }
 
@@ -1421,7 +1427,7 @@ public class ItemOptions {
             container.getViewTreeObserver().addOnPreDrawListener(preDrawListener);
             container.addView(dimView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
             dimView.setProgress(0);
-            if (hideScrimUnder) {
+            if (hideScrimUnder && scrimView != null) {
                 scrimView.setVisibility(View.INVISIBLE);
             }
             if (dimAnimator != null) {
@@ -1496,7 +1502,7 @@ public class ItemOptions {
         actionBarPopupWindow.setOutsideTouchable(true);
         actionBarPopupWindow.setFocusable(!dontFocus);
         actionBarPopupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        actionBarPopupWindow.setAnimationStyle(R.style.PopupContextAnimation);
+        actionBarPopupWindow.setAnimationStyle(SharedConfig.cgIosGlass ? 0 : R.style.PopupContextAnimation);
         if (allowShowingOnTopOfKeyboard) {
             actionBarPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
             actionBarPopupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
@@ -1601,7 +1607,23 @@ public class ItemOptions {
             }
         }
 
-        if (blurForMenu && scrimBlur3SourceBitmap != null) {
+        if (SharedConfig.cgIosGlass && blurForMenu) {
+            BlurredBackgroundDrawableViewFactory backdrop = null;
+            if (fragment != null && container.isHardwareAccelerated() && GlassEngine.getCurrentGlassSettings().isBlurEnabled
+                    && fragment.getParentActivity() != null && (fragment.getParentActivity().getWindow().getAttributes().flags
+                    & WindowManager.LayoutParams.FLAG_SECURE) == 0) {
+                backdrop = fragment.getPopupBackdrop();
+            }
+            if (backdrop == null) backdrop = BlurredBackgroundDrawableViewFactory.withoutBackdrop();
+            if (layout instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) {
+                setIosMenuBackground(layout, backdrop);
+            } else {
+                for (int i = 0; i < layout.getChildCount(); i++) {
+                    View child = layout.getChildAt(i);
+                    if (child instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) setIosMenuBackground(child, backdrop);
+                }
+            }
+        } else if (useBitmapScrim && blurForMenu && scrimBlur3SourceBitmap != null) {
             setGapBackgroundColor(Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, resourcesProvider), 0.06f));
             bindGapBackgroundColor(ThemeBind.multAlpha(Theme.key_actionBarDefaultSubmenuItem, 0.06f));
             BlurredBackgroundDrawable bg = new BlurredBackgroundDrawableViewFactory(scrimBlur3SourceBitmap)
@@ -1615,6 +1637,12 @@ public class ItemOptions {
             layout.setBackground(bg);
         }
 
+        if (SharedConfig.cgIosGlass) {
+            layout.setAlpha(1f);
+            layout.setScaleX(1f);
+            layout.setScaleY(1f);
+            layout.setTranslationY(0f);
+        }
         actionBarPopupWindow.setScaleOut(scaleOut);
         actionBarPopupWindow.showAtLocation(
             container,
@@ -1623,6 +1651,7 @@ public class ItemOptions {
             (int) (offsetY = (Y + this.translateY))
         );
 
+        if (SharedConfig.cgIosGlass) IosMenuMotion.enter(layout, IosMenuMotion.screenAnchor(scrimView));
         if (longPressSelectionEnabled) {
             installHoverReleaseListener();
         }
@@ -1891,9 +1920,14 @@ public class ItemOptions {
         return offsetY;
     }
 
+    private void setIosMenuBackground(View card, BlurredBackgroundDrawableViewFactory factory) {
+        card.setBackground(factory.create(card, BlurredBackgroundProviderImpl.scrimMenuBackground(resourcesProvider), true)
+                .setPadding(dp(8)).setHasPadding(true).setRadius(dp(24)));
+    }
+
     private ValueAnimator dimAnimator;
     private void dismissDim(ViewGroup container) {
-        if (fragment != null && fragment.getParentActivity() != null && fragment.getParentActivity().getWindow() != null) {
+        if (useBitmapScrim && fragment != null && fragment.getParentActivity() != null && fragment.getParentActivity().getWindow() != null) {
             WindowBlurHelper.hideStatusBar(fragment.getParentActivity().getWindow(), false);
         }
         if (dimView == null) {
@@ -1917,7 +1951,7 @@ public class ItemOptions {
 
                 AndroidUtilities.removeFromParent(dimViewFinal);
                 container.getViewTreeObserver().removeOnPreDrawListener(preDrawListener);
-                if (hideScrimUnder) {
+                if (hideScrimUnder && scrimView != null) {
                     scrimView.setVisibility(View.VISIBLE);
                     if (scrimView instanceof GiftSheet.GiftCell) {
                         ((GiftSheet.GiftCell) scrimView).invalidateCustom();
@@ -2138,7 +2172,7 @@ public class ItemOptions {
                 cachedBitmap = null;
             }
 
-            if (blur || blurForMenu) {
+            if (useBitmapScrim) {
                 blurPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
                 scrimView.setAlpha(0.0f);
                 ScrimOptions.makeGlobalBlurBitmaps(pointContainer, (bitmapBg, bitmapOptions) -> {
@@ -2186,7 +2220,7 @@ public class ItemOptions {
             } else if (cachedBitmap != null && scrimView.getParent() instanceof View) {
                 canvas.save();
                 if (clipTop < 1) {
-                    canvas.clipRect(-viewAdditionalOffsets.left, -viewAdditionalOffsets.top + point[1] - clipTop * (blur ? 1.0f - dimProgress : 1.0f) + 1, getMeasuredWidth() + viewAdditionalOffsets.right, getMeasuredHeight() + viewAdditionalOffsets.bottom);
+                    canvas.clipRect(-viewAdditionalOffsets.left, -viewAdditionalOffsets.top + point[1] - clipTop * (useBitmapScrim && blur ? 1.0f - dimProgress : 1.0f) + 1, getMeasuredWidth() + viewAdditionalOffsets.right, getMeasuredHeight() + viewAdditionalOffsets.bottom);
                 }
                 if (allowMoveScrim) {
                     getPointOnScreen(scrimView, pointContainer, point);
@@ -2226,9 +2260,9 @@ public class ItemOptions {
                 canvas.save();
                 if (clipTop < 1 || clipBottom != 0) {
                     if (allowMoveScrim) {
-                        canvas.clipRect(-viewAdditionalOffsets.left, lerp(-viewAdditionalOffsets.top + point[1] - clipTop * (blur ? 1.0f - dimProgress : 1.0f) + 1, 0, dimProgress), getMeasuredWidth() + viewAdditionalOffsets.right, getMeasuredHeight() + viewAdditionalOffsets.bottom - clipBottom * (1f - dimProgress));
+                        canvas.clipRect(-viewAdditionalOffsets.left, lerp(-viewAdditionalOffsets.top + point[1] - clipTop * (useBitmapScrim && blur ? 1.0f - dimProgress : 1.0f) + 1, 0, dimProgress), getMeasuredWidth() + viewAdditionalOffsets.right, getMeasuredHeight() + viewAdditionalOffsets.bottom - clipBottom * (1f - dimProgress));
                     } else {
-                        canvas.clipRect(-viewAdditionalOffsets.left, -viewAdditionalOffsets.top + point[1] - clipTop * (blur ? 1.0f - dimProgress : 1.0f) + 1, getMeasuredWidth() + viewAdditionalOffsets.right, getMeasuredHeight() + viewAdditionalOffsets.bottom);
+                        canvas.clipRect(-viewAdditionalOffsets.left, -viewAdditionalOffsets.top + point[1] - clipTop * (useBitmapScrim && blur ? 1.0f - dimProgress : 1.0f) + 1, getMeasuredWidth() + viewAdditionalOffsets.right, getMeasuredHeight() + viewAdditionalOffsets.bottom);
                     }
                 }
                 final float moveProgress = dimProgress;

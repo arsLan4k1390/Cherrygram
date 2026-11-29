@@ -17,7 +17,7 @@ public enum IosGlassMaterial {
         int alpha = original >>> 24;
         // Preserve deliberately invisible and opaque surfaces, including per-chat no-blur overrides.
         if (this == OVERLAY || alpha == 0 || alpha == 255) return original;
-        return (original & 0x00ffffff) | ((canSampleBackdrop ? (dark ? darkAlpha : lightAlpha) : 255) << 24);
+        return (original & 0x00ffffff) | ((canSampleBackdrop ? (dark ? darkAlpha : lightAlpha) : (dark ? 235 : 226)) << 24);
     }
 
     /** Neutral glass picks up a little local accent; a colored control keeps its own hue. Keeps the fill alpha. */

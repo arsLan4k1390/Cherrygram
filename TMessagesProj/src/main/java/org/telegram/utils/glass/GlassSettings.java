@@ -15,6 +15,16 @@ public class GlassSettings {
         this.isLiquidGlassEnabled = isLiquidGlassEnabled;
     }
 
+    public static GlassSettings resolve(GlassSettings previous, boolean ios, int sdk, boolean powerSaver,
+                                        boolean blurPref, boolean lensPref) {
+        boolean blur = blurPref && (!ios || sdk >= 31 && !powerSaver);
+        boolean liquid = lensPref && (!ios || sdk >= 33 && !powerSaver && blur);
+        if (previous != null && previous.iosStyle == ios && previous.isBlurEnabled == blur && previous.isLiquidGlassEnabled == liquid) {
+            return previous;
+        }
+        return new GlassSettings(blur, liquid, ios);
+    }
+
     /** The stock profile used the filtered photo even with blur off. The iOS fallback does not need it. */
     public boolean allowsCapture(boolean stockRequiresBackdrop) {
         return isBlurEnabled || stockRequiresBackdrop && !iosStyle;

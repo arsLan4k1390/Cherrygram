@@ -52,7 +52,7 @@ object BackupHelper {
         "CP_DisablePremStickAutoPlay",
 
         // Appearance
-        "AP_Icon_Replacements1", "AP_OneUI_SwitchStyle", "AP_DisableDividers", "AP_GlareEffect", "AP_IosLiquidGlass", "AP_CenterTitle",
+        "AP_Icon_Replacements1", "AP_OneUI_SwitchStyle", "AP_DisableDividers", "AP_GlareEffect", "AP_IosLiquidGlass", "cg_ios_glass", "cg_capsule_navigation", "cg_ios_icons", "AP_CenterTitle",
         "AP_HideSearchField", "AP_IconBasedSplash", "AP_NewProfileDesign", "AP_RoundProfileActions",
         "CP_ForwardMsgDate", "AP_PencilIcon", "CP_ShowSeconds", "CP_DisablePremiumStatuses",
         "CP_ReplyBackground", "CP_ReplyCustomColors", "CP_ReplyBackgroundEmoji", "CP_ProfileHidePhoneNumber", "CP_ProfileChannelPreview",
@@ -186,6 +186,10 @@ object BackupHelper {
                         !element.isJsonPrimitive -> continue
                         rawKey.endsWith(SUFFIX_LONG) -> putLong(key, element.asLong)
                         rawKey.endsWith(SUFFIX_FLOAT) -> putFloat(key, element.asFloat)
+                        element.asJsonPrimitive.isBoolean && key == "AP_IosLiquidGlass" -> {
+                            if (!prefsJson.has("cg_ios_glass")) putBoolean("cg_ios_glass", element.asBoolean)
+                            remove(key)
+                        }
                         element.asJsonPrimitive.isBoolean -> putBoolean(key, element.asBoolean)
                         element.asJsonPrimitive.isNumber -> putInt(key, element.asInt)
                         else -> putString(key, element.asString)

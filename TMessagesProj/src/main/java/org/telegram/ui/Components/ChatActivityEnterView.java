@@ -16630,7 +16630,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     public boolean iOSMessageInputFieldAvailable() {
         if (forcePreview) return true;
 
-        if (!CherrygramChatsConfig.INSTANCE.getIOSMessageInputField()) {
+        if (!CherrygramChatsConfig.INSTANCE.getUseIosComposer()) {
             return false;
         }
 
@@ -16890,7 +16890,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         senderSelectView.setVisibility(VISIBLE);
         senderSelectView.setAlpha(1f);
-        senderSelectView.setTranslationX(CherrygramChatsConfig.INSTANCE.getIOSMessageInputField() ? 32.66F : 0);
+        senderSelectView.setTranslationX(CherrygramChatsConfig.INSTANCE.getUseIosComposer() ? 32.66F : 0);
 
         messageTextTranslationX = 0;
         updateMessageTextParams();

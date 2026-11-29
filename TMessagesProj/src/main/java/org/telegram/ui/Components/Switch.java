@@ -412,7 +412,14 @@ public class Switch extends View implements Theme.Colorable {
         int thumb;
 
         final boolean oneUI = CherrygramAppearanceConfig.INSTANCE.getOneUI_SwitchStyle();
-        if (oneUI) {
+        final boolean ios = IosGlassSurface.enabled();
+        if (ios) {
+            width = Math.min(getMeasuredWidth(), AndroidUtilities.dp(39));
+            thumb = Math.min(Math.min(width, getMeasuredHeight()), AndroidUtilities.dp(23));
+            x = (getMeasuredWidth() - width) / 2;
+            y = (getMeasuredHeight() - thumb) / 2f;
+            tx = Math.round(x + thumb / 2f + (width - thumb) * progress);
+        } else if (oneUI) {
             thumb = AndroidUtilities.dp(17.5F);
             x = (getMeasuredWidth() - width) / 2;
             y = getMeasuredHeight() / 2 - thumb / 2;
@@ -507,7 +514,9 @@ public class Switch extends View implements Theme.Colorable {
             paint4.setColor(color4);
             paint5.setColor(color5);
 
-            if (oneUI) {
+            if (ios) {
+                rectF.set(x, y, x + width, y + thumb);
+            } else if (oneUI) {
                 rectF.set(x, y, getMeasuredWidth(), getMeasuredHeight() / 2 + thumb / 2);
                 if (!isChecked && Color.alpha(color) < 255) {
                     Paint grayPaint = Theme.isCurrentThemeDark() || Theme.isCurrentThemeNight() ? paint5 : paint4;
@@ -517,11 +526,11 @@ public class Switch extends View implements Theme.Colorable {
             } else {
                 rectF.set(x, y, x + width, y + AndroidUtilities.dpf2(14));
             }
-            final float trackRadius = AndroidUtilities.dpf2(oneUI ? 11 : 7);
+            final float trackRadius = ios ? thumb / 2f : AndroidUtilities.dpf2(oneUI ? 11 : 7);
             canvasToDraw.drawRoundRect(rectF, trackRadius, trackRadius, paint);
             if (glass) trackLight.draw(canvasToDraw, rectF.left, rectF.top, rectF.right, rectF.bottom, trackRadius, trackRadius,
                     IosGlassSurface.themedTint(color, resourcesProvider), 1f);
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dpf2(oneUI ? 11 : 10), paint);
+            if (!ios) canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dpf2(oneUI ? 11 : 10), paint);
 
             if (a == 0 && rippleDrawable != null) {
                 rippleDrawable.setBounds(tx - AndroidUtilities.dp(18), ty - AndroidUtilities.dp(18), tx + AndroidUtilities.dp(18), ty + AndroidUtilities.dp(18));
@@ -568,8 +577,8 @@ public class Switch extends View implements Theme.Colorable {
             alpha = (int) (a1 + (a2 - a1) * colorProgress);
             paint.setColor(((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff));
 
-            final float thumbRadius = AndroidUtilities.dp(oneUI ? 9.5f : 8f);
-            final Paint thumbPaint = oneUI ? paint3 : paint;
+            final float thumbRadius = ios ? Math.max(0f, thumb / 2f - AndroidUtilities.dpf2(1.8f)) : AndroidUtilities.dp(oneUI ? 9.5f : 8f);
+            final Paint thumbPaint = !ios && oneUI ? paint3 : paint;
             canvasToDraw.drawCircle(tx, ty, thumbRadius, thumbPaint);
             if (glass) thumbLight.draw(canvasToDraw, tx - thumbRadius, ty - thumbRadius, tx + thumbRadius, ty + thumbRadius,
                     thumbRadius, thumbRadius, IosGlassSurface.themedTint(thumbPaint.getColor(), resourcesProvider), 1f);

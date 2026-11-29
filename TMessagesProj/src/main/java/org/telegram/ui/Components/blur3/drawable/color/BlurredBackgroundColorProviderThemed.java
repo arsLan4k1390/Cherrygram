@@ -16,6 +16,10 @@ public class BlurredBackgroundColorProviderThemed implements BlurredBackgroundCo
 
     private final Theme.ResourcesProvider resourcesProvider;
     private final int backgroundColorId;
+
+    @Override public boolean isIosPanel() { return true; }
+    @Override public int staticPanelColor(int fill) { return IosGlassMaterial.REGULAR.tint(fill, isDark(), false); }
+
     private float alpha;
 
     public BlurredBackgroundColorProviderThemed(Theme.ResourcesProvider resourcesProvider, int backgroundColorId) {

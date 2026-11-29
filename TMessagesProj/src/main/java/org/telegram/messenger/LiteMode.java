@@ -21,8 +21,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 
-import me.vkryl.core.BitwiseUtils;
-
 public class LiteMode {
 
     public static final int FLAG_ANIMATED_STICKERS_KEYBOARD = 1;
@@ -397,7 +395,7 @@ public class LiteMode {
         if ((changedFlags & FLAG_CHAT_BACKGROUND) > 0) {
             Theme.reloadWallpaper(true);
         }
-        if (BitwiseUtils.hasFlag(changedFlags, FLAG_CHAT_BLUR) || BitwiseUtils.hasFlag(changedFlags, FLAG_LIQUID_GLASS)) {
+        if (((oldValue ^ newValue) & (FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS)) != 0) {
             GlassEngine.getCurrentGlassSettings();
         }
     }

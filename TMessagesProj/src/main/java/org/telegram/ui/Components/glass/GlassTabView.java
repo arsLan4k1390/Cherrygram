@@ -35,6 +35,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
@@ -433,6 +434,20 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.tabAnimation = tabAnimation;
         tab.textView.setText(LocaleController.getString(stringRes));
         tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
+        // These four stock symbols are Lottie raw assets, so route their outline variants through CGUIResources too.
+        if (SharedConfig.cgIosIcons && tabAnimation != null) {
+            int symbol = switch (tabAnimation) {
+                case CHATS -> R.drawable.msg_viewchats;
+                case CONTACTS -> R.drawable.msg_contacts;
+                case CALLS -> R.drawable.msg_calls;
+                case SETTINGS -> R.drawable.msg_settings;
+                default -> 0;
+            };
+            if (symbol != 0) {
+                tab.tabAnimation = null;
+                tab.imageView.setImageResource(symbol);
+            }
+        }
         tab.checkPlayAnimation(false);
         // tab.imageView.getAnimatedDrawable().setAutoRepeat();
 

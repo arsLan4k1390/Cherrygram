@@ -14,6 +14,7 @@ import android.content.SharedPreferences
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.SharedConfig
 import uz.unnarsx.cherrygram.core.icons.icon_replaces.BaseIconReplace
+import uz.unnarsx.cherrygram.core.icons.icon_replaces.IosIconReplace
 import uz.unnarsx.cherrygram.core.icons.icon_replaces.NoIconReplace
 import uz.unnarsx.cherrygram.core.icons.icon_replaces.SolarIconReplace
 import uz.unnarsx.cherrygram.preferences.boolean
@@ -31,7 +32,9 @@ object CherrygramAppearanceConfig {
     /** Header finish */
 
     /** Appearance start */
-    var iosGlass by sharedPreferences.boolean("AP_IosLiquidGlass", true)
+    var iosGlass: Boolean
+        get() = SharedConfig.cgIosGlass
+        set(value) = SharedConfig.setCgIosGlass(value)
     var iconBasedSplash by sharedPreferences.boolean("AP_IconBasedSplash", false)
 
     const val ICON_REPLACE_NONE = 0
@@ -39,6 +42,7 @@ object CherrygramAppearanceConfig {
 
     var iconReplacement by sharedPreferences.int("AP_Icon_Replacements1", ICON_REPLACE_SOLAR)
     fun getCurrentIconPack(): BaseIconReplace {
+        if (SharedConfig.cgIosIcons) return IosIconReplace()
         return when (iconReplacement) {
             ICON_REPLACE_SOLAR -> SolarIconReplace()
             else -> NoIconReplace()

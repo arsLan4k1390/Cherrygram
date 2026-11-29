@@ -3287,6 +3287,12 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             }
 
             builder.add(child);
+            if (SharedConfig.cgIosGlass) {
+                builder.addF(left);
+                builder.addF(top);
+                builder.addF(right);
+                builder.addF(bottom);
+            }
         }
     }
 

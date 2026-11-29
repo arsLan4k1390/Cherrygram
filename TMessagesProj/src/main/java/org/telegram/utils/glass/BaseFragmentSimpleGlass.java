@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildConfig;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.SimpleActionBar;
 import org.telegram.ui.ActionBar.Theme;
@@ -39,6 +40,8 @@ import org.telegram.utils.glass.source.GlassSource;
 import org.telegram.utils.glass.source.GlassSourceEmpty;
 
 import me.vkryl.core.BitwiseUtils;
+
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassHeader;
 
 public class BaseFragmentSimpleGlass {
     private final GlassEngine glassEngine;
@@ -148,6 +151,24 @@ public class BaseFragmentSimpleGlass {
         this.onCaptured = onCaptured;
     }
 
+    /** Drop the old hierarchy and its recorded children when the fragment rebuilds its views. Keep the source handles. */
+    public void clearViews() {
+        contentView = null;
+        clipView = null;
+        capture = null;
+        onCaptured = null;
+        continuousHeader = false;
+        glassEngine.setExternalCapturePosition(null);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && glassCaptureSourceCanvas != null) {
+            glassCaptureSourceCanvas.clearViews();
+        }
+    }
+
+    @Nullable public BlurredBackgroundDrawableViewFactory getPopupBackdrop() {
+        return capture != null && contentView != null && contentView.isAttachedToWindow() && contentView.isHardwareAccelerated()
+                && getFrostedGlassSource() != null ? frostedFactory : null;
+    }
+
     private View contentView;
     private View clipView;
 
@@ -211,12 +232,18 @@ public class BaseFragmentSimpleGlass {
         this.contentView = contentView;
         this.clipView = listView;
         listView.setCaptureSectionsDecoratorAllowed(true);
-        capture = (canvas, position) -> Blur3Utils.captureRelativeParent(listView, canvas, position, listView, contentView);
+        capture = Blur3Utils.relativeCapture(listView, listView, contentView);
         glassEngine.addScrolledView(listView);
 
         listView.setClipToPadding(false);
 
         setupHeader(contentView, actionBar, resourceProvider);
+        if (SharedConfig.cgIosGlass && actionBar instanceof SimpleActionBar) {
+            IosGlassHeader header = ((SimpleActionBar) actionBar).setupIosListHeader(frostedFactory);
+            continuousHeader = true;
+            listView.addOnScrollListener(header);
+            listView.post(() -> header.onScrolled(listView, 0, 0));
+        }
 
         if (BuildConfig.DEBUG_PRIVATE_VERSION && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
              if (glassCaptureSourceCanvas != null) {
@@ -225,15 +252,25 @@ public class BaseFragmentSimpleGlass {
         }
     }
 
+    private boolean continuousHeader;
+
+    public boolean hasContinuousHeader() { return continuousHeader; }
+
     public void setViews(FrameLayout contentView, SectionsScrollView listView, @Nullable View actionBar, Theme.ResourcesProvider resourceProvider) {
         this.contentView = contentView;
         this.clipView = listView;
-        capture = (canvas, position) -> Blur3Utils.captureRelativeParent(listView, canvas, position, listView, contentView);
+        capture = Blur3Utils.relativeCapture(listView, listView, contentView);
         glassEngine.addScrolledView(listView);
 
         listView.setClipToPadding(false);
 
         setupHeader(contentView, actionBar, resourceProvider);
+        if (SharedConfig.cgIosGlass && actionBar instanceof SimpleActionBar) {
+            IosGlassHeader header = ((SimpleActionBar) actionBar).setupIosListHeader(frostedFactory);
+            continuousHeader = true;
+            listView.onScroll(() -> header.setDistance(listView.getScrollY()));
+            header.setDistance(listView.getScrollY());
+        }
     }
 
     public void setViews(FrameLayout contentView, ViewPagerFixed viewPager, @Nullable View actionBar, Theme.ResourcesProvider resourceProvider) {
@@ -254,6 +291,7 @@ public class BaseFragmentSimpleGlass {
 
     /** Moves the header (an {@link ActionBar} or a {@link SimpleActionBar}) above the content and puts it on glass. */
     private void setupHeader(FrameLayout contentView, @Nullable View header, Theme.ResourcesProvider resourceProvider) {
+        continuousHeader = false;
         if (header == null) {
             return;
         }
@@ -283,7 +321,7 @@ public class BaseFragmentSimpleGlass {
     }
 
     private void invalidate(int flags) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || glassCaptureSourceCanvas == null
+        if (capture == null || contentView == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || glassCaptureSourceCanvas == null
                 || !GlassEngine.getCurrentGlassSettings().allowsCapture(captureIgnoresBlurSetting)) {
             return;
         }
@@ -305,7 +343,8 @@ public class BaseFragmentSimpleGlass {
             glassCaptureSourceCanvas.setRootView(contentView);
             glassCaptureSourceCanvas.setAllowDownsample(!glassEngine.hasScrollEdges());
             glassCaptureSourceCanvas.setOffset(glassEngine.getScrollOffsetX(), glassEngine.getScrollOffsetY());
-            glassCaptureSourceCanvas.invalidate();
+            glassCaptureSourceCanvas.invalidate((flags & (GlassEngine.FLAG_INVALIDATED_THEMED | GlassEngine.FLAG_INVALIDATED_LITE_MODE
+                    | GlassEngine.FLAG_INVALIDATED_OTHER | GlassEngine.FLAG_INVALIDATED_SCROLL_EDGES)) != 0);
         }
 
         if (onCaptured != null) {

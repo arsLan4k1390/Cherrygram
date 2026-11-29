@@ -84,6 +84,7 @@ import org.telegram.ui.Components.blur3.BlurredBackgroundWithFadeDrawable;
 import org.telegram.ui.Components.blur3.RenderNodeWithHash;
 import org.telegram.ui.Components.blur3.capture.IBlur3Hash;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.ui.Components.blur3.drawable.GlassRim;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.GlassSettings;
@@ -483,7 +484,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3FactoryGlass.setLiquidGlassEffectAllowed(true);
 
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
-        tabsViewBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
+        styleNavigationCapsule(tabsViewBackground);
         tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
         tabsView.setBackground(tabsViewBackground);
 
@@ -518,7 +519,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 return true;
             });
             searchButtonBackground = iBlur3FactoryGlass.create(searchButton, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
-            searchButtonBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
+            styleNavigationCapsule(searchButtonBackground);
             searchButtonBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
             searchButton.setBackground(searchButtonBackground);
 
@@ -1572,6 +1573,22 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             appliedTabTypes = MainTabsManager.INSTANCE.getEnabledTabTypes();
         }
         return appliedTabTypes;
+    }
+
+    @Override
+    public BlurredBackgroundDrawableViewFactory getPopupBackdrop() {
+        BaseFragment page = getCurrentVisibleFragment();
+        return page != null ? page.getPopupBackdrop() : null;
+    }
+
+    private void styleNavigationCapsule(BlurredBackgroundDrawable drawable) {
+        if (SharedConfig.cgIosGlass && SharedConfig.cgCapsuleNavigation) {
+            drawable.useCapsuleRadius();
+            // Physical pixels, not dp. A single neutral contour replaces the stock double rim.
+            drawable.setRim(GlassRim.of(0, 0, 0, 0, 0, 1f, 0x6AF5F6F8));
+        } else {
+            drawable.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
+        }
     }
 
     private int getTabPosition(MainTabsManager.TabType type) {

@@ -4,6 +4,12 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.Px;
 
 public interface BlurredBackgroundColorProvider {
+    /** Opt in only for material panels, never for image masks, clear overlays or capture sources. */
+    default boolean isIosPanel() { return false; }
+
+    /** The same palette on a non-sampling surface. Decorative providers need no change. */
+    default int staticPanelColor(int fill) { return fill; }
+
     @ColorInt int getShadowColor();
     @ColorInt int getBackgroundColor();
     @ColorInt int getStrokeColorTop();

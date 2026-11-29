@@ -20,6 +20,25 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider
 import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
 
 public class BlurredBackgroundProviderImpl {
+    public static BlurredBackgroundProvider continuousHeader(Theme.ResourcesProvider provider, int surfaceKey, int titleKey) {
+        return new BlurredBackgroundProviderBuilder(provider)
+                .setIosMaterial(IosGlassMaterial.REGULAR)
+                .setBackgroundColor((r, dark) -> {
+                    int surface = ColorUtils.blendARGB(Theme.getColor(surfaceKey, r) | 0xff000000, Color.BLACK, dark ? .10f : .055f);
+                    int title = Theme.getColor(titleKey, r) | 0xff000000;
+                    // A custom theme may pair white toolbar text with a white page. Prefer its paired toolbar color.
+                    if (ColorUtils.calculateContrast(title, surface) < 4.5) {
+                        int paired = Theme.getColor(Theme.key_actionBarDefault, r) | 0xff000000;
+                        if (ColorUtils.calculateContrast(title, paired) >= 4.5) return paired;
+                        return ColorUtils.calculateContrast(title, Color.BLACK) > ColorUtils.calculateContrast(title, Color.WHITE)
+                                ? Color.BLACK : Color.WHITE;
+                    }
+                    if (surfaceKey == Theme.key_chat_messagePanelBackground && !checkBlurEnabled(r)) return surface;
+                    return ColorUtils.setAlphaComponent(surface, dark ? 198 : 169);
+                })
+                .setShadowLayer(0, 0, 0).setStrokeWidth(0, 0).build();
+    }
+
     public static BlurredBackgroundProvider mainTabs(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setIosMaterial(IosGlassMaterial.CLEAR)

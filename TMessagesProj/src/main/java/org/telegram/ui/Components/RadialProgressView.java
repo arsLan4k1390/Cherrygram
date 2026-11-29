@@ -286,6 +286,7 @@ public class RadialProgressView extends View implements Theme.Colorable {
         updateAnimation();
     }
 
+    private IosGlassMotion.LightClock lightClock;
     private SweepGradient arcLight;
     private Matrix arcMatrix;
     private int arcTint, arcColor;
@@ -305,7 +306,8 @@ public class RadialProgressView extends View implements Theme.Colorable {
                         new float[]{0f, .10f, .70f, .90f, 1f});
                 if (arcMatrix == null) arcMatrix = new Matrix();
             }
-            arcMatrix.setRotate(radOffset + currentCircleLength);
+            if (lightClock == null) lightClock = new IosGlassMotion.LightClock();
+            arcMatrix.setRotate(lightClock.sample(radOffset + currentCircleLength));
             arcMatrix.postTranslate(cicleRect.centerX(), cicleRect.centerY());
             arcLight.setLocalMatrix(arcMatrix);
             progressPaint.setShader(arcLight);

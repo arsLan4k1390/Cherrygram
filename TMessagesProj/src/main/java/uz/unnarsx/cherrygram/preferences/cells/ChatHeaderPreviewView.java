@@ -29,7 +29,7 @@ import androidx.annotation.NonNull;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
-import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenu;
@@ -61,14 +61,14 @@ public class ChatHeaderPreviewView extends FrameLayout {
     private Drawable backgroundDrawable;
     private BackgroundGradientDrawable.Disposable backgroundGradientDisposable;
 
-    private boolean isTitleCentered = CherrygramChatsConfig.INSTANCE.getCenterChatTitle();
+    private final boolean isTitleCentered = CherrygramChatsConfig.INSTANCE.getUseCenteredChatTitle();
 
     public ChatHeaderPreviewView(Context context, BaseFragment fragment, Theme.ResourcesProvider resourcesProvider) {
         super(context);
 
         setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
 
-        actionBar = new ActionBar(context);
+        actionBar = new ActionBar(context, resourcesProvider);
         actionBar.setOccupyStatusBar(false);
         actionBar.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefault, resourcesProvider));
         actionBar.setItemsColor(Theme.getColor(Theme.key_actionBarDefaultIcon, resourcesProvider), false);
@@ -83,7 +83,9 @@ public class ChatHeaderPreviewView extends FrameLayout {
         ActionBarMenuItem menuItem = menu.addItem(0, R.drawable.ic_ab_other);
         menuItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        final BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactory;
+        // The settings sample has a wallpaper but no live capture band. Use the static iOS material.
+        if (!SharedConfig.cgIosGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             final ViewPositionWatcher viewPositionWatcher = new ViewPositionWatcher(this);
 
             GlassSourceWrapped navbarContentSourceWallpaper = new GlassSourceWrapped();
@@ -91,17 +93,16 @@ public class ChatHeaderPreviewView extends FrameLayout {
             GlassSourceRenderNode glassBackgroundSourceRenderNode = new GlassSourceRenderNode(navbarContentSourceWallpaper);
             glassBackgroundSourceRenderNode.setUnderSource(navbarContentSourceWallpaper);
 
-            BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceRenderNode);
+            glassBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceRenderNode);
             glassBackgroundDrawableFactory.setLiquidGlassEffectAllowed(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
             glassBackgroundDrawableFactory.setSourceRootView(viewPositionWatcher, this);
 
-            actionBar.setupGlass(glassBackgroundDrawableFactory, BlurredBackgroundProviderImpl.topPanelChatActivity(resourcesProvider));
         } else {
             GlassSourceColor sourceColor = new GlassSourceColor();
             sourceColor.setColor(fragment.getThemedColor(Theme.key_windowBackgroundWhite));
-            BlurredBackgroundDrawableViewFactory factory = new BlurredBackgroundDrawableViewFactory(sourceColor);
-            actionBar.setupGlass(factory, BlurredBackgroundProviderImpl.topPanelChatActivity(resourcesProvider));
+            glassBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(sourceColor);
         }
+        actionBar.setupGlass(glassBackgroundDrawableFactory, BlurredBackgroundProviderImpl.topPanelChatActivity(resourcesProvider));
 
         addView(actionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 70, Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL, 0, 0, 0, 0));
 
@@ -119,14 +120,15 @@ public class ChatHeaderPreviewView extends FrameLayout {
         avatarContainer.setActionBar(actionBar);
         avatarContainer.setOccupyStatusBar(false);
 
-        avatarContainer.setUserAvatar(getUser());
+        TLRPC.User user = fragment.getUserConfig().getCurrentUser();
+        if (user != null) avatarContainer.setUserAvatar(user, true);
         avatarContainer.setGlassMode();
         avatarContainer.allowShorterStatus = true;
         avatarContainer.premiumIconHiddable = false;
         avatarContainer.allowDrawStories = false;
         avatarContainer.setClipChildren(false);
 
-        avatarContainer.setTitle(getChatTitle(getUser()));
+        avatarContainer.setTitle(getChatTitle(user));
         avatarContainer.setSubtitle(getString(R.string.Online));
 
         if (isTitleCentered) {
@@ -144,7 +146,11 @@ public class ChatHeaderPreviewView extends FrameLayout {
 
         actionBar.addView(avatarContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.START | Gravity.TOP, 54, 0, isTitleCentered ? 0 : 54, 0));
         actionBar.setChatAvatarContainer2(avatarContainer);
-        actionBar.setForceAdaptiveWidth(CherrygramChatsConfig.INSTANCE.getCenterChatTitle() && CherrygramChatsConfig.INSTANCE.getCenterChatTitle_AdaptiveWidth());
+        actionBar.setForceAdaptiveWidth(isTitleCentered && CherrygramChatsConfig.INSTANCE.getCenterChatTitle_AdaptiveWidth());
+        if (SharedConfig.cgIosGlass) {
+            actionBar.setBackground(null);
+            actionBar.setupIosHeader(glassBackgroundDrawableFactory, Theme.key_chat_messagePanelBackground, avatarContainer);
+        }
     }
 
     @Override
@@ -198,10 +204,6 @@ public class ChatHeaderPreviewView extends FrameLayout {
         super.onDraw(canvas);
     }
 
-    public void setTitleCentered(boolean titleCentered) {
-        this.isTitleCentered = titleCentered;
-    }
-
     public void updateIOSUnreadBadge() {
         if (actionBar != null && actionBar.backButtonImageView != null) {
             actionBar.setIOSUnreadBadgeAvailable(CherrygramChatsConfig.INSTANCE.getUnreadBadgeOnBackButton_iOS() && isTitleCentered);
@@ -209,12 +211,6 @@ public class ChatHeaderPreviewView extends FrameLayout {
 
             actionBar.updateBackPillWidth(true);
         }
-    }
-
-    private TLRPC.User getUser() {
-        TLRPC.User user = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
-        user.self = false;
-        return user;
     }
 
     private String getChatTitle(TLRPC.User user) {

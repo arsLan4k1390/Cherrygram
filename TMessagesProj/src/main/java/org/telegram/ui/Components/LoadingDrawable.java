@@ -99,6 +99,7 @@ public class LoadingDrawable extends Drawable {
     public int colorKey2 = Theme.key_dialogBackgroundGray;
     public boolean stroke;
     public Integer backgroundColor, color1, color2, strokeColor1, strokeColor2;
+    private IosGlassMotion.LightClock lightClock;
     private boolean glassGradient;
     private int gradientWidth;
     private float gradientWidthScale = 1f;
@@ -261,11 +262,16 @@ public class LoadingDrawable extends Drawable {
         if (start < 0) {
             start = now;
         }
+        float lightTime = now - start;
+        if (glass) {
+            if (lightClock == null) lightClock = new IosGlassMotion.LightClock();
+            lightTime = lightClock.sample(lightTime);
+        }
         float offset;
         if (singleCycleDuration > 0) {
-            offset = Math.min(1f, (now - start) / (float) singleCycleDuration) * gradientWidth;
+            offset = Math.min(1f, lightTime / singleCycleDuration) * gradientWidth;
         } else {
-            float t = (now - start) / 2000f;
+            float t = lightTime / 2000f;
             t = (float) Math.pow(t * speed / 4, .85f) * 4f;
             offset = ((t * AndroidUtilities.density * gradientWidth) % gradientWidth);
         }

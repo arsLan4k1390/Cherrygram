@@ -27,6 +27,7 @@ object CherrygramChatsConfig: CoroutineScope by CoroutineScope(
 
     /** Appearance start */
     var centerChatTitle by sharedPreferences.boolean("AP_CenterChatTitle_v2", true)
+    val useCenteredChatTitle: Boolean get() = SharedConfig.cgIosGlass || centerChatTitle
     var centerChatTitle_AdaptiveWidth by sharedPreferences.boolean("AP_CenterChatTitle_AdaptiveWidth_v2", true)
     var unreadBadgeOnBackButton by sharedPreferences.boolean("CP_UnreadBadgeOnBackButton", centerChatTitle)
     var unreadBadgeOnBackButton_iOS by sharedPreferences.boolean("CP_UnreadBadgeOnBackButton_iOS", centerChatTitle)
@@ -51,6 +52,7 @@ object CherrygramChatsConfig: CoroutineScope by CoroutineScope(
     var drawSnowInChat by sharedPreferences.boolean("AP_DrawSnowInChat", false && SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE)
     var discussInsteadOfMute by sharedPreferences.boolean("CP_DiscussInsteadOfMute", true)
     var iOSMessageInputField by sharedPreferences.boolean("CP_iOSMessageInputField", true)
+    val useIosComposer: Boolean get() = SharedConfig.cgIosGlass || iOSMessageInputField
     var hideSendAsChannel by sharedPreferences.boolean("CP_HideSendAsChannel", false)
     var hideMuteUnmuteButton by sharedPreferences.boolean("CP_HideMuteUnmuteButton", false)
     var slider_RecentEmojisAmplifier by sharedPreferences.int("CP_Slider_RecentEmojisAmplifier", 45)

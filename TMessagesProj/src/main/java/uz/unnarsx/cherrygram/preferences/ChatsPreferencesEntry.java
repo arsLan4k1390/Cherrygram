@@ -116,7 +116,6 @@ public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
         if (expandedHeaderSettingsSection) {
             items.add(UItem.asShadow(null));
             ChatHeaderPreviewView headerPreviewView = new ChatHeaderPreviewView(getContext(), this, getResourceProvider());
-            headerPreviewView.setTitleCentered(CherrygramChatsConfig.INSTANCE.getCenterChatTitle());
             headerPreviewView.updateIOSUnreadBadge();
             items.add(SettingsHelper.asCustomWithBackground(headerPreviewView, 70));
             items.add(UItem.asShadow(null));
@@ -125,7 +124,7 @@ public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
                     .setChecked(CherrygramChatsConfig.INSTANCE.getCenterChatTitle())
                     .slug("centerTitle")
             );
-            if (CherrygramChatsConfig.INSTANCE.getCenterChatTitle()) {
+            if (CherrygramChatsConfig.INSTANCE.getUseCenteredChatTitle()) {
                 items.add(SettingsHelper.asSwitchCG(centerTitleAdaptiveWidthRow, getString(R.string.AP_CenterTitle_AdaptiveWidth))
                         .setChecked(CherrygramChatsConfig.INSTANCE.getCenterChatTitle_AdaptiveWidth())
                         .slug("adaptiveWidth")
@@ -135,7 +134,7 @@ public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
                     .setChecked(CherrygramChatsConfig.INSTANCE.getUnreadBadgeOnBackButton())
                     .slug("unreadBadge")
             );
-            if (CherrygramChatsConfig.INSTANCE.getCenterChatTitle() && CherrygramChatsConfig.INSTANCE.getUnreadBadgeOnBackButton()) {
+            if (CherrygramChatsConfig.INSTANCE.getUseCenteredChatTitle() && CherrygramChatsConfig.INSTANCE.getUnreadBadgeOnBackButton()) {
                 items.add(SettingsHelper.asSwitchCG(iOSUnreadBadgeRow, getString(R.string.CP_UnreadBadgeOnBackButton_IOS))
                         .setChecked(CherrygramChatsConfig.INSTANCE.getUnreadBadgeOnBackButton_iOS())
                         .slug("unreadBadgeIOS")

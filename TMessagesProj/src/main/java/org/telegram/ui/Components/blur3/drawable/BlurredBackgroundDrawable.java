@@ -8,6 +8,7 @@ import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
@@ -44,6 +45,7 @@ import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
 import org.telegram.utils.glass.source.GlassSource;
 import org.telegram.utils.glass.source.GlassSourceBitmap;
 import org.telegram.utils.glass.source.GlassSourceColor;
+import org.telegram.utils.glass.source.GlassSourceEmpty;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.utils.glass.source.GlassSourceWrapped;
 
@@ -131,7 +133,15 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         return boundProps.hasPadding;
     }
 
+    /** Automatic corner radius of the visible fill, excluding the shadow gutter. */
+    public void useCapsuleRadius() {
+        boundProps.capsule = true;
+        boundProps.build();
+        onBoundPropsChanged();
+    }
+
     public BlurredBackgroundDrawable setRadius(float radius) {
+        boundProps.capsule = false;
         Arrays.fill(boundProps.radii, radius);
         Arrays.fill(boundProps.shaderRadii, radius);
         boundProps.build();
@@ -141,6 +151,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     public BlurredBackgroundDrawable setRadius(float topLeft, float topRight, float bottomRight, float bottomLeft) {
+        boundProps.capsule = false;
         boundProps.radii[0] = boundProps.radii[1] = topLeft;
         boundProps.radii[2] = boundProps.radii[3] = topRight;
         boundProps.radii[4] = boundProps.radii[5] = bottomRight;
@@ -152,6 +163,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     public void setRadius(float topLeft, float topRight, float bottomRight, float bottomLeft, boolean forceBottomZero) {
+        boundProps.capsule = false;
         boundProps.radii[0] = boundProps.radii[1] = topLeft;
         boundProps.radii[2] = boundProps.radii[3] = topRight;
         boundProps.radii[4] = boundProps.radii[5] = forceBottomZero ? 0 : bottomRight;
@@ -325,6 +337,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         }
 
         backgroundColor = colorProvider.getBackgroundColor();
+        if (getGlassSettings().iosStyle && colorProvider.isIosPanel()) {
+            staticPanelColor = colorProvider.staticPanelColor(backgroundColor);
+        }
         shadowColor = colorProvider.getShadowColor();
         strokeColorTop = colorProvider.getStrokeColorTop();
         strokeColorBottom = colorProvider.getStrokeColorBottom();
@@ -421,6 +436,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         final Rect bounds = new Rect();
         final float[] radii = new float[8];
         final float[] shaderRadii = new float[8];
+        boolean capsule;
         int padding;
         boolean hasPadding;
 
@@ -454,10 +470,14 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         }
 
         void build() {
-            radiiAreSame = RadiiUtils.radiiAreSame(radii);
-
             boundsWithPadding.set(bounds);
             boundsWithPadding.inset(padding, padding);
+            if (capsule) {
+                float r = Math.max(0, Math.min(boundsWithPadding.width(), boundsWithPadding.height())) * .5f;
+                Arrays.fill(radii, r);
+                Arrays.fill(shaderRadii, r);
+            }
+            radiiAreSame = RadiiUtils.radiiAreSame(radii);
             body.set(boundsWithPadding);
 
             path.rewind();
@@ -797,7 +817,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     @Override
     public boolean shouldHaveDisplayList() {
-        return resolveImpl() == renderNodeImpl && renderNodeImpl != null;
+        return !usesStaticPanel() && resolveImpl() == renderNodeImpl && renderNodeImpl != null;
     }
 
     @Override
@@ -807,11 +827,11 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     @Override
     public boolean hasDisplayList() {
-        return resolveImpl() != renderNodeImpl || renderNodeImpl == null || renderNodeImpl.hasDisplayList();
+        return usesStaticPanel() || resolveImpl() != renderNodeImpl || renderNodeImpl == null || renderNodeImpl.hasDisplayList();
     }
 
     public void updateDisplayList() {
-        if (resolveImpl() == renderNodeImpl && renderNodeImpl != null) {
+        if (!usesStaticPanel() && resolveImpl() == renderNodeImpl && renderNodeImpl != null) {
             renderNodeImpl.record();
         }
     }
@@ -834,6 +854,17 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     /* Drawing */
 
+    private GlassEngine.PopupTracker popupTracker;
+
+    public void setPopupTracker(GlassEngine.PopupTracker tracker) {
+        releasePopupTracking();
+        popupTracker = tracker;
+    }
+
+    public void releasePopupTracking() {
+        if (popupTracker != null) popupTracker.release();
+    }
+
     @Override
     public void draw(@NonNull Canvas canvas) {
         checkThemeColors();
@@ -842,6 +873,19 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             return;
         }
 
+        final boolean panel = getGlassSettings().iosStyle && colorProvider != null && colorProvider.isIosPanel();
+        final boolean staticPanel = usesStaticPanel() || panel && !canvas.isHardwareAccelerated();
+        if (popupTracker != null && canvas.isHardwareAccelerated()) {
+            if (staticPanel) popupTracker.release();
+            else popupTracker.ensureRegistered();
+        }
+        if (staticPanel) {
+            // Draw over the actual page; do not flatten transparency against a fake solid backdrop.
+            colorImpl.drawFill(canvas, staticPanelColor);
+            drawPanelWash(canvas, staticPanelColor);
+            drawRim(canvas, getAlpha() / 255f);
+            return;
+        }
         Impl impl = resolveImpl();
         GlassSource drawn = source;
         if (impl == renderNodeImpl && !canvas.isHardwareAccelerated()) {
@@ -850,7 +894,43 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             impl = directImpl(drawn);
         }
         impl.draw(canvas, drawn);
+        if (panel && (!isLiquidGlassEffectEnabled() || impl != renderNodeImpl)) drawPanelWash(canvas, backgroundColor);
         drawRim(canvas, getAlpha() / 255f);
+    }
+
+    private boolean usesStaticPanel() {
+        if (!getGlassSettings().iosStyle || colorProvider == null || !colorProvider.isIosPanel()) return false;
+        if (!getGlassSettings().isBlurEnabled || Color.alpha(backgroundColor) == 255) return true;
+        // A page or a wallpaper source can change behind a stable wrapper (including to no source at all).
+        GlassSource selected = unwrap(implInvalidated ? pickSource() : source);
+        return selected == null || selected == GlassSourceEmpty.INSTANCE || selected instanceof GlassSourceColor;
+    }
+
+    private int staticPanelColor;
+    private Paint washPaint;
+    private LinearGradient wash;
+    private Matrix washMatrix;
+    private int washTint;
+
+    private void drawPanelWash(Canvas canvas, int tint) {
+        if (Color.alpha(tint) == 0 || getAlpha() == 0) return;
+        if (wash == null || washTint != tint) {
+            washTint = tint;
+            if (washPaint == null) {
+                washPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                washMatrix = new Matrix();
+            }
+            wash = new LinearGradient(0, 0, 0, 1,
+                    (IosGlassMaterial.highlight(washTint) & 0xffffff) | 0x29000000,
+                    (IosGlassMaterial.shade(washTint) & 0xffffff) | 0x10000000, Shader.TileMode.CLAMP);
+            washPaint.setShader(wash);
+        }
+        Rect b = boundProps.boundsWithPadding;
+        washMatrix.setScale(1f, b.height());
+        washMatrix.postTranslate(0, b.top);
+        wash.setLocalMatrix(washMatrix);
+        washPaint.setAlpha(getAlpha() * Color.alpha(tint) / 255);
+        boundProps.draw(canvas, washPaint);
     }
 
     private static GlassSource softwareSource(GlassSource source) {
@@ -1309,7 +1389,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                     thickness,
                     boundProps.liquidIntensity * (getGlassSettings().iosStyle ? 1.18f : 1f),
                     getGlassSettings().iosStyle ? iosIndex : boundProps.liquidIndex,
-                    backgroundColor,
+                    backgroundColor, !getGlassSettings().iosStyle ? 0 :
+                            CherrygramAppearanceConfig.INSTANCE.getGlareEffectsType() == CherrygramAppearanceConfig.GLARE_EFFECTS_DEFAULT ? 2 : 1,
                     originX - sL, originY - sT,
                     downsample
                 );

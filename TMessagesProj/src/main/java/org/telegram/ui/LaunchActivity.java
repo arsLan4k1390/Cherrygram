@@ -275,6 +275,7 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
 import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
+import uz.unnarsx.cherrygram.core.ui.glass.IosMenuMotion;
 import uz.unnarsx.cherrygram.core.updater.UpdateHelper;
 import uz.unnarsx.cherrygram.misc.CherrygramExtras;
 import uz.unnarsx.cherrygram.misc.LogoOverlayView;
@@ -8869,6 +8870,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             return true;
         }
         return false;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) IosMenuMotion.remember(getWindow().getDecorView(), event);
+        return super.dispatchTouchEvent(event);
     }
 
     @Override

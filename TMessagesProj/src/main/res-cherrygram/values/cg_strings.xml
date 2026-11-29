@@ -367,7 +367,7 @@
     <string name="CP_DisableSwipeToNext_Desc">Disable switching to the next channel when scrolling through any channel</string>
     <string name="CP_BottomBar">Bottom bar</string>
     <string name="CP_iOSMessageInputField">iOS-styled message input field</string>
-    <string name="CP_iOSMessageInputField_Desc">Moves the attachment icon to the left and splits buttons into separate bubbles.</string>
+    <string name="CP_iOSMessageInputField_Desc">Keep the attachment on the left and the buttons in separate capsules even when iOS-style glass is off.</string>
     <string name="CP_HideMuteUnmuteButton">Hide bottom bar in channels</string>
     <string name="CP_HideKbdOnScroll">Scroll intensity to hide keyboard</string>
     <string name="CP_HideSendAsChannel">Hide \"Send as channel\"</string>
@@ -517,8 +517,10 @@
     <!--Security Preferences-->
     <string name="CG_HideArchivedStories">Hide archived stories</string>
     <string name="CG_HideArchivedStoriesInfo">Hide the archived stories section on your profile.</string>
-    <string name="CG_IosLiquidGlass">iOS Liquid Glass</string>
-    <string name="CG_IosLiquidGlassInfo">Glass follows button presses, selections, progress indicators, menus and navigation. Moving highlights use standard Glare effects and respect reduced motion. Live refraction needs a backdrop, Android 13+ and both blur and Liquid Glass enabled in Power Saving.</string>
+    <string name="CG_IosLiquidGlass">iOS-style glass</string>
+    <string name="CG_CapsuleNavigation">Capsule navigation</string>
+    <string name="CG_IosIcons">iOS-style icons</string>
+    <string name="CG_IosLiquidGlassInfo">Use a continuous header, a rounded message field and menus that open from your touch. With blur and Liquid Glass enabled in Power Saving, supported surfaces refract their backdrop on Android 13+. Reduced motion turns off moving highlights.</string>
     <string name="CG_DeletedMessagesSettings">Deleted messages</string>
     <string name="CG_GhostMode">Ghost mode</string>
     <string name="CG_GhostModeInfo">In one-to-one cloud chats, hide typing and send read receipts only after you send a text reply. Turning this off sends pending receipts.</string>

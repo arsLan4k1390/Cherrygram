@@ -28,6 +28,7 @@ import androidx.core.content.ContextCompat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Components.AnimatedFloat;
@@ -43,7 +44,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
 
     private Theme.ResourcesProvider resourcesProvider;
 
-    private int radiusDp = 8;
+    private int radiusDp = SharedConfig.cgIosGlass ? 32 : 8;
 
     private final Paint paint;
     public final AnimatedTextView.AnimatedTextDrawable text;
@@ -138,7 +139,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
         if (useStroke) {
             GradientDrawable drawable = new GradientDrawable();
             drawable.setShape(GradientDrawable.RECTANGLE);
-            drawable.setCornerRadius(dp(8));
+            drawable.setCornerRadius(dp(radiusDp));
             drawable.setColor(Color.TRANSPARENT);
             drawable.setStroke(dp(1), Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
             setBackground(drawable);

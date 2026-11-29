@@ -361,7 +361,7 @@
     <string name="CP_DisableSwipeToNext_Desc">Отключить переключение на следующий канал при прокрутке любого канала</string>
     <string name="CP_BottomBar">Нижняя панель</string>
     <string name="CP_iOSMessageInputField">Панель в стиле iOS</string>
-    <string name="CP_iOSMessageInputField_Desc">Переносит иконку вложений влево, а также разделяет кнопки по пузырям.</string>
+    <string name="CP_iOSMessageInputField_Desc">Оставлять скрепку слева и кнопки в отдельных капсулах, даже если «Стекло iOS-стиля» выключено.</string>
     <string name="CP_HideMuteUnmuteButton">Скрыть нижнюю панель в каналах</string>
     <string name="CP_HideKbdOnScroll">Интенсивность скролла для скрытия клавиатуры при прокрутке</string>
     <string name="CP_HideSendAsChannel">Скрыть \"Отправить как канал\"</string>
@@ -508,8 +508,10 @@
     <!--Security Preferences-->
     <string name="CG_HideArchivedStories">Скрыть архивированные истории</string>
     <string name="CG_HideArchivedStoriesInfo">Не показывать раздел архивированных историй в профиле.</string>
-    <string name="CG_IosLiquidGlass">Liquid Glass в стиле iOS</string>
-    <string name="CG_IosLiquidGlassInfo">Стекло реагирует на нажатия, выделение, загрузку и переходы между экранами. Движущиеся блики видны в стандартном режиме бликов, если анимации включены. Для живого преломления нужен фон, Android 13+ и включённые в энергосбережении размытие и Liquid Glass.</string>
+    <string name="CG_IosLiquidGlass">Стекло iOS-стиля</string>
+    <string name="CG_CapsuleNavigation">Капсульная навигация</string>
+    <string name="CG_IosIcons">iOS-иконки</string>
+    <string name="CG_IosLiquidGlassInfo">Цельная шапка, округлое поле сообщения и меню, которые раскрываются от места нажатия. На Android 13+ поддерживаемые элементы преломляют фон, если в энергосбережении включены размытие и Liquid Glass. При отключённых анимациях блики не движутся.</string>
     <string name="CG_DeletedMessagesSettings">Удалённые сообщения</string>
     <string name="CG_GhostMode">Режим «Призрак»</string>
     <string name="CG_GhostModeInfo">В личных облачных чатах собеседник не видит, что вы печатаете. Отметка о прочтении появится после вашего текстового ответа. При выключении режима накопленные отметки будут отправлены.</string>

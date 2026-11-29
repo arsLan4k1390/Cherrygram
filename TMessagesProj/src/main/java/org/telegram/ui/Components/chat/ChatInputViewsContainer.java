@@ -17,6 +17,7 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 
+import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.blur3.BlurredBackgroundWithFadeDrawable;
@@ -80,7 +81,8 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
     public void setInputIslandBubbleDrawable(BlurredBackgroundDrawable drawable) {
         blurredBackgroundDrawable = drawable;
         blurredBackgroundDrawable.setPadding(dp(7));
-        blurredBackgroundDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
+        if (SharedConfig.cgIosGlass) blurredBackgroundDrawable.useCapsuleRadius();
+        else blurredBackgroundDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
     }
 
     public void setUnderKeyboardBackgroundDrawable(BlurredBackgroundDrawable drawable) {
@@ -397,12 +399,14 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
 
     public void setLeftBubbleDrawable(BlurredBackgroundDrawable drawable) {
         leftBubbleDrawable = drawable;
-        leftBubbleDrawable.setRadius(dp(22));
+        if (SharedConfig.cgIosGlass) leftBubbleDrawable.useCapsuleRadius();
+        else leftBubbleDrawable.setRadius(dp(22));
     }
 
     public void setRightBubbleDrawable(BlurredBackgroundDrawable drawable) {
         rightBubbleDrawable = drawable;
-        rightBubbleDrawable.setRadius(dp(22));
+        if (SharedConfig.cgIosGlass) rightBubbleDrawable.useCapsuleRadius();
+        else rightBubbleDrawable.setRadius(dp(22));
     }
 
     private int leftBubbleLeft, leftBubbleRight;

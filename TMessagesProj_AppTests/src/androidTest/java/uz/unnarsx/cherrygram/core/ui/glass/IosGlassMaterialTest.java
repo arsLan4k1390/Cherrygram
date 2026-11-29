@@ -8,7 +8,9 @@ import static org.junit.Assert.*;
 public class IosGlassMaterialTest {
     @Test public void tintPreservesPaletteAndLegibilityWithoutBackdrop() {
         int base = 0x903c6a80;
-        assertEquals(0xff3c6a80, IosGlassMaterial.CLEAR.tint(base, true, false));
+        int floor = IosGlassMaterial.CLEAR.tint(base, true, false);
+        assertEquals(base & 0xffffff, floor & 0xffffff);
+        assertTrue((floor >>> 24) > 220 && (floor >>> 24) < 255);
         for (boolean dark : new boolean[]{false, true}) {
             int clear = IosGlassMaterial.CLEAR.tint(base, dark, true);
             int regular = IosGlassMaterial.REGULAR.tint(base, dark, true);

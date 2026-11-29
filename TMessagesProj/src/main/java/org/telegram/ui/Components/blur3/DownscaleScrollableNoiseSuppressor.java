@@ -14,11 +14,11 @@ import android.os.Build;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
-import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.utils.RenderNodeEffects;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
+import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
 
 import java.util.ArrayList;
@@ -26,25 +26,37 @@ import java.util.List;
 
 @RequiresApi(api = Build.VERSION_CODES.S)
 public class DownscaleScrollableNoiseSuppressor {
-    public final boolean isLiquidGlassEnabled;
+    private boolean isLiquidGlassEnabled;
     public final boolean allowNoiseSuppress;
     private final boolean simpleMode;
-    private final int k;
+    private int k;
 
     public DownscaleScrollableNoiseSuppressor() {
         this(true, false);
     }
 
     public DownscaleScrollableNoiseSuppressor(boolean simple, boolean allowNoiseSuppress) {
-        isLiquidGlassEnabled = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
         simpleMode = simple;
-        k = isLiquidGlassEnabled || allowNoiseSuppress ? 1 : 8; // 1
-
         this.allowNoiseSuppress = allowNoiseSuppress;
-        resultRenderNodes = new RenderNode[isLiquidGlassEnabled || !simpleMode ? 2 : 1];
-        for (int a = 0; a < resultRenderNodes.length; a++) {
-            resultRenderNodes[a] = new RenderNode(null);
+        configureTier(GlassEngine.getCurrentGlassSettings().isLiquidGlassEnabled);
+    }
+
+    private void configureTier(boolean liquid) {
+        if (resultRenderNodes != null && isLiquidGlassEnabled == liquid) return;
+        isLiquidGlassEnabled = liquid;
+        k = liquid || allowNoiseSuppress ? 1 : 8;
+        RenderNode[] previous = resultRenderNodes;
+        resultRenderNodes = new RenderNode[liquid || !simpleMode ? 2 : 1];
+        for (int i = 0; i < resultRenderNodes.length; i++) {
+            resultRenderNodes[i] = previous != null && i < previous.length ? previous[i] : new RenderNode(null);
         }
+        // A frosted-only band and an optical band have different sample grids and child nodes.
+        for (int i = 0; i < rectRenderNodesCount; i++) {
+            SourcePart next = new SourcePart();
+            next.position.set(rectRenderNodes.get(i).position);
+            rectRenderNodes.set(i, next);
+        }
+        rectRenderNodes.subList(rectRenderNodesCount, rectRenderNodes.size()).clear();
     }
 
     public static final int DRAW_GLASS = -2;
@@ -309,7 +321,7 @@ public class DownscaleScrollableNoiseSuppressor {
      * Glass Mode: [0] - weak blur, saturation up.      [1] - strong blur, saturation up
      * Blur Mode:  [0] - strong blur, no color matrix.  [1] - strong blur, saturation up
      * */
-    private final RenderNode[] resultRenderNodes;
+    private RenderNode[] resultRenderNodes;
 
     long lastHash;
 
@@ -384,13 +396,20 @@ public class DownscaleScrollableNoiseSuppressor {
     private final Blur3HashImpl builder = new Blur3HashImpl();
 
     public boolean invalidateResultRenderNodes(IBlur3Capture capture, int width, int height) {
+        configureTier(GlassEngine.peekGlassSettings().isLiquidGlassEnabled);
         int updatedCount = 0;
+        final boolean optical = IosBackdropBlur.optical();
         for (int a = 0; a < rectRenderNodesCount; a++) {
             final SourcePart sourcePart = rectRenderNodes.get(a);
+            sourcePart.updateClearEffect(optical);
             final Rect position = sourcePart.position;
             tmpRectF.set(position);
 
             builder.start();
+            builder.add(position.left);
+            builder.add(position.top);
+            builder.add(position.right);
+            builder.add(position.bottom);
             capture.captureCalculateHash(builder, tmpRectF);
             final long hash = builder.get();
 
@@ -423,6 +442,16 @@ public class DownscaleScrollableNoiseSuppressor {
         final @Nullable DownscaledRenderNode renderNodesForGlass;
         final Rect position = new Rect();
         long lastHash;
+        private boolean optical;
+
+        private void updateClearEffect(boolean useOptics) {
+            if (renderNodesForGlass == null || optical == useOptics) return;
+            optical = useOptics;
+            float r = downscaleRadius(dpf2(6), 4);
+            RenderEffect blur = IosBackdropBlur.create(r, r, optical);
+            renderNodesForGlass.setPrimaryEffect(simpleMode
+                    ? RenderEffect.createChainEffect(blur, RenderNodeEffects.getSaturationX3RenderEffect()) : blur);
+        }
 
         private SourcePart() {
             if (isLiquidGlassEnabled) {

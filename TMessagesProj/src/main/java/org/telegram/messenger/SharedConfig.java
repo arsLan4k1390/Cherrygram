@@ -54,6 +54,44 @@ import java.util.Locale;
 import java.util.Objects;
 
 public class SharedConfig {
+
+    public static final String CG_IOS_GLASS = "cg_ios_glass";
+    public static final String CG_CAPSULE_NAVIGATION = "cg_capsule_navigation";
+    public static final String CG_IOS_ICONS = "cg_ios_icons";
+    public static boolean cgIosGlass = true;
+    public static boolean cgCapsuleNavigation = true;
+    public static boolean cgIosIcons;
+
+    private static void saveAppearanceFlag(String key, boolean value) {
+        ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE)
+                .edit().putBoolean(key, value).apply();
+    }
+
+    public static void setCgIosGlass(boolean enabled) {
+        cgIosGlass = enabled;
+        saveAppearanceFlag(CG_IOS_GLASS, enabled);
+    }
+
+    public static void setCgCapsuleNavigation(boolean enabled) {
+        cgCapsuleNavigation = enabled;
+        saveAppearanceFlag(CG_CAPSULE_NAVIGATION, enabled);
+    }
+
+    public static void setCgIosIcons(boolean enabled) {
+        cgIosIcons = enabled;
+        saveAppearanceFlag(CG_IOS_ICONS, enabled);
+    }
+
+    private static void loadGlassAppearance(SharedPreferences preferences) {
+        final String legacy = "AP_IosLiquidGlass";
+        cgIosGlass = preferences.getBoolean(CG_IOS_GLASS, preferences.getBoolean(legacy, true));
+        cgCapsuleNavigation = preferences.getBoolean(CG_CAPSULE_NAVIGATION, true);
+        cgIosIcons = preferences.getBoolean(CG_IOS_ICONS, false);
+        if (preferences.contains(legacy)) {
+            preferences.edit().putBoolean(CG_IOS_GLASS, cgIosGlass).remove(legacy).apply();
+        }
+    }
+
     /**
      * V2: Ping and check time serialized
      */
@@ -596,6 +634,7 @@ public class SharedConfig {
             }
 
             preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+            loadGlassAppearance(preferences);
             SaveToGallerySettingsHelper.load(preferences);
             mapPreviewType = preferences.getInt("mapPreviewType", 2);
             searchEngineType = preferences.getInt("searchEngineType", 0);

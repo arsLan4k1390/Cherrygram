@@ -71,6 +71,7 @@ import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SectionsScrollView;
+import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Stories.StoryViewer;
 import org.telegram.ui.bots.BotWebViewAttachedSheet;
@@ -314,7 +315,7 @@ public abstract class BaseFragment {
                 simpleGlass.setViews((FrameLayout) view, scrollViewForGlass, header, resourceProvider);
             }
 
-            if (useFadeDrawableForActionBar() && header != null) {
+            if (useFadeDrawableForActionBar() && header != null && !simpleGlass.hasContinuousHeader()) {
                 header.setBackground(simpleGlass.createActionBarFadeDrawable(header));
             }
             BaseFragmentSimpleGlass.setListViewParams(listViewForSimpleGlass, mSystemInsets.top, mSystemInsets.bottom, ActionBar.getCurrentActionBarHeight(), 0);
@@ -413,6 +414,9 @@ public abstract class BaseFragment {
     }
 
     public void clearViews() {
+        glassEngine.setRoot(null);
+        listViewForSimpleGlass = null;
+        if (simpleGlass != null) simpleGlass.clearViews();
         if (fragmentView != null) {
             ViewGroup parent = (ViewGroup) fragmentView.getParent();
             if (parent != null) {
@@ -1526,6 +1530,11 @@ public abstract class BaseFragment {
     }
 
     private @Nullable BaseFragmentSimpleGlass simpleGlass;
+
+    /** Only an existing backdrop may be shared with a popup. Never create a capture to service a menu. */
+    @Nullable public BlurredBackgroundDrawableViewFactory getPopupBackdrop() {
+        return simpleGlass != null ? simpleGlass.getPopupBackdrop() : null;
+    }
 
     protected BaseFragmentSimpleGlass getBaseSimpleGlass() {
         if (simpleGlass == null) {
