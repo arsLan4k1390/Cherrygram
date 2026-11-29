@@ -1,7 +1,7 @@
+<!-- Telegram-iOS: Chat/Context Menu/Edit.imageset/ic_lt_edit.pdf; revision and credit in ports/repro-11.6.0/IPHONE.md -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.65" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M11,5 H6 Q3.8,5 3.8,7.2 V17.7 Q3.8,20 6.1,20 H16.8 Q19,20 19,17.8 V13 M10,14 L10.6,10.9 L17.8,3.7 Q18.7,2.8 19.6,3.7 L20.3,4.4 Q21.2,5.3 20.3,6.2 L13.1,13.4 Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M11.53 13.53C11.361 13.7 10.821 13.973 9.91 14.351C9.861 14.371 9.806 14.371 9.757 14.351C9.655 14.309 9.607 14.192 9.649 14.09L9.649 14.09C10.027 13.179 10.3 12.639 10.47 12.47L18.328 4.611C18.406 4.533 18.533 4.533 18.611 4.611L19.389 5.389C19.467 5.467 19.467 5.594 19.389 5.672L11.53 13.53ZM20.142 4.919C20.064 4.997 19.937 4.997 19.859 4.919L19.08 4.143L19.08 4.142C19.002 4.064 19.002 3.938 19.08 3.86L19.47 3.47C19.763 3.177 20.237 3.177 20.53 3.47C20.823 3.763 20.823 4.237 20.53 4.53L20.142 4.919ZM18.335 9C18.335 8.633 18.633 8.335 19 8.335C19.367 8.335 19.665 8.633 19.665 9V17C19.665 18.472 18.472 19.665 17 19.665H7C5.528 19.665 4.335 18.472 4.335 17V7C4.335 5.528 5.528 4.335 7 4.335H15C15.367 4.335 15.665 4.633 15.665 5C15.665 5.367 15.367 5.665 15 5.665H7C6.263 5.665 5.665 6.263 5.665 7V17C5.665 17.737 6.263 18.335 7 18.335H17C17.737 18.335 18.335 17.737 18.335 17V9Z" />
 </vector>

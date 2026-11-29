@@ -2,7 +2,7 @@ package uz.unnarsx.cherrygram.core.icons.icon_replaces
 
 import org.telegram.messenger.R
 
-/** Original single-stroke symbols. Unmapped IDs, account photos and animated emoji stay native. */
+/** Telegram-iOS phone templates, converted from the pinned PDFs in IPHONE.md. Unmapped IDs, account photos and animated emoji stay native. */
 class IosIconReplace : BaseIconReplace() {
     override val replaces = hashMapOf(
         R.drawable.msg_viewchats to R.drawable.cg_ios_chat,

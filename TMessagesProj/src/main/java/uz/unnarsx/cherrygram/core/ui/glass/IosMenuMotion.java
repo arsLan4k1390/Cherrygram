@@ -53,11 +53,13 @@ public final class IosMenuMotion {
             menu.getLocationOnScreen(pos);
             float x = screenPoint == null ? menu.getWidth() * .5f : screenPoint.x - pos[0];
             float y = screenPoint == null ? 0 : screenPoint.y - pos[1];
-            ScaleAnimation spring = new ScaleAnimation(.48f, 1f, .48f, 1f, x, y);
-            spring.setInterpolator(new OvershootInterpolator(.95f));
-            spring.setDuration(260);
-            AlphaAnimation fade = new AlphaAnimation(.35f, 1f);
-            fade.setDuration(130);
+            boolean phone = IphoneMotion.enabled();
+            float from = phone ? .01f : .48f;
+            ScaleAnimation spring = new ScaleAnimation(from, 1f, from, 1f, x, y);
+            spring.setInterpolator(phone ? IphoneMotion.CONTEXT : new OvershootInterpolator(.95f));
+            spring.setDuration(phone ? IphoneMotion.MENU_MS : 260);
+            AlphaAnimation fade = new AlphaAnimation(phone ? 0f : .35f, 1f);
+            fade.setDuration(phone ? IphoneMotion.MENU_FADE_MS : 130);
             AnimationSet set = new AnimationSet(false);
             set.addAnimation(spring);
             set.addAnimation(fade);

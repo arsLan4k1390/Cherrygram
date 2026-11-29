@@ -11,6 +11,8 @@ package org.telegram.ui.Adapters;
 import static org.telegram.messenger.LocaleController.formatPluralString;
 import static org.telegram.messenger.LocaleController.getString;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.PorterDuff;
@@ -694,6 +696,7 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                     view = new ProfileSearchCell(mContext);
                 } else {
                     DialogCell dialogCell = new DialogCell(parentFragment, mContext, true, false, currentAccount, null);
+                    if (IphoneMotion.enabled() && viewType == VIEW_TYPE_DIALOG && communityId == 0 && !isOnlySelect) dialogCell.useIphoneListRow();
                     if (showOpenBotButton()) {
                         dialogCell.allowBotOpenButton(true, this::onOpenBot);
                     }

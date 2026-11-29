@@ -370,6 +370,9 @@ public class MessageObject {
     private boolean generatedWithCompactMode;
     private float generatedWithFontSize;
     public boolean wasJustSent;
+    // Composer context for a confirmed text send. Never serialize this or infer a discussion
+    // from an ordinary quoted message; -1 means there is no trustworthy local send context.
+    public long ghostSendThreadId = -1;
     public boolean isBotPendingDraft;
 
     public static Pattern urlPattern;

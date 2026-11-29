@@ -82,6 +82,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
 import uz.unnarsx.cherrygram.chats.archive.DeletedTextActivity;
+import uz.unnarsx.cherrygram.core.configs.GhostMode;
 import uz.unnarsx.cherrygram.chats.JsonBottomSheet;
 import uz.unnarsx.cherrygram.chats.gemini.GeminiResultsBottomSheet;
 import uz.unnarsx.cherrygram.chats.gemini.GeminiSDKImplementation;
@@ -152,6 +153,7 @@ public class ChatActivityHelper extends BaseController {
     public final static int OPTION_ADVANCED_SEARCH = 2034;
     public final static int OPTION_SELECT_MESSAGE = 2035;
     public final static int OPTION_DELETED_TEXT_ARCHIVE = 2036;
+    public final static int OPTION_SEND_READ_RECEIPT = 2037;
     /** Cherrygram chat options constant id's finish */
 
     /** ActionBar options start */
@@ -166,7 +168,18 @@ public class ChatActivityHelper extends BaseController {
         if (id == OPTION_ADVANCED_SEARCH) {
             createSearchWithIDAlert(chatActivity);
         } else if (id == OPTION_DELETED_TEXT_ARCHIVE && !chatActivity.isPeerNoForwards()) {
-            chatActivity.presentFragment(new DeletedTextActivity(currentAccount, chatActivity.getDialogId()));
+            chatActivity.presentFragment(new DeletedTextActivity(currentAccount, chatActivity.getDialogId(), chatActivity.getTopicId()));
+        } else if (id == OPTION_SEND_READ_RECEIPT) {
+            GhostMode.Receipt key = new GhostMode.Receipt(chatActivity.getDialogId(), chatActivity.getThreadId());
+            long owner = chatActivity.getUserConfig().getClientUserId();
+            GhostMode ghost = getMessagesController().ghostMode;
+            int throughId = ghost.pendingRead(key);
+            if (throughId > 0 && ghost.holdsReads(key.dialogId(), owner)) {
+                chatActivity.showDialog(new AlertDialog.Builder(chatActivity.getContext(), chatActivity.getResourceProvider())
+                        .setTitle(getString(R.string.CG_GhostSendReceipt)).setMessage(getString(R.string.CG_GhostSendReceiptInfo))
+                        .setNegativeButton(getString(R.string.Cancel), null)
+                        .setPositiveButton(getString(R.string.Send), (d, w) -> getMessagesController().sendGhostReceipt(owner, key, throughId)).create());
+            }
         } else if (id == OPTION_JUMP_TO_BEGINNING) {
             chatActivity.jumpToDate(2);
         } else if (id == OPTION_DELETE_ALL_FROM_SELF) {

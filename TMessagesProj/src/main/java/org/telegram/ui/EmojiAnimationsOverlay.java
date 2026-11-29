@@ -889,7 +889,7 @@ public class EmojiAnimationsOverlay implements NotificationCenter.NotificationCe
             return;
         }
         MessagesController controller = MessagesController.getInstance(currentAccount);
-        if (controller.ghostMode.hidesActivity(dialogId, controller.getUserConfig().getClientUserId())) {
+        if (controller.ghostMode.hidesActivity(dialogId, controller.getUserConfig().getClientUserId()) && !controller.isMonoForum(dialogId)) {
             clearSendingInfo();
             return;
         }

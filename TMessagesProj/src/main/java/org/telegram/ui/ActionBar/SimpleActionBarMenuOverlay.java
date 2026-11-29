@@ -3,6 +3,8 @@ package org.telegram.ui.ActionBar;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -53,7 +55,7 @@ import uz.unnarsx.cherrygram.core.ui.glass.IosMenuMotion;
  * a single owner.
  */
 public class SimpleActionBarMenuOverlay extends FrameLayout {
-    private static final float MENU_RADIUS = 22;
+    private static final int MENU_RADIUS = 22;
 
     private float glassColorsFactor = 1f;
     private PopupSwipeBackLayout swipeBackListening;
@@ -491,10 +493,14 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
         final float f = animFrom;
         if (opened) {
             wobble = 0;
-            menuW = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t, 0.78, 0.30);        // ≈2% overshoot
-            menuH = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t - 0.02, 0.80, 0.34); // ≈1.5%
-            if (t > 0.7f) {
-                setAnimating(false);
+            if (IphoneMotion.enabled()) {
+                float p = IphoneMotion.CONTEXT.getInterpolation(IphoneMotion.clamp(t * 1000f / IphoneMotion.MENU_MS));
+                menuH = menuW = f + (1f - f) * p;
+                if (t * 1000 >= IphoneMotion.MENU_MS) setAnimating(false);
+            } else {
+                menuW = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t, 0.78, 0.30);        // ≈2% overshoot
+                menuH = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t - 0.02, 0.80, 0.34); // ≈1.5%
+                if (t > 0.7f) setAnimating(false);
             }
         } else {
             final float u = Utilities.clamp01(t / 0.2f), uw = Utilities.clamp01(t / 0.17f);
@@ -627,7 +633,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
             final float hw = shapeRect.width() / 2f * (1f + wobble * 0.5f), hh = shapeRect.height() / 2f * (1f - wobble);
             shapeRect.set(cx - hw, cy - hh, cx + hw, cy + hh);
         }
-        final float radius = Math.min(Math.min(shapeRect.height(), shapeRect.width()) / 2f, lerp(startRect.height() / 2f, dp(SharedConfig.cgIosGlass ? 26 : MENU_RADIUS), Utilities.clamp01(ph)));
+        final float radius = Math.min(Math.min(shapeRect.height(), shapeRect.width()) / 2f, lerp(startRect.height() / 2f, dp(IphoneMotion.menuRadius(MENU_RADIUS, 26)), Utilities.clamp01(ph)));
         // out of a pill below (the QR screen's chip menu): the moving top edge bulges forward with its speed, as liquid;
         // a dome of the glass's own shape, the top raised and its corners rounder, so the rim follows it
         final float bulge = pillBelow ? 0.75f * dp(5) * Utilities.clamp01(menuHVel / 9f) : 0f;

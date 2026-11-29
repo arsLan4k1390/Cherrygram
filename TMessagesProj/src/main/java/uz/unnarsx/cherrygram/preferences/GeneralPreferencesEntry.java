@@ -225,6 +225,9 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
             configStringKeys.add(getString(R.string.AppName));
             configValues.add(CherrygramCoreConfig.ANIMATION_CLASSIC);
 
+            configStringKeys.add(getString(R.string.CG_NavigationIphone));
+            configValues.add(CherrygramCoreConfig.ANIMATION_FOLLOW_STYLE);
+
             configStringKeys.add(getString(R.string.EP_NavigationAnimationSpring));
             configValues.add(CherrygramCoreConfig.ANIMATION_SPRING);
 
@@ -364,6 +367,7 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
 
     private String getAnimationValue()  {
         return switch (CherrygramCoreConfig.INSTANCE.getNavigationAnimation()) {
+            case CherrygramCoreConfig.ANIMATION_FOLLOW_STYLE -> getString(R.string.CG_NavigationIphone);
             case CherrygramCoreConfig.ANIMATION_SPRING -> getString(R.string.EP_NavigationAnimationSpring);
             case CherrygramCoreConfig.ANIMATION_PIXEL -> getString(R.string.EP_NavigationAnimationPE);
             default -> getString(R.string.AppName);

@@ -3,6 +3,9 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -61,6 +64,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (isForMainTabsCG && IphoneMotion.capsule()) {
+            measurePhoneTabs(widthMeasureSpec, heightMeasureSpec);
+            return;
+        }
         if (isForMainTabsCG) {
             onMeasureMainTabsCG(widthMeasureSpec, heightMeasureSpec);
             return;
@@ -399,8 +406,8 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
             if (child.getVisibility() != View.VISIBLE) continue;
 
-            if (x >= child.getLeft() && x <= child.getRight()
-                    && y >= child.getTop() && y <= child.getBottom()) {
+            if (x >= child.getX() && x <= child.getX() + child.getWidth()
+                    && y >= child.getY() && y <= child.getY() + child.getHeight()) {
                 return child;
             }
         }
@@ -408,6 +415,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     }
 
     private void checkLongMove(float x_, float y, boolean start, boolean end) {
+        boolean animateSelection = !isForMainTabsCG || !IphoneMotion.capsule() || IosGlassMotion.motionAllowed();
         final float x = clampXToChildrenCenters(x_, this);
         final View found = findNearestVisibleChildByX(x, this);
         if (start) {
@@ -415,7 +423,8 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             if (selected != null) {
                 animatedLongSelectedViewCenterX = selected.getX() + selected.getWidth() / 2f;
                 animatedLongSelectedViewOffsetX = animatedLongSelectedViewCenterX - x;
-                selectedTabPositionOffsetX.animateToFinalPosition(0);
+                if (animateSelection) selectedTabPositionOffsetX.animateToFinalPosition(0);
+                else { selectedTabPositionOffsetX.cancel(); animatedLongSelectedViewOffsetX = 0; }
                 if (selected != found && found != null) {
                     found.performClick();
                 }
@@ -436,7 +445,8 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 final float vw = found.getWidth();
                 final float cx = found.getX() + vw / 2f;
                 if (lastLongSelectedViewWidth != vw || lastLongSelectedViewCenterX != cx) {
-                    selectedTabPositionX.animateToFinalPosition(cx);
+                    if (animateSelection) selectedTabPositionX.animateToFinalPosition(cx);
+                    else { selectedTabPositionX.cancel(); animatedLongSelectedViewCenterX = cx; invalidate(); }
                 }
             }
         }
@@ -525,6 +535,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
 
         private void longTouchStart() {
+            if (isForMainTabsCG && IphoneMotion.capsule()) {
+                liftPhoneBar(true);
+                return;
+            }
             animatorIsScaled.setValue(true, true);
 
             /*
@@ -538,6 +552,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
 
         private void longTouchEnd() {
+            if (isForMainTabsCG && IphoneMotion.capsule()) {
+                liftPhoneBar(false);
+                return;
+            }
             animatorIsScaled.setValue(false, true);
 
             /*
@@ -550,6 +568,22 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             */
         }
     });
+
+    // TouchEffect.Parameters: normalize the physical spring coefficients to AndroidX's unit mass.
+    private void liftPhoneBar(boolean pressed) {
+        if (!IosGlassMotion.motionAllowed()) {
+            scaleX.cancel(); scaleY.cancel();
+            setScaleX(1); setScaleY(1);
+            return;
+        }
+        float mass = pressed ? 1.36f : 2f, stiffness = pressed ? 568f : 460f, damping = pressed ? 39.7f : 21.8f;
+        float ratio = damping / (2f * (float) Math.sqrt(mass * stiffness));
+        float scale = pressed ? 1f + Math.min(.12f, dp(20) / (float) Math.max(1, getWidth())) : 1f;
+        scaleX.getSpring().setStiffness(stiffness / mass).setDampingRatio(ratio);
+        scaleY.getSpring().setStiffness(stiffness / mass).setDampingRatio(ratio);
+        scaleX.animateToFinalPosition(scale);
+        scaleY.animateToFinalPosition(scale);
+    }
 
     @Override
     public void setScaleY(float scaleY) {
@@ -743,6 +777,31 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             isForMainTabsCG = cherrygramMainTabs;
             requestLayout();
         }
+    }
+
+    private void measurePhoneTabs(int widthSpec, int heightSpec) {
+        int width = MeasureSpec.getSize(widthSpec), height = MeasureSpec.getSize(heightSpec);
+        if (maxWidthPx > 0) width = Math.min(width, maxWidthPx);
+        int n = getChildCount();
+        measureTabTexts(10);
+        for (int i = 0; i < n; i++) {
+            if (tabsTextWidth[i] < 0) continue;
+            if (getChildAt(i) instanceof Tab tab) tab.setTextSizeDp(10);
+            tabsTextWidth[i] = Math.max(dp(56), tabsTextWidth[i] + dp(12));
+        }
+        int usable = Math.max(0, width - getPaddingLeft() - getPaddingRight());
+        // Icon-only items hug their content unless there is less than 60pt left to spare.
+        if (!CherrygramAppearanceConfig.INSTANCE.getShowMainTabsTitle() && usable - dp(56) * visibleChildCount >= dp(60)) usable = dp(56) * visibleChildCount;
+        IphoneMotion.tabWidths(tabsTextWidth, n, usable, tabsWidth);
+        int tabHeight = MeasureSpec.makeMeasureSpec(Math.max(0, height - getPaddingTop() - getPaddingBottom()), MeasureSpec.EXACTLY);
+        int edge = 0;
+        for (int i = 0; i < n; i++) {
+            tabsLeftPos[i] = edge;
+            edge += tabsWidth[i];
+            getChildAt(i).measure(MeasureSpec.makeMeasureSpec(tabsWidth[i], MeasureSpec.EXACTLY), tabHeight);
+        }
+        setMeasuredDimension(edge + getPaddingLeft() + getPaddingRight(), height);
+        calculateTotalSizesAfterMeasure();
     }
 
     private void onMeasureMainTabsCG(int widthMeasureSpec, int heightMeasureSpec) {

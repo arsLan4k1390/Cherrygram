@@ -10,6 +10,8 @@ package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -577,7 +579,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                         // The nine-patch is the stock opaque rectangle. Replace its fill, keep the content/shadow gutter.
                         Rect b = AndroidUtilities.rectTmp2;
                         int pad = dp(8);
-                        int radius = dp(cornerRadius != 0 ? cornerRadius : 24);
+                        int radius = dp(cornerRadius != 0 ? cornerRadius : IphoneMotion.menuRadius(24, 24));
                         float left = b.left + pad, right = b.right - pad, top = b.top + pad, bottom = b.bottom - pad;
                         int alpha = applyAlpha ? backAlpha : 255;
                         iosPanelPaint.setColor(Theme.multAlpha(backgroundColor, .9f * alpha / 255f));
@@ -596,7 +598,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                         // popup_fixed_alert2's 8dp shadow is artwork, not content padding. Do not
                         // put a second surface over a custom menu drawable or across its split gap.
                         final int pad = dp(8);
-                        final int radius = dp(cornerRadius != 0 ? cornerRadius : 24);
+                        final int radius = dp(cornerRadius != 0 ? cornerRadius : IphoneMotion.menuRadius(24, 24));
                         final Rect b = backgroundDrawable.getBounds();
                         final float left = b.left + pad, top = b.top + pad;
                         final float right = b.right - pad, bottom = b.bottom - pad;

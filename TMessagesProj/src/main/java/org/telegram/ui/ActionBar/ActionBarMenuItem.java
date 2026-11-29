@@ -10,6 +10,8 @@ package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -502,7 +504,7 @@ public class ActionBarMenuItem extends FrameLayout {
         if (subMenuFactory != null) {
             popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
                     .setColorProvider(subMenuProvider)
-                    .setRadius(dp(SharedConfig.cgIosGlass ? 24 : 12))
+                    .setRadius(dp(IphoneMotion.menuRadius(12, 24)))
                     .setPadding(dp(8)));
         }
 
@@ -842,7 +844,7 @@ public class ActionBarMenuItem extends FrameLayout {
         if (popupLayout != null && subMenuFactory != null) {
             popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
                     .setColorProvider(subMenuProvider)
-                    .setRadius(dp(SharedConfig.cgIosGlass ? 24 : 12))
+                    .setRadius(dp(IphoneMotion.menuRadius(12, 24)))
                     .setPadding(dp(8)));
         }
     }
@@ -976,7 +978,7 @@ public class ActionBarMenuItem extends FrameLayout {
                 if (subMenuFactory != null) {
                     frameLayout.setBackground(subMenuFactory.create(frameLayout, true)
                         .setColorProvider(subMenuProvider)
-                        .setRadius(dp(SharedConfig.cgIosGlass ? 24 : 12))
+                        .setRadius(dp(IphoneMotion.menuRadius(12, 24)))
                         .setPadding(dp(8))
                         .setHasPadding(true));
                 } else {

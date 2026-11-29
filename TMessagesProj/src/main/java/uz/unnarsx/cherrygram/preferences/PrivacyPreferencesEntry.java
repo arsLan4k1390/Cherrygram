@@ -66,6 +66,7 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
 
     private static final int GHOST = 12, GHOST_EXCEPTIONS = 13, HIDE_ONLINE = 14, ONLINE_RULES = 15;
     private static final int ARCHIVE = 16, CLEAR_ARCHIVE = 17, APPLY_ONLINE_LIST = 18;
+    private static final int HOLD_READS = 19, HIDE_ACTIVITY = 20, AFTER_SEND = 21, INCLUDE_CHATS = 22, SAVE_BOTS = 23;
     public enum Section { ALL, GHOST, DELETED }
     private final Section section;
 
@@ -210,6 +211,11 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(SettingsHelper.asSwitchCG(GHOST, getString(R.string.CG_GhostMode), getString(R.string.CG_GhostModeInfo))
                 .setChecked(ghost.isEnabled()).setEnabled(!applyingOnlineList).slug("ghostMode"));
         if (ghost.isEnabled()) {
+            items.add(SettingsHelper.asSwitchCG(HOLD_READS, getString(R.string.CG_GhostHoldReads)).setChecked(ghost.holdReads()).setEnabled(!applyingOnlineList));
+            if (ghost.holdReads()) items.add(SettingsHelper.asSwitchCG(AFTER_SEND, getString(R.string.CG_GhostReadAfterSend), getString(R.string.CG_GhostReadAfterSendInfo))
+                    .setChecked(ghost.markReadAfterSend()).setEnabled(!applyingOnlineList));
+            items.add(SettingsHelper.asSwitchCG(HIDE_ACTIVITY, getString(R.string.CG_GhostHideActivity)).setChecked(ghost.hideActivityPackets()).setEnabled(!applyingOnlineList));
+            items.add(SettingsHelper.asSwitchCG(INCLUDE_CHATS, getString(R.string.CG_GhostIncludeChats)).setChecked(ghost.includeChats()).setEnabled(!applyingOnlineList));
             int count = ghost.getExceptions().size();
             items.add(UItem.asButton(GHOST_EXCEPTIONS, getString(R.string.CG_GhostExceptions), String.valueOf(count)).setEnabled(!applyingOnlineList));
             items.add(SettingsHelper.asSwitchCG(HIDE_ONLINE, getString(R.string.CG_GhostHideOnline), getString(R.string.CG_GhostHideOnlineInfo))
@@ -224,7 +230,10 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
         boolean archiveEnabled = DeletedMessageArchive.isEnabled(currentAccount);
         items.add(SettingsHelper.asSwitchCG(ARCHIVE, getString(R.string.CG_ArchiveDeletedText), getString(R.string.CG_ArchiveDeletedTextInfo))
                 .setChecked(archiveEnabled).slug("deletedText"));
-        if (archiveEnabled) items.add(UItem.asButton(CLEAR_ARCHIVE, R.drawable.msg_delete, getString(R.string.CG_ClearDeletedArchive)));
+        if (archiveEnabled) {
+            items.add(SettingsHelper.asSwitchCG(SAVE_BOTS, getString(R.string.CG_ArchiveBotText)).setChecked(DeletedMessageArchive.includeBots(currentAccount)));
+            items.add(UItem.asButton(CLEAR_ARCHIVE, R.drawable.msg_delete, getString(R.string.CG_ClearDeletedArchive)));
+        }
         items.add(UItem.asShadow(null));
     }
 
@@ -235,6 +244,18 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
         if (item.id == GHOST) {
             ghost.setEnabled(!ghost.isEnabled());
             getMessagesController().onGhostSettingsChanged();
+            updateRows(true);
+        } else if (item.id == HOLD_READS || item.id == HIDE_ACTIVITY || item.id == AFTER_SEND || item.id == INCLUDE_CHATS) {
+            switch (item.id) {
+                case HOLD_READS -> ghost.setHoldReads(!ghost.holdReads());
+                case HIDE_ACTIVITY -> ghost.setHideActivityPackets(!ghost.hideActivityPackets());
+                case AFTER_SEND -> ghost.setMarkReadAfterSend(!ghost.markReadAfterSend());
+                case INCLUDE_CHATS -> ghost.setIncludeChats(!ghost.includeChats());
+            }
+            getMessagesController().onGhostSettingsChanged();
+            updateRows(true);
+        } else if (item.id == SAVE_BOTS) {
+            DeletedMessageArchive.setIncludeBots(currentAccount, !DeletedMessageArchive.includeBots(currentAccount));
             updateRows(true);
         } else if (item.id == GHOST_EXCEPTIONS) {
             final long owner = getUserConfig().getClientUserId();
@@ -472,13 +493,15 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
     }
 
     private void confirmClearArchive(boolean disable) {
+        final long owner = getUserConfig().getClientUserId();
         showDialog(new AlertDialog.Builder(getContext(), getResourceProvider())
                 .setTitle(getString(disable ? R.string.CG_DisableDeletedArchive : R.string.CG_ClearDeletedArchive))
                 .setMessage(getString(R.string.CG_ClearDeletedArchiveInfo))
                 .setNegativeButton(getString(R.string.Cancel), null)
                 .setPositiveButton(getString(R.string.Delete), (dialog, which) -> {
+                    if (owner == 0 || owner != getUserConfig().getClientUserId()) return;
                     if (disable) DeletedMessageArchive.setEnabled(currentAccount, false);
-                    DeletedMessageArchive.clear(currentAccount, getUserConfig().getClientUserId(), ok -> {
+                    DeletedMessageArchive.clear(currentAccount, owner, ok -> {
                         if (!isFinished && !ok) BulletinFactory.of(this).createErrorBulletin(getString(R.string.ErrorOccurred)).show();
                     });
                     updateRows(true);

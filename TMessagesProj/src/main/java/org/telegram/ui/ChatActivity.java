@@ -15,6 +15,8 @@ import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.bots.AffiliateProgramFragment.percents;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -376,6 +378,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import uz.unnarsx.cherrygram.chats.CGChatMenuInjector;
+import uz.unnarsx.cherrygram.core.configs.GhostMode;
 import uz.unnarsx.cherrygram.chats.CGMessageMenuInjector;
 import uz.unnarsx.cherrygram.chats.gemini.GeminiButtonsLayout;
 import uz.unnarsx.cherrygram.chats.helpers.ChatActivityHelper;
@@ -4586,6 +4589,9 @@ public class ChatActivity extends BaseFragment implements
             headerItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
                 @Override
                 public void onShowSubMenu() {
+                    GhostMode ghost = getMessagesController().ghostMode;
+                    headerItem.setSubItemShown(ChatActivityHelper.OPTION_SEND_READ_RECEIPT,
+                            ghost.hasHeldReceipt(new GhostMode.Receipt(dialog_id, getThreadId()), getUserConfig().getClientUserId()));
                     if (SharedConfig.cgIosGlass) {
                         headerItem.setBlurredBackgroundFactory(iosMenuBackdrop(true), BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider));
                     } else {
@@ -4781,6 +4787,9 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
 
+            if (chatMode == MODE_DEFAULT && currentEncryptedChat == null && !ChatObject.isMonoForum(currentChat)) {
+                headerItem.lazilyAddSubItem(ChatActivityHelper.OPTION_SEND_READ_RECEIPT, R.drawable.msg_markread, getString(R.string.CG_GhostSendReceipt)).setVisibility(View.GONE);
+            }
             CGChatMenuInjector.INSTANCE.injectCherrygramShortcuts(ChatActivity.this, headerItem, currentChat, currentUser, currentEncryptedChat != null);
 
             if (currentChat != null && (ChatObject.isChannel(currentChat) || currentChat.gigagroup || currentChat.megagroup) && (currentChat.creator || currentChat.admin_rights != null)) {
@@ -4797,6 +4806,22 @@ public class ChatActivity extends BaseFragment implements
                 feeItemGap.setVisibility(View.GONE);
                 feeItemText.setVisibility(View.GONE);
             }
+        } else if (chatMode == MODE_DEFAULT && isThreadChat() && !isTopic && !isReport() && currentEncryptedChat == null && !ChatObject.isMonoForum(currentChat)) {
+            // Discussion threads have no overflow menu. A read may arrive after the bar was created.
+            ActionBarMenuItem receipt = menu.addItem(ChatActivityHelper.OPTION_SEND_READ_RECEIPT, R.drawable.msg_markread);
+            receipt.setContentDescription(getString(R.string.CG_GhostSendReceipt));
+            GhostMode ghost = getMessagesController().ghostMode;
+            SharedPreferences prefs = getUserConfig().getPreferences();
+            Runnable refresh = () -> receipt.setVisibility(ghost.hasHeldReceipt(new GhostMode.Receipt(dialog_id, getThreadId()),
+                    getUserConfig().getClientUserId()) ? View.VISIBLE : View.GONE);
+            receipt.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                private final SharedPreferences.OnSharedPreferenceChangeListener listener = (p, k) -> {
+                    if (k == null || k.startsWith("cgGhost")) refresh.run();
+                };
+                @Override public void onViewAttachedToWindow(View v) { prefs.registerOnSharedPreferenceChangeListener(listener); refresh.run(); }
+                @Override public void onViewDetachedFromWindow(View v) { prefs.unregisterOnSharedPreferenceChangeListener(listener); }
+            });
+            refresh.run();
         } else if (chatMode == MODE_EDIT_BUSINESS_LINK) {
             headerItem = menu.addItem(chat_menu_options, otherIcon);
             updateTopicsPanelItem();
@@ -32731,7 +32756,7 @@ public class ChatActivity extends BaseFragment implements
                 if (!SharedConfig.cgIosGlass) updateScrimSourceBitmap();
                 popupLayout.setBackground(messageMenuFactory.create(popupLayout, true)
                         .setColorProvider(BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider))
-                        .setRadius(dp(SharedConfig.cgIosGlass ? 24 : 12)).setPadding(dp(8)));
+                        .setRadius(dp(IphoneMotion.menuRadius(12, 24))).setPadding(dp(8)));
             }
             MessageSeenView messageSeenView = null;
 
@@ -47131,7 +47156,7 @@ public class ChatActivity extends BaseFragment implements
             }
 
             scrimPopupContainerLayout.setClipToOutline(true);
-            int menuRadius = dp(SharedConfig.cgIosGlass ? 24 : 12);
+            int menuRadius = dp(IphoneMotion.menuRadius(12, 24));
             scrimPopupContainerLayout.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), menuRadius));
             BlurredBackgroundDrawableViewFactory factory = SharedConfig.cgIosGlass ? iosMenuBackdrop(
                     CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground() && !messageObject.isEphemeral()

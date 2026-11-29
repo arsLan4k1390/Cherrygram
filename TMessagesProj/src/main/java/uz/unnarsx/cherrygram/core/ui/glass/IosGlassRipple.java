@@ -153,7 +153,7 @@ public class IosGlassRipple extends RippleDrawable {
             }
             if (progress == target) return;
             animator.setFloatValues(progress, target);
-            animator.setDuration(target == 0f ? 200 : 120);
+            animator.setDuration(target == 0f ? (IphoneMotion.enabled() ? 220 : 200) : 120);
             animator.start();
         }
 

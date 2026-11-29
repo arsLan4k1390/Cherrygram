@@ -1,7 +1,7 @@
+<!-- Telegram-iOS: Chat List/Tabs/IconChats.imageset/ic_tb_chats.pdf; revision and credit in ports/repro-11.6.0/IPHONE.md -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.65" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M20.7,11.1 C20.7,15.5 16.9,18.6 12,18.6 C10.5,18.6 9.2,18.3 8.1,17.8 L3.6,20 L4.8,15.6 C3.8,14.4 3.3,12.9 3.3,11.1 C3.3,6.9 7.2,3.7 12,3.7 C16.9,3.7 20.7,6.9 20.7,11.1 Z" />
+    android:viewportWidth="30" android:viewportHeight="30">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M22.035 6.528C26.376 7.866 29.5 11.601 29.5 16C29.5 19.15 28.029 21.732 25.525 23.565C25.205 23.799 24.91 25.102 25.624 26.196C26.337 27.29 27.227 27.79 26.781 27.977C26.506 28.092 24.88 28.149 23.707 27.491C22.029 26.55 21.561 25.614 21.2 25.697C20.336 25.895 19.431 26 18.5 26C16.442 26 14.516 25.486 12.869 24.592C19.191 23.965 24.16 19.046 24.16 13C24.16 10.599 23.376 8.375 22.035 6.528ZM11.5 3C17.575 3 22.5 7.477 22.5 13C22.5 18.523 17.575 23 11.5 23C10.569 23 9.664 22.895 8.8 22.697C8.44 22.614 7.971 23.55 6.293 24.491C5.12 25.149 3.494 25.092 3.219 24.977C2.773 24.79 3.663 24.29 4.376 23.196C5.09 22.102 4.795 20.799 4.475 20.565C1.971 18.732 0.5 16.15 0.5 13C0.5 7.477 5.425 3 11.5 3Z" />
 </vector>

@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+import org.telegram.ui.recyclerview.ChatListItemAnimator;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -72,7 +74,7 @@ public class VoiceMessageEnterTransition implements MessageEnterTransitionContai
         });
 
         animator.setInterpolator(new LinearInterpolator());
-        animator.setDuration(220);
+        animator.setDuration(ChatListItemAnimator.sendDuration(220));
         animator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -119,7 +121,7 @@ public class VoiceMessageEnterTransition implements MessageEnterTransitionContai
         lastToCx = toCx;
         lastToCy = toCy;
 
-        float progress = CubicBezierInterpolator.DEFAULT.getInterpolation(moveProgress);
+        float progress = (IphoneMotion.enabled() ? ChatListItemAnimator.DEFAULT_INTERPOLATOR : CubicBezierInterpolator.DEFAULT).getInterpolation(moveProgress);
         float xProgress = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(moveProgress);
 
         float cx = fromCx * (1f - xProgress) + toCx * xProgress;

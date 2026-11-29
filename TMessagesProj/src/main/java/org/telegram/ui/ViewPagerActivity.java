@@ -2,6 +2,9 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMotion;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Path;
@@ -522,6 +525,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
         @Override
         protected long getManualScrollDuration() {
+            if (ViewPagerActivity.this instanceof MainTabsActivity && IphoneMotion.capsule() && !IosGlassMotion.motionAllowed()) return 0;
             return 320L;
         }
 

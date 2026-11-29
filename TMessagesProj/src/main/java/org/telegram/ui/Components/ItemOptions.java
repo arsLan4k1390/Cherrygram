@@ -4,6 +4,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IphoneMotion;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -1239,7 +1241,7 @@ public class ItemOptions {
                 .setColorProvider(colorProvider)
                 .setPadding(dp(8))
                 .setHasPadding(true)
-                .setRadius(dp(SharedConfig.cgIosGlass ? 24 : 12)));
+                .setRadius(dp(IphoneMotion.menuRadius(12, 24))));
         }
         return this;
     }
@@ -1321,7 +1323,7 @@ public class ItemOptions {
                     continue;
                 final View first = popupLayout.getItemAt(0);
                 final View last = popupLayout.getItemAt(popupLayout.getItemsCount() - 1);
-                final int radius = SharedConfig.cgIosGlass ? 24 : 12;
+                final int radius = IphoneMotion.menuRadius(12, 24);
                 if (first instanceof ActionBarMenuSubItem) {
                     ((ActionBarMenuSubItem) first).updateSelectorBackground(true, first == last, radius);
                 } else if (first instanceof MessagePreviewView.ToggleButton || first instanceof FrameLayout) {

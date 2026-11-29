@@ -12,6 +12,9 @@ import java.util.Set;
 /** Device-local settings. Use the account's UserConfig preferences (cleared on logout). */
 public final class GhostMode {
     private static final String ENABLED = "cgGhostMode";
+    // Packet controls and manual server reads follow AyuGram4A; local unread state remains Telegram's.
+    private static final String HOLD_READS = "cgGhostHoldReads", HIDE_ACTIVITY = "cgGhostHideActivity";
+    private static final String AFTER_SEND = "cgGhostReadAfterSend", INCLUDE_CHATS = "cgGhostIncludeChats";
     private static final String HIDE_ONLINE = "cgGhostHideOnline";
     private static final String USING_ONLINE_LIST = "cgGhostUsingOnlineList";
     private static final String EXCEPTIONS = "cgGhostExceptions";
@@ -67,50 +70,86 @@ public final class GhostMode {
         editor.apply();
     }
 
-    public boolean hidesActivity(long dialogId, long selfId) {
-        return isEnabled() && selfId != 0 && dialogId != selfId && DialogObject.isUserDialog(dialogId)
-                && !exceptions().contains(String.valueOf(dialogId));
+    public boolean holdReads() { return prefs.getBoolean(HOLD_READS, true); }
+    public void setHoldReads(boolean value) { prefs.edit().putBoolean(HOLD_READS, value).apply(); }
+    public boolean hideActivityPackets() { return prefs.getBoolean(HIDE_ACTIVITY, true); }
+    public void setHideActivityPackets(boolean value) { prefs.edit().putBoolean(HIDE_ACTIVITY, value).apply(); }
+    public boolean markReadAfterSend() { return prefs.getBoolean(AFTER_SEND, true); }
+    public void setMarkReadAfterSend(boolean value) { prefs.edit().putBoolean(AFTER_SEND, value).apply(); }
+    public boolean includeChats() { return prefs.getBoolean(INCLUDE_CHATS, false); }
+    public void setIncludeChats(boolean value) { prefs.edit().putBoolean(INCLUDE_CHATS, value).apply(); }
+
+    private boolean appliesTo(long dialogId, long selfId) {
+        if (!isEnabled() || selfId == 0 || dialogId == selfId) return false;
+        if (DialogObject.isChatDialog(dialogId)) return includeChats();
+        return DialogObject.isUserDialog(dialogId) && !exceptions().contains(String.valueOf(dialogId));
     }
 
-    // Receipt mutations are serialized on stageQueue. Store only a high-water mark, never message text.
-    public boolean deferRead(long dialogId, long selfId, int maxId) {
-        if (maxId <= 0 || maxId == Integer.MAX_VALUE || !hidesActivity(dialogId, selfId)) return false;
-        if (maxId > pendingRead(dialogId)) prefs.edit().putInt(PENDING + dialogId, maxId).apply();
+    public boolean hidesActivity(long dialogId, long selfId) {
+        return appliesTo(dialogId, selfId) && hideActivityPackets();
+    }
+
+    public boolean holdsReads(long dialogId, long selfId) {
+        return appliesTo(dialogId, selfId) && holdReads();
+    }
+
+    /** A discussion's read_max_id does not authorize a readHistory for its parent (or another topic). */
+    public record Receipt(long dialogId, long topicId) {
+        private String suffix() { return topicId == 0 ? Long.toString(dialogId) : dialogId + ":" + topicId; }
+    }
+
+    // Stage queue only for mutations. Topic zero retains the on-disk keys from earlier versions.
+    public boolean deferRead(long dialogId, long selfId, long topicId, int maxId) {
+        if (maxId <= 0 || maxId == Integer.MAX_VALUE || topicId < 0 || topicId > Integer.MAX_VALUE || !holdsReads(dialogId, selfId)) return false;
+        Receipt key = new Receipt(dialogId, topicId);
+        if (maxId > pendingRead(key)) prefs.edit().putInt(PENDING + key.suffix(), maxId).apply();
         return true;
     }
 
-    public int pendingRead(long dialogId) {
-        return prefs.getInt(PENDING + dialogId, 0);
+    public int pendingRead(Receipt key) { return prefs.getInt(PENDING + key.suffix(), 0); }
+
+    public boolean hasHeldReceipt(Receipt key, long owner) {
+        return holdsReads(key.dialogId(), owner) && pendingRead(key) > 0;
     }
 
-    public ArrayList<Long> pendingDialogs() {
-        ArrayList<Long> ids = new ArrayList<>();
-        for (String key : prefs.getAll().keySet()) {
-            if (key.startsWith(PENDING)) ids.add(Long.parseLong(key.substring(PENDING.length())));
+    public ArrayList<Receipt> pendingReceipts() {
+        ArrayList<Receipt> keys = new ArrayList<>();
+        for (String k : prefs.getAll().keySet()) {
+            if (!k.startsWith(PENDING)) continue;
+            String id = k.substring(PENDING.length());
+            int split = id.indexOf(':');
+            try {
+                keys.add(split < 0 ? new Receipt(Long.parseLong(id), 0) :
+                        new Receipt(Long.parseLong(id.substring(0, split)), Long.parseLong(id.substring(split + 1))));
+            } catch (NumberFormatException ignored) { /* Not a receipt. */ }
         }
-        return ids;
+        return keys;
     }
 
-    // An accepted outgoing text authorizes only what was already read, never later incoming messages.
-    public void releaseAfterReply(long dialogId, int sentId) {
-        int releasable = Math.min(sentId, pendingRead(dialogId));
-        if (releasable > prefs.getInt(RELEASED + dialogId, 0)) {
-            prefs.edit().putInt(RELEASED + dialogId, releasable).apply();
-        }
+    public void releaseAfterReply(Receipt key, int sentId) {
+        if (markReadAfterSend()) authorize(key, sentId);
     }
 
-    public int readyToSend(long dialogId, long selfId) {
-        int pending = pendingRead(dialogId);
-        return pending > 0 && hidesActivity(dialogId, selfId)
-                ? Math.min(pending, prefs.getInt(RELEASED + dialogId, 0)) : pending;
+    // The UI supplies the watermark from the tap, not a second, later read of the chat.
+    public void authorize(Receipt key, int throughId) {
+        int limit = Math.min(throughId, pendingRead(key));
+        String released = RELEASED + key.suffix();
+        if (limit > prefs.getInt(released, 0)) prefs.edit().putInt(released, limit).apply();
     }
 
-    public void acknowledge(long dialogId, int maxId) {
-        int pending = pendingRead(dialogId);
+    public int readyToSend(Receipt key, long selfId) {
+        int pending = pendingRead(key);
+        return pending > 0 && holdsReads(key.dialogId, selfId)
+                ? Math.min(pending, prefs.getInt(RELEASED + key.suffix(), 0)) : pending;
+    }
+
+    public void acknowledge(Receipt key, int maxId) {
+        int pending = pendingRead(key);
         if (pending == 0) return;
+        String suffix = key.suffix();
         SharedPreferences.Editor editor = prefs.edit();
-        if (pending <= maxId) editor.remove(PENDING + dialogId);
-        if (prefs.getInt(RELEASED + dialogId, 0) <= maxId) editor.remove(RELEASED + dialogId);
+        if (pending <= maxId) editor.remove(PENDING + suffix);
+        if (prefs.getInt(RELEASED + suffix, 0) <= maxId) editor.remove(RELEASED + suffix);
         editor.apply();
     }
 }

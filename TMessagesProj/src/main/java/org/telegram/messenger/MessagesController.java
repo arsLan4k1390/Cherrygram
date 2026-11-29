@@ -366,7 +366,7 @@ public class MessagesController extends BaseController implements NotificationCe
     private LongSparseArray<ArrayList<Integer>> reloadingMessages = new LongSparseArray<>();
 
     // Accessed on stageQueue, like the normal read batches.
-    private final LongSparseIntArray ghostReadsInFlight = new LongSparseIntArray();
+    private final HashMap<GhostMode.Receipt, Integer> ghostReadsInFlight = new HashMap<>();
     private boolean ghostReadsConnected;
     private ArrayList<ReadTask> readTasks = new ArrayList<>();
     private LongSparseArray<ReadTask> readTasksMap = new LongSparseArray<>();
@@ -1282,6 +1282,7 @@ public class MessagesController extends BaseController implements NotificationCe
         public long dialogId;
         public long replyId;
         public long monoForumPeerId;
+        public GhostMode.Receipt deferredReceipt;
         public int maxId;
         public int maxDate;
         public long sendRequestTime;
@@ -11471,7 +11472,7 @@ public class MessagesController extends BaseController implements NotificationCe
             return false;
         }
         final long selfId = getUserConfig().getClientUserId();
-        if (dialogId == selfId || ghostMode.hidesActivity(dialogId, selfId)) {
+        if (dialogId == selfId || ghostMode.hidesActivity(dialogId, selfId) && !isMonoForum(dialogId)) {
             return false;
         }
         if (dialogId < 0) {
@@ -14647,10 +14648,14 @@ public class MessagesController extends BaseController implements NotificationCe
         }
     }
 
-    // Also check here: a normal five-second read task may already exist when Ghost Mode is enabled.
+    private boolean deferGhostRead(ReadTask task) {
+        return task.monoForumPeerId == 0 && !isMonoForum(task.dialogId) && ghostMode.deferRead(task.dialogId, task.owner, task.replyId, task.maxId);
+    }
+
+    // A normal five-second read task may already exist when Ghost is enabled.
     private void completeReadTask(ReadTask task) {
         if (task.owner != getUserConfig().getClientUserId()) return;
-        if (task.replyId == 0 && ghostMode.deferRead(task.dialogId, task.owner, task.maxId)) return;
+        if (deferGhostRead(task)) return;
         sendReadTask(task);
     }
 
@@ -14663,9 +14668,16 @@ public class MessagesController extends BaseController implements NotificationCe
             // Move already-batched reads before a fast reply can overtake their five-second timer.
             for (int i = readTasks.size() - 1; i >= 0; i--) {
                 ReadTask task = readTasks.get(i);
-                if (task.owner == selfId && ghostMode.deferRead(task.dialogId, selfId, task.maxId)) {
+                if (task.owner == selfId && deferGhostRead(task)) {
                     readTasks.remove(i);
                     readTasksMap.remove(task.dialogId);
+                }
+            }
+            for (int i = repliesReadTasks.size() - 1; i >= 0; i--) {
+                ReadTask task = repliesReadTasks.get(i);
+                if (task.owner == selfId && deferGhostRead(task)) {
+                    repliesReadTasks.remove(i);
+                    threadsReadTasksMap.remove(task.dialogId + "_" + task.replyId);
                 }
             }
             flushReadyGhostReads();
@@ -14674,68 +14686,92 @@ public class MessagesController extends BaseController implements NotificationCe
 
     private void flushReadyGhostReads() {
         final long owner = getUserConfig().getClientUserId();
-        for (long did : ghostMode.pendingDialogs()) sendDeferredRead(did, owner);
+        for (GhostMode.Receipt key : ghostMode.pendingReceipts()) sendDeferredRead(key, owner);
     }
 
-    public void onGhostReplySent(long owner, long dialogId, int sentId) {
-        if (sentId <= 0 || !DialogObject.isUserDialog(dialogId)) return;
+    public void onGhostReplySent(long owner, TLRPC.Message sent, long sourceThread) {
+        long did = sent.dialog_id;
+        if (owner == 0 || owner != getUserConfig().getClientUserId() || sent.id <= 0 ||
+                !ghostMode.markReadAfterSend() || !ghostMode.holdsReads(did, owner) || isMonoForum(did)) return;
+        // A cross-chat quote or a reply to a root does not establish which history the user read.
+        // Prefer the originating composer. On process-restored retries only use an explicit topic.
+        long topicId = sourceThread;
+        boolean forum = isForum(did);
+        if (sourceThread < 0 || sourceThread == 0 && forum) {
+            int flags = !forum ? 0 : did > 0 ? MessagesStorage.FORUM_TYPE_BOT : MessagesStorage.FORUM_TYPE_CHAT;
+            topicId = MessageObject.getTopicId(currentAccount, sent, flags);
+            if (sourceThread < 0 && did < 0 && topicId == 0) return;
+        }
+        if (topicId < 0 || topicId > Integer.MAX_VALUE) return;
+        GhostMode.Receipt key = new GhostMode.Receipt(did, topicId);
+        int sentId = sent.id;
         Utilities.stageQueue.postRunnable(() -> {
-            if (owner == 0 || owner != getUserConfig().getClientUserId()) return;
-            ghostMode.releaseAfterReply(dialogId, sentId);
-            sendDeferredRead(dialogId, owner);
+            if (owner != getUserConfig().getClientUserId()) return;
+            ghostMode.releaseAfterReply(key, sentId);
+            sendDeferredRead(key, owner);
         });
     }
 
-    private void sendDeferredRead(long dialogId, long owner) {
-        int maxId = ghostMode.readyToSend(dialogId, owner);
-        if (maxId <= ghostReadsInFlight.get(dialogId) || owner == 0 || owner == dialogId || !DialogObject.isUserDialog(dialogId)) return;
-        // A persisted receipt may be ready before the dialog cache has loaded after a restart.
-        if (getUser(dialogId) == null) putUser(getMessagesStorage().getUserSync(dialogId), true);
-        if (owner != getUserConfig().getClientUserId() || getUser(dialogId) == null) return;
+    public void sendGhostReceipt(long owner, GhostMode.Receipt key, int throughId) {
+        if (owner == 0 || throughId <= 0) return;
+        Utilities.stageQueue.postRunnable(() -> {
+            if (owner != getUserConfig().getClientUserId()) return;
+            ghostMode.authorize(key, throughId);
+            sendDeferredRead(key, owner);
+        });
+    }
+
+    private void sendDeferredRead(GhostMode.Receipt key, long owner) {
+        long did = key.dialogId();
+        int maxId = ghostMode.readyToSend(key, owner);
+        if (maxId <= 0 || ghostReadsInFlight.containsKey(key) || owner == 0 || owner == did || key.topicId() < 0 || key.topicId() > Integer.MAX_VALUE) return;
+        // Resolve the correct input peer even if we just restarted. Do not guess a channel's peer type.
+        if (DialogObject.isUserDialog(did)) {
+            if (getUser(did) == null) putUser(getMessagesStorage().getUserSync(did), true);
+            if (getUser(did) == null) return;
+        } else if (DialogObject.isChatDialog(did)) {
+            if (getChat(-did) == null) putChat(getMessagesStorage().getChatSync(-did), true);
+            if (getChat(-did) == null || isMonoForum(did)) return;
+        } else return;
+        if (owner != getUserConfig().getClientUserId() || maxId > ghostMode.readyToSend(key, owner)) return;
         ReadTask task = new ReadTask();
         task.owner = owner;
-        task.dialogId = dialogId;
+        task.dialogId = did;
+        task.replyId = key.topicId();
         task.maxId = maxId;
-        ghostReadsInFlight.put(dialogId, maxId);
+        task.deferredReceipt = key;
+        ghostReadsInFlight.put(key, maxId);
         sendReadTask(task);
     }
 
+    private void finishGhostRead(ReadTask task, int sentMaxId, TLObject response, TLRPC.TL_error error) {
+        GhostMode.Receipt key = task.deferredReceipt;
+        if (key == null || task.owner != getUserConfig().getClientUserId()) return;
+        if (!ghostReadsInFlight.remove(key, sentMaxId)) return;
+        if (error == null && response != null && !(response instanceof TLRPC.TL_boolFalse)) {
+            ghostMode.acknowledge(key, sentMaxId);
+            sendDeferredRead(key, task.owner); // a second authorized watermark may have arrived in flight
+        }
+        // Leave failures on disk; manual confirmation, a policy change or reconnect can retry.
+    }
+
     private void sendReadTask(ReadTask task) {
-        if (task.replyId != 0 && task.monoForumPeerId == 0) {
-            TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
-            req.msg_id = (int) task.replyId;
-            req.peer = getInputPeer(task.dialogId);
-            req.read_max_id = task.maxId;
-            getConnectionsManager().sendRequest(req, (response, error) -> {
-
-            });
-        } else if (!DialogObject.isEncryptedDialog(task.dialogId)) {
-            TLRPC.InputPeer inputPeer = getInputPeer(task.dialogId);
+        if (!DialogObject.isEncryptedDialog(task.dialogId)) {
+            TLRPC.InputPeer peer = getInputPeer(task.dialogId);
             TLObject req;
-
             if (task.monoForumPeerId != 0) {
                 TLRPC.TL_messages_readSavedHistory request = new TLRPC.TL_messages_readSavedHistory();
-                request.parent_peer = getInputPeer(task.dialogId);
+                request.parent_peer = peer;
                 request.peer = getInputPeer(task.monoForumPeerId);
                 request.max_id = task.maxId;
                 req = request;
-            } else if (inputPeer instanceof TLRPC.TL_inputPeerChannel) {
-                TLRPC.TL_channels_readHistory request = new TLRPC.TL_channels_readHistory();
-                request.channel = getInputChannel(-task.dialogId);
-                request.max_id = task.maxId;
-                req = request;
             } else {
-                TLRPC.TL_messages_readHistory request = new TLRPC.TL_messages_readHistory();
-                request.peer = inputPeer;
-                request.max_id = task.maxId;
-                req = request;
+                req = CloudReadHistory.request(peer, (int) task.replyId, task.maxId);
             }
             final int sentMaxId = task.maxId;
             getConnectionsManager().sendRequest(req, (response, error) -> {
-                if (req instanceof TLRPC.TL_messages_readHistory && task.owner == getUserConfig().getClientUserId()) {
-                    if (ghostReadsInFlight.get(task.dialogId) == sentMaxId) ghostReadsInFlight.delete(task.dialogId);
-                    if (error == null) ghostMode.acknowledge(task.dialogId, sentMaxId);
-                }
+                if (task.owner != getUserConfig().getClientUserId()) return;
+                finishGhostRead(task, sentMaxId, response, error);
                 if (error == null) {
                     if (response instanceof TLRPC.TL_messages_affectedMessages) {
                         TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
@@ -14949,7 +14985,7 @@ public class MessagesController extends BaseController implements NotificationCe
             Utilities.stageQueue.postRunnable(() -> {
                 if (owner == 0 || owner != getUserConfig().getClientUserId()) return;
                 // Persist immediately, before batching: the reply may arrive before a read task is due.
-                if (threadId == 0 && ghostMode.deferRead(dialogId, owner, maxPositiveId)) return;
+                if (monoForumPeerId == 0 && !isMonoForum(dialogId) && ghostMode.deferRead(dialogId, owner, threadId, maxPositiveId)) return;
                 ReadTask currentReadTask;
                 if (threadId != 0) {
                     currentReadTask = threadsReadTasksMap.get(dialogId + "_" + threadId);
@@ -17769,7 +17805,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     protected void deleteMessagesByPush(long dialogId, ArrayList<Integer> ids, long channelId) {
-        final long owner = getUserConfig().getClientUserId();
+        final long owner = DeletedMessageArchive.isEnabled(currentAccount) ? getUserConfig().getClientUserId() : 0;
+        final int deletedAt = getConnectionsManager().getCurrentTime();
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
             AndroidUtilities.runOnUIThread(() -> {
                 getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ids, channelId, false);
@@ -17796,7 +17833,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
             });
-            DeletedMessageArchive.capture(currentAccount, owner, dialogId, ids);
+            DeletedMessageArchive.capture(currentAccount, owner, dialogId, ids, deletedAt);
             getMessagesStorage().deletePushMessages(dialogId, ids);
             ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(dialogId, ids, false, true, 0, 0);
             getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, ids, dialogIds);
@@ -21467,9 +21504,10 @@ public class MessagesController extends BaseController implements NotificationCe
             for (int a = 0, size = deletedMessages.size(); a < size; a++) {
                 long key = deletedMessages.keyAt(a);
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
-                long owner = getUserConfig().getClientUserId();
+                long owner = DeletedMessageArchive.isEnabled(currentAccount) ? getUserConfig().getClientUserId() : 0;
+                int deletedAt = getConnectionsManager().getCurrentTime();
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                    DeletedMessageArchive.capture(currentAccount, owner, key, arrayList);
+                    DeletedMessageArchive.capture(currentAccount, owner, key, arrayList, deletedAt);
                     ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
                     getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
                 });
