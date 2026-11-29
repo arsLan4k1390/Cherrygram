@@ -42,7 +42,6 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
-import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 
 import java.util.ArrayList;
@@ -52,6 +51,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 @SuppressLint("ViewConstructor")
 public class ProfileActionsView extends View {
@@ -67,9 +67,19 @@ public class ProfileActionsView extends View {
 
     /** The buttons' glass, one drawable per drawn button in order; without it they are filled with their color. */
     @Nullable
-    private BlurredBackgroundDrawableViewFactory glassFactory;
+    private ProfileButtonsGlass buttonsGlass;
     private final ArrayList<BlurredBackgroundDrawable> glass = new ArrayList<>();
     private int glassUsed;
+    private IosGlassSurface previewLight;
+    private final Theme.ResourcesProvider resourcesProvider;
+
+    /** The settings preview has a peer fill but no screen capture. */
+    private void drawPreviewLight(Canvas canvas, RectF bounds, float radius, float alpha) {
+        if (Color.alpha(color) == 0 || !IosGlassSurface.enabled()) return;
+        if (previewLight == null) previewLight = new IosGlassSurface();
+        previewLight.draw(canvas, bounds.left, bounds.top, bounds.right, bounds.bottom, radius, radius,
+                IosGlassSurface.themedTint(color | 0xff000000, resourcesProvider), alpha);
+    }
 
     private int activeCount = 0;
     private final int targetHeight;
@@ -124,8 +134,9 @@ public class ProfileActionsView extends View {
 
     public boolean myProfile;
 
-    public ProfileActionsView(Context context, int targetHeight) {
+    public ProfileActionsView(Context context, int targetHeight, Theme.ResourcesProvider resourcesProvider) {
         super(context);
+        this.resourcesProvider = resourcesProvider;
 
         paint.setColor(Color.BLACK);
         paint.setAlpha(40);
@@ -142,17 +153,18 @@ public class ProfileActionsView extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
-    /** The buttons on glass, see {@link ProfileButtonsGlass#actionsFactory}. */
-    public void setGlassFactory(@Nullable BlurredBackgroundDrawableViewFactory factory) {
-        glassFactory = factory;
-        glass.clear();
+    public void setButtonsGlass(@Nullable ProfileButtonsGlass buttonsGlass) {
+        if (this.buttonsGlass == buttonsGlass) return;
+        this.buttonsGlass = buttonsGlass;
         glassUsed = 0;
+        hideUnusedGlass();
+        glass.clear();
         invalidate();
     }
 
     private void drawGlass(Canvas canvas, RectF rect, float radius, float alpha) {
         if (glassUsed == glass.size()) {
-            glass.add(glassFactory.create(this, ProfileButtonsGlass.NO_COLORS).setRadius(radius));
+            glass.add(buttonsGlass.createActionDrawable(this).setRadius(radius));
         }
         final BlurredBackgroundDrawable drawable = glass.get(glassUsed++);
         drawable.setBounds((int) rect.left, (int) rect.top, (int) Math.ceil(rect.right), (int) Math.ceil(rect.bottom));
@@ -310,7 +322,7 @@ public class ProfileActionsView extends View {
                 action.rect.width() / 2.0f * (1.0f - action.getScale()),
                 action.rect.height() / 2.0f * (1.0f - action.getScale())
             );
-            if (glassFactory != null) {
+            if (buttonsGlass != null) {
                 drawGlass(canvas, AndroidUtilities.rectTmp, r, action.getAlpha() * alphaFraction1);
                 continue;
             }
@@ -329,6 +341,7 @@ public class ProfileActionsView extends View {
                 shaderPaint.setAlpha(wasAlpha2);
             }
             paint.setAlpha(wasAlpha);
+            drawPreviewLight(canvas, AndroidUtilities.rectTmp, r, action.getAlpha() * alphaFraction1);
         }
         hideUnusedGlass();
 
@@ -1377,7 +1390,7 @@ public class ProfileActionsView extends View {
         final RectF circle = cgCircleRect(action, fraction * action.getScale(), cgCircle);
         if (circle.width() <= 0) return;
         final float alpha = action.getAlpha() * alphaFraction;
-        if (glassFactory != null) {
+        if (buttonsGlass != null) {
             drawGlass(canvas, circle, getRoundRadius(), alpha);
             return;
         }
@@ -1396,6 +1409,7 @@ public class ProfileActionsView extends View {
             canvas.drawCircle(circle.centerX(), circle.centerY(), radius, shaderPaint);
             shaderPaint.setAlpha(wasAlpha2);
         }
+        drawPreviewLight(canvas, circle, radius, alpha);
     }
 
     private void cgDrawAction(Canvas canvas, Action action, float fraction, float alpha, int textColor, float useFilledWhiteIcon) {

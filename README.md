@@ -38,7 +38,11 @@ Clone this branch into a new directory, then run `git submodule update --init --
 
 For login, put your own Telegram `api_id` and `api_hash` from [API development tools](https://my.telegram.org) in the ignored root file `cherrygram-api.properties`, one `key=value` per line. Without it the code can compile, but cannot log in. Do not commit this file or copy the old `Extra.kt` into the new tree. Use your own Firebase project for push notifications. No CI upload credentials are required for the local debug target.
 
-The iOS-inspired material is under **Cherrygram Settings → Appearance**. It uses the Android glass renderer and the existing performance controls. Regular and clear surfaces have different tints; on supported devices the lens follows the tab selection. Disable the style to use the stock material. The public camera choices use Telegram's own camera, Camera2, or the system camera, not a proprietary CameraX backend.
+**Cherrygram Settings → Appearance → iOS Liquid Glass** styles profile actions and music, navigation, chat bubbles and send controls, settings cards and switches, shared buttons, menus, dialogs and sheets. A colored control keeps its own hue; neutral glass picks up the local theme accent. Turn the style off to restore the stock surfaces.
+
+The profile header and supported floating controls use the screen’s existing backdrop. Live refraction requires Android 13+, hardware rendering, and blur and Liquid Glass enabled in Power Saving. Ordinary controls without a backdrop use a tinted highlight and rim, not a screenshot or a blur over text and media. Use **Glare effects** to change or disable these highlights.
+
+The public camera choices use Telegram's own camera, Camera2, or the system camera, not a proprietary CameraX backend.
 
 ## Port for the public reproducible-build source
 

@@ -371,6 +371,7 @@ import uz.unnarsx.cherrygram.helpers.ProfileActivityHelper;
 import uz.unnarsx.cherrygram.donates.BadgeHelper;
 import uz.unnarsx.cherrygram.misc.Constants;
 import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class ProfileActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, DialogsActivity.DialogsActivityDelegate, SharedMediaLayout.SharedMediaPreloaderDelegate, ImageUpdater.ImageUpdaterDelegate, SharedMediaLayout.Delegate, MainTabsActivity.TabFragmentDelegate {
     private RecyclerListView listView;
@@ -3880,7 +3881,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             balanceView = new ProfileBalanceView(context, resourcesProvider);
             musicView.setTrailingView(balanceView);
             if (buttonsGlass != null) {
-                musicView.setGlassFactory(buttonsGlass.actionsFactory);
+                musicView.setButtonsGlass(buttonsGlass);
             }
             balanceView.setOnClickListener(v -> {
                 if (userInfo != null && userInfo.wallet_card != null && getParentActivity() != null) {
@@ -3935,7 +3936,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             });
 
-            actionsView = new ProfileActionsView(context, cgActionsHeight());
+            actionsView = new ProfileActionsView(context, cgActionsHeight(), peerResourcesProvider);
             setActionsMode();
             updateNotifications(false);
 
@@ -6176,12 +6177,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public int getStrokeColorTop() {
-            return ColorUtils.blendARGB(0x20FFFFFF, headerMenuGlassColors.getStrokeColorTop(), getHeaderSimpleFactor());
+            final int edge = IosGlassSurface.enabled() && buttonsGlass != null ? buttonsGlass.actionColors.getStrokeColorTop() : 0x20FFFFFF;
+            return ColorUtils.blendARGB(edge, headerMenuGlassColors.getStrokeColorTop(), getHeaderSimpleFactor());
         }
 
         @Override
         public int getStrokeColorBottom() {
-            return ColorUtils.blendARGB(0x14FFFFFF, headerMenuGlassColors.getStrokeColorBottom(), getHeaderSimpleFactor());
+            final int edge = IosGlassSurface.enabled() && buttonsGlass != null ? buttonsGlass.actionColors.getStrokeColorBottom() : 0x14FFFFFF;
+            return ColorUtils.blendARGB(edge, headerMenuGlassColors.getStrokeColorBottom(), getHeaderSimpleFactor());
         }
     };
 
@@ -8245,16 +8248,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private void setupHeaderGlass() {
         final BaseFragmentSimpleGlass glass = getBaseSimpleGlass();
-        buttonsGlass = new ProfileButtonsGlass(glassEngine, glass);
+        buttonsGlass = new ProfileButtonsGlass(glassEngine, glass, peerResourcesProvider);
         if (topView != null) {
             buttonsGlass.setButtonColor(topView.btnColor, topView.hasColorById);
         }
         buttonsGlass.setPhotoProgress(buttonsPhotoProgress);
         if (actionsView != null) {
-            actionsView.setGlassFactory(buttonsGlass.actionsFactory);
+            actionsView.setButtonsGlass(buttonsGlass);
         }
         if (musicView != null) {
-            musicView.setGlassFactory(buttonsGlass.actionsFactory);
+            musicView.setButtonsGlass(buttonsGlass);
         }
         simpleActionBar.setButtonsGlass(buttonsGlass.headerFactory);
         simpleActionBar.setMenuGlassStroke(false);

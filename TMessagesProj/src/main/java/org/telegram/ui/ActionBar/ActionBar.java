@@ -32,6 +32,7 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -99,6 +100,7 @@ import java.util.WeakHashMap;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.helpers.ui.FontHelper;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class ActionBar extends FrameLayout implements FactorAnimator.Target, Theme.Colorable, MenuOverlayHost {
 
@@ -2576,6 +2578,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private Path sectionsPath;
+    private IosGlassSurface flatBarGlass;
 
     @Override
     public void draw(@NonNull Canvas canvas) {
@@ -2761,6 +2764,17 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 contentView.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint, true, 1.0f - adaptive_backgroundFactor());
             } else {
                 contentView.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint, true);
+            }
+        }
+
+        // Legacy bars without the glass factory: keep their own fill (and any existing blur).
+        if (glassDrawable == null && glassDrawableBack == null && glassDrawableMenu == null && !drawSectionsBackground
+                && IosGlassSurface.enabled() && (blurredBackground || getBackground() instanceof ColorDrawable)) {
+            int color = blurredBackground ? actionBarColor : ((ColorDrawable) getBackground()).getColor();
+            if (Color.alpha(color) != 0) {
+                if (flatBarGlass == null) flatBarGlass = new IosGlassSurface();
+                flatBarGlass.draw(canvas, 0, 0, getWidth(), getHeight(), 0, 0,
+                        IosGlassSurface.themedTint(color, resourcesProvider), blurredBackground && adaptiveBackground ? 1f - adaptive_backgroundFactor() : 1f);
             }
         }
 

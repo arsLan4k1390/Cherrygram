@@ -6,9 +6,11 @@ import org.telegram.messenger.AndroidUtilities;
 import android.graphics.Color;
 
 import org.telegram.messenger.LiteMode;
-import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
+
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class BlurredBackgroundColorProviderThemed implements BlurredBackgroundColorProvider {
 
@@ -105,6 +107,11 @@ public class BlurredBackgroundColorProviderThemed implements BlurredBackgroundCo
             strokeColorTop = 0xFFFFFFFF;
             strokeColorBottom = 0xFFFFFFFF;
             shadowColor = 0x20000000; //0x19000000;
+        }
+        if (IosGlassSurface.enabled()) {
+            final int tint = IosGlassSurface.themedTint(color, resourcesProvider);
+            strokeColorTop = IosGlassMaterial.highlight(tint);
+            strokeColorBottom = IosGlassMaterial.shade(tint);
         }
     }
 

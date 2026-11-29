@@ -795,7 +795,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         });
 
         if (!createSecretChat && !returnAsResult) {
-            floatingButton = new FragmentFloatingButton(context, resourceProvider);
+            floatingButton = new FragmentFloatingButton(context, resourceProvider, false, getBaseSimpleGlass().factory, currentAccount);
             contentView.addView(floatingButton, FragmentFloatingButton.createDefaultLayoutParams());
             floatingButton.setOnClickListener(v -> {
                 if (MessagesController.getInstance(currentAccount).isFrozen()) {

@@ -190,6 +190,7 @@ import java.util.Objects;
 import uz.unnarsx.cherrygram.chats.helpers.ChatActivityHelper;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
 
 @SuppressWarnings("unchecked")
 public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, NotificationCenter.NotificationCenterDelegate, DialogCell.DialogCellDelegate, RecyclerListView.SectionContentAboveTop {
@@ -13382,14 +13383,15 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         return new BlurredBackgroundProviderBuilder(resourcesProvider) {
             @Override
             public int getStrokeColorTop() {
-                return peerProvider.isTinting() ? 0x20FFFFFF : super.getStrokeColorTop();
+                return peerProvider.isTinting() && !GlassEngine.peekGlassSettings().iosStyle ? 0x20FFFFFF : super.getStrokeColorTop();
             }
 
             @Override
             public int getStrokeColorBottom() {
-                return peerProvider.isTinting() ? 0x14FFFFFF : super.getStrokeColorBottom();
+                return peerProvider.isTinting() && !GlassEngine.peekGlassSettings().iosStyle ? 0x14FFFFFF : super.getStrokeColorBottom();
             }
         }
+            .setIosMaterial(IosGlassMaterial.CLEAR)
             .setBackgroundColor((r, isDark) -> {
                 final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.80f;
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundGray, r);

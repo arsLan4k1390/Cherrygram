@@ -8494,6 +8494,7 @@ public class ChatActivity extends BaseFragment implements
         updateSideButtonsForAttach();
         chatActivityEnterView.setInAppInsetsController(windowInsetsStateHolder);
         chatActivityEnterView.setDialogId(dialog_id, currentAccount);
+        chatActivityEnterView.setSendButtonGlass(glassBackgroundDrawableFactory);
         if (chatInfo != null) {
             chatActivityEnterView.setChatInfo(chatInfo);
         }

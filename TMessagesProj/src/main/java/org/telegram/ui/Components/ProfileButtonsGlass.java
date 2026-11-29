@@ -29,13 +29,16 @@ import org.telegram.utils.glass.source.GlassSourceCrossfade;
 
 import me.vkryl.core.reference.ReferenceList;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 /**
  * The glass of the profile's buttons: the action buttons, the music pills and the header's buttons are made of the same thing.
  * Over the colored header it is the button color of the peer over the header (a tint, or a radial gradient with a profile color),
  * over the expanded photo it is the photo under the button, blurred, more saturated and darker. The header's buttons go over
  * to the glass of the simple screens when the header becomes one.
  * <p>
- * The capture is there with the blur off too: the buttons have no other look over the photo, so they ignore the power saving.
+ * Only the stock style keeps its capture with blur off. The iOS style uses the tinted, darkened photo fallback.
  * Without a capture (before Android 12) the photo under them is darkened as the capture has it, without the blur.
  */
 public final class ProfileButtonsGlass {
@@ -53,25 +56,28 @@ public final class ProfileButtonsGlass {
         PHOTO_MATRIX = matrix.getArray();
     }
 
-    /** Transparent: the color is the source's, the action buttons have no stroke and no shadow. */
-    public static final BlurredBackgroundColorProvider NO_COLORS = new BlurredBackgroundColorProvider() {
-        @Override
-        public int getShadowColor() {
-            return 0;
+    private final Theme.ResourcesProvider resourcesProvider;
+
+    // The source already supplies the peer fill / filtered photo. Never put an opaque panel on top.
+    public final BlurredBackgroundColorProvider actionColors = new BlurredBackgroundColorProvider() {
+        private int tint() {
+            return IosGlassSurface.themedTint(buttonColor != 0 ? buttonColor :
+                    Theme.getColor(Theme.key_actionBarDefault, resourcesProvider), resourcesProvider);
         }
 
-        @Override
-        public int getBackgroundColor() {
-            return 0;
+        @Override public int getBackgroundColor() {
+            return IosGlassSurface.enabled() ? (tint() & 0xffffff) | 0x10000000 : 0;
         }
 
-        @Override
-        public int getStrokeColorTop() {
-            return 0;
+        @Override public int getStrokeColorTop() {
+            return IosGlassSurface.enabled() ? IosGlassMaterial.highlight(tint()) : 0;
         }
 
-        @Override
-        public int getStrokeColorBottom() {
+        @Override public int getStrokeColorBottom() {
+            return IosGlassSurface.enabled() ? IosGlassMaterial.shade(tint()) : 0;
+        }
+
+        @Override public int getShadowColor() {
             return 0;
         }
     };
@@ -85,8 +91,8 @@ public final class ProfileButtonsGlass {
     private final Source actionsSource;
     private final Source headerSource;
 
-    /** The action buttons and the music pills: no lens, the buttons are flat. */
-    public final BlurredBackgroundDrawableViewFactory actionsFactory;
+    /** Action buttons and music pills use the same existing peer/photo source. */
+    private final BlurredBackgroundDrawableViewFactory actionsFactory;
     /** The header's buttons: the lens of the simple screens, their glass once the header is one. */
     public final BlurredBackgroundDrawableViewFactory headerFactory;
     /** The menus of the header's buttons: the glass of the button going over to the frosted glass of the open menu. */
@@ -101,7 +107,9 @@ public final class ProfileButtonsGlass {
     private float photoProgress;
     private float simpleProgress;
 
-    public ProfileButtonsGlass(@NonNull GlassEngine engine, @NonNull BaseFragmentSimpleGlass simpleGlass) {
+    public ProfileButtonsGlass(@NonNull GlassEngine engine, @NonNull BaseFragmentSimpleGlass simpleGlass,
+                              Theme.ResourcesProvider resourcesProvider) {
+        this.resourcesProvider = resourcesProvider;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             simpleGlass.setCaptureIgnoresBlurSetting(true);
             captureCanvas = simpleGlass.getCaptureSourceCanvas();
@@ -121,6 +129,10 @@ public final class ProfileButtonsGlass {
         menuSource = new GlassSourceCrossfade(headerSource, new SettingsSource(simpleGlass.frostedFactory));
         menuFactory = createFactory(engine, menuSource);
         menuFactory.setLiquidGlassEffectAllowed(true);
+    }
+
+    public BlurredBackgroundDrawable createActionDrawable(View owner) {
+        return actionsFactory.create(owner, actionColors).allowIosLiquidGlassEffect();
     }
 
     private BlurredBackgroundDrawableViewFactory createFactory(GlassEngine engine, GlassSource source) {
@@ -263,8 +275,7 @@ public final class ProfileButtonsGlass {
         public void draw(@NonNull Canvas canvas, float left, float top, float right, float bottom) {
             final float simple = simpleSource != null ? simpleProgress : 0f;
             if (simple < 1f) {
-                // the photo ignores the blur setting: the button color over the photo is a blot (white in the light theme)
-                final boolean photo = photoSource != null && canvas.isHardwareAccelerated();
+                final boolean photo = photoSource != null && canvas.isHardwareAccelerated() && GlassEngine.peekGlassSettings().allowsCapture(true);
                 if (photo) {
                     photoSource.draw(canvas, left, top, right, bottom);
                 } else if (photoProgress > 0) {
@@ -273,7 +284,7 @@ public final class ProfileButtonsGlass {
                 }
                 final float fill = 1f - photoProgress;
                 if (fill > 0) {
-                    drawFill(canvas, left, top, right, bottom, fill, 0);
+                    drawFill(canvas, left, top, right, bottom, fill, 0, photo);
                 }
             }
             if (simple > 0f) {
@@ -304,7 +315,7 @@ public final class ProfileButtonsGlass {
         @Override
         public boolean isDownsampledSourceSupported() {
             final GlassFadeBlurredDrawable.GlassFadeDownsampledSource photo = photoDownsampled(), simple = simpleDownsampled();
-            return photo != null && photo.isDownsampledSourceSupported() && photo.getDownsample() > 1
+            return GlassEngine.peekGlassSettings().allowsCapture(true) && photo != null && photo.isDownsampledSourceSupported() && photo.getDownsample() > 1
                 && (simpleSource == null || simple != null && simple.isDownsampledSourceSupported());
         }
 
@@ -339,7 +350,7 @@ public final class ProfileButtonsGlass {
                     canvas.scale(1f / targetDownsample, 1f / targetDownsample);
                     canvas.translate(-targetOriginX, -targetOriginY);
                     // the node goes beyond the bounds by its padding
-                    drawFill(canvas, boundsRelativeRoot.left, boundsRelativeRoot.top, boundsRelativeRoot.right, boundsRelativeRoot.bottom, fill, targetDownsample * 2);
+                    drawFill(canvas, boundsRelativeRoot.left, boundsRelativeRoot.top, boundsRelativeRoot.right, boundsRelativeRoot.bottom, fill, targetDownsample * 2, true);
                     canvas.restore();
                 }
             }
@@ -355,7 +366,11 @@ public final class ProfileButtonsGlass {
         }
 
         /** The button over the colored header, as {@link ProfileActionsView} had it; the rect goes beyond its bounds by outset. */
-        private void drawFill(Canvas canvas, float left, float top, float right, float bottom, float alpha, float outset) {
+        private void drawFill(Canvas canvas, float left, float top, float right, float bottom, float alpha, float outset, boolean hasBackdrop) {
+            // On a plain light profile the stock fill can be solid white: let the header show
+            // through it only when its pixels really are available. Existing peer tints stay intact.
+            final GlassSettings settings = GlassEngine.peekGlassSettings();
+            if (hasBackdrop && (buttonColor >>> 24) == 255 && settings.iosStyle && settings.isBlurEnabled) alpha *= .68f;
             if (hasColorById) {
                 final float width = right - left;
                 final float radius = Math.max(1f, width * 0.65f);

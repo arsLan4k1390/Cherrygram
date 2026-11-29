@@ -60,6 +60,8 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 public class ActionBarPopupWindow extends PopupWindow {
 
     private static Method layoutInScreenMethod;
@@ -132,6 +134,8 @@ public class ActionBarPopupWindow extends PopupWindow {
         protected LinearLayout linearLayout;
 
         private int backgroundColor = Color.WHITE;
+        private Drawable stockPanel;
+        private final IosGlassSurface panelGlass = new IosGlassSurface();
         protected Drawable backgroundDrawable;
 
         private boolean fitItems;
@@ -170,6 +174,7 @@ public class ActionBarPopupWindow extends PopupWindow {
             this.cornerRadius = cornerRadius;
             if (resId != 0) {
                 backgroundDrawable = getResources().getDrawable(resId).mutate();
+                if (resId == R.drawable.popup_fixed_alert2 || roundy) stockPanel = backgroundDrawable;
                 setPadding(dp(8), dp(8), dp(8), dp(8));
             }
             if (backgroundDrawable != null) {
@@ -557,6 +562,17 @@ public class ActionBarPopupWindow extends PopupWindow {
                     } else {
                         backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
                         backgroundDrawable.draw(canvas);
+                    }
+                    if (backgroundDrawable == stockPanel && IosGlassSurface.enabled()) {
+                        // popup_fixed_alert2's 8dp shadow is artwork, not content padding. Do not
+                        // put a second surface over a custom menu drawable or across its split gap.
+                        final int pad = dp(8);
+                        final int radius = rounded_corners ? dp(cornerRadius != 0 ? cornerRadius : 12) : dp(8);
+                        final Rect b = backgroundDrawable.getBounds();
+                        panelGlass.draw(canvas, b.left + (rounded_corners ? bgPaddings.left : pad),
+                                b.top + (rounded_corners ? bgPaddings.top : pad), b.right - (rounded_corners ? bgPaddings.right : pad),
+                                b.bottom - (rounded_corners ? bgPaddings.top : pad), radius, radius,
+                                IosGlassSurface.themedTint(backgroundColor, resourcesProvider), applyAlpha ? backAlpha / 255f : 1f);
                     }
                     if (clipChildren) {
                         AndroidUtilities.rectTmp2.left += bgPaddings.left;

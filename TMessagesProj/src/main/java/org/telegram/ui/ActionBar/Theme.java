@@ -149,6 +149,8 @@ import java.util.concurrent.CountDownLatch;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.helpers.ui.MonetHelper;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassControl;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class Theme {
 
@@ -4842,10 +4844,13 @@ public class Theme {
     }
 
     public static Drawable createSimpleSelectorCircleDrawable(int size, int defaultColor, int pressedColor) {
+        return createSimpleSelectorCircleDrawable(size, defaultColor, pressedColor, null, null);
+    }
+
+    public static Drawable createSimpleSelectorCircleDrawable(int size, int defaultColor, int pressedColor, ResourcesProvider resources, IosGlassControl backdrop) {
         OvalShape ovalShape = new OvalShape();
         ovalShape.resize(size, size);
-        ShapeDrawable defaultDrawable = new ShapeDrawable(ovalShape);
-        defaultDrawable.getPaint().setColor(defaultColor);
+        ShapeDrawable defaultDrawable = new IosGlassSurface.Button(ovalShape, defaultColor, resources, backdrop);
         ShapeDrawable pressedDrawable = new ShapeDrawable(ovalShape);
         pressedDrawable.getPaint().setColor(0xffffffff);
         ColorStateList colorStateList = new ColorStateList(
@@ -4853,6 +4858,11 @@ public class Theme {
                 new int[]{pressedColor}
         );
         return new BaseCell.RippleDrawableSafe(colorStateList, defaultDrawable, pressedDrawable);
+    }
+
+    /** Filled controls only. Plain shapes (including ripple masks, media and decorations) stay plain. */
+    public static ShapeDrawable createGlassButtonDrawable(int top, int bottom, int color, ResourcesProvider resources) {
+        return new IosGlassSurface.Button(new RoundRectShape(new float[]{top, top, top, top, bottom, bottom, bottom, bottom}, null, null), color, resources, null);
     }
 
     public static ShapeDrawable createRoundRectDrawable(int rad, int defaultColor) {
@@ -4955,9 +4965,8 @@ public class Theme {
         return createSimpleSelectorRoundRectDrawable(rad, defaultColor, pressedColor, maskColor, 0);
     }
     private static Drawable createSimpleSelectorRoundRectDrawable(float[] rad, int defaultColor, int pressedColor, int maskColor, int inset) {
-        ShapeDrawable defaultDrawable = new ShapeDrawable(new RoundRectShape(rad, null, null));
+        ShapeDrawable defaultDrawable = new IosGlassSurface.Button(new RoundRectShape(rad, null, null), defaultColor);
         defaultDrawable.setPadding(inset, inset, inset, inset);
-        defaultDrawable.getPaint().setColor(defaultColor);
         ShapeDrawable pressedDrawable = new ShapeDrawable(new RoundRectShape(rad, null, null));
         pressedDrawable.getPaint().setColor(maskColor);
         pressedDrawable.setPadding(inset, inset, inset, inset);
@@ -5339,8 +5348,7 @@ public class Theme {
             Drawable background = null;
             if (backgroundColor != 0) {
                 if (hasNonzeroRadii(radii)) {
-                    background = new ShapeDrawable(new RoundRectShape(calcRadii(radii), null, null));
-                    ((ShapeDrawable) background).getPaint().setColor(backgroundColor);
+                    background = new IosGlassSurface.Button(new RoundRectShape(calcRadii(radii), null, null), backgroundColor);
                 } else {
                     background = new ColorDrawable(backgroundColor);
                 }
@@ -5589,7 +5597,7 @@ public class Theme {
             new int[][] { StateSet.WILD_CARD },
             new int[] { rippleColor }
         );
-        return new BaseCell.RippleDrawableSafe(colorStateList, createRoundRectDrawable(dp(topRad), dp(bottomRad), color), maskDrawable);
+        return new BaseCell.RippleDrawableSafe(colorStateList, createGlassButtonDrawable(dp(topRad), dp(bottomRad), color, null), maskDrawable);
     }
 
     public static Drawable createRadSelectorDrawable(int color, int topLeftRad, int topRightRad, int bottomRightRad, int bottomLeftRad) {

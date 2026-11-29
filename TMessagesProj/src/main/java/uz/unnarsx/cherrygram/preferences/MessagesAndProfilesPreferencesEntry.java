@@ -1439,7 +1439,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
         }
 
         private ProfileActionsView createActionsView(Context context) {
-            final ProfileActionsView view = new ProfileActionsView(context, ProfileActionsView.getRowHeight());
+            final ProfileActionsView view = new ProfileActionsView(context, ProfileActionsView.getRowHeight(), resourcesProvider);
             view.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             view.mode = ProfileActionsView.MODE_MY_PROFILE;
             view.beginApplyingActions();

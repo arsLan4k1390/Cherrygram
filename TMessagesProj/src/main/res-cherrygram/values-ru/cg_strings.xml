@@ -509,7 +509,7 @@
     <string name="CG_HideArchivedStories">Скрыть архивированные истории</string>
     <string name="CG_HideArchivedStoriesInfo">Не показывать раздел архивированных историй в профиле.</string>
     <string name="CG_IosLiquidGlass">Liquid Glass в стиле iOS</string>
-    <string name="CG_IosLiquidGlassInfo">Плавающая линза на вкладках и адаптивное стекло на панелях, в чатах и меню. Для преломления в реальном времени нужен Android 13 или новее и включённый эффект Liquid Glass в разделе энергосбережения.</string>
+    <string name="CG_IosLiquidGlassInfo">Стекло учитывает цвет темы и каждой кнопки: в профилях, чатах, вкладках, настройках и меню. Там, где доступен фон, работает живое преломление. Для него нужен Android 13+; в энергосбережении должны быть включены размытие и Liquid Glass.</string>
     <string name="CG_DeletedMessagesSettings">Удалённые сообщения</string>
     <string name="CG_GhostMode">Режим «Призрак»</string>
     <string name="CG_GhostModeInfo">В личных облачных чатах собеседник не видит, что вы печатаете. Отметка о прочтении появится после вашего текстового ответа. При выключении режима накопленные отметки будут отправлены.</string>

@@ -3,7 +3,6 @@ package org.telegram.ui.Components.blur3.drawable.color.impl;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
 import android.graphics.Color;
-import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
 
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
@@ -17,6 +16,8 @@ import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
+
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
 
 public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider mainTabs(Theme.ResourcesProvider resourcesProvider) {
@@ -55,6 +56,7 @@ public class BlurredBackgroundProviderImpl {
 
     public static BlurredBackgroundProvider tabsPanelNoShadow(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+            .setIosMaterial(IosGlassMaterial.REGULAR)
             .setBackgroundColor((r, isDark) ->
                 Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r), 0.88f))
             .setStrokeColorTop(0, 0)
@@ -81,6 +83,7 @@ public class BlurredBackgroundProviderImpl {
 
     public static BlurredBackgroundProvider counterMini(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+                .setIosMaterial(IosGlassMaterial.OVERLAY)
                 .setBackgroundColor((r, isDark) -> {
                     final float alpha = 0.075f;
                     final int colorBg = Color.BLACK;
@@ -103,9 +106,9 @@ public class BlurredBackgroundProviderImpl {
                 .setIosMaterial(IosGlassMaterial.REGULAR)
                 .setBackgroundColor((r, isDark) -> {
                     if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
-                        return Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground);
+                        return Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r);
                     }
-                    return Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground), isDark ? 0.85f : 0.825f);
+                    return Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r), isDark ? 0.85f : 0.825f);
                 })
                 .setStrokeColorTop(0x44FFFFFF, 0)
                 .setStrokeColorBottom(0x22FFFFFF, 0)
@@ -146,6 +149,7 @@ public class BlurredBackgroundProviderImpl {
 
     public static BlurredBackgroundProvider searchFloatingDate(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+                .setIosMaterial(IosGlassMaterial.OVERLAY)
                 .setBackgroundColor((r, isDark) -> 0x33000000)
                 .setStrokeColorTop(0x17000000, 0x17FFFFFF)
                 .setStrokeColorBottom(0x17000000, 0x17FFFFFF)
@@ -295,6 +299,7 @@ public class BlurredBackgroundProviderImpl {
 
     public static BlurredBackgroundProvider topPanelChatActivitySearchListBg(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+                .setIosMaterial(IosGlassMaterial.REGULAR)
                 .setBackgroundColor((r, isDark) -> {
                     final float alpha = 0.7f;
                     final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
@@ -310,6 +315,7 @@ public class BlurredBackgroundProviderImpl {
 
     public static BlurredBackgroundProvider bulletin(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+            .setIosMaterial(IosGlassMaterial.REGULAR)
             .setBackgroundColor((r, isDark) -> {
                 final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
                 final int colorBg = Theme.getColor(Theme.key_undo_background, r);
@@ -326,6 +332,7 @@ public class BlurredBackgroundProviderImpl {
     /** A hint (HintView2): dark in both themes for its white text, an even 1px stroke along the edge and the arrow. */
     public static BlurredBackgroundProvider hint(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+            .setIosMaterial(IosGlassMaterial.REGULAR)
             .setBackgroundColor((r, isDark) -> {
                 final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.82f : 0.76f;
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
@@ -363,6 +370,7 @@ public class BlurredBackgroundProviderImpl {
 
     public static BlurredBackgroundProvider photoViewer(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+                .setIosMaterial(IosGlassMaterial.OVERLAY)
                 .setBackgroundColor((r, isDark) -> {
                     final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
                     final int colorBg = 0xFF000000;
@@ -387,6 +395,7 @@ public class BlurredBackgroundProviderImpl {
 
     public static BlurredBackgroundProvider premiumButton(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+            .setIosMaterial(IosGlassMaterial.CLEAR)
             .setBackgroundColor((r, isDark) ->
                 Theme.multAlpha(Theme.getColor(Theme.key_dialogBackground, r), 0.78f))
             .setStrokeColorTop(0xFFFFFFFF, 0x20FFFFFF)

@@ -6,10 +6,12 @@ import android.os.Build;
 import androidx.annotation.ColorInt;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.GlassSettings;
-import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
 
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Stories.DarkThemeResourceProvider;
+
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvider {
     private final Theme.ResourcesProvider resourcesProvider;
@@ -102,14 +104,18 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
 
     @Override
     public int getStrokeColorTop() {
-        if (material != null && GlassEngine.peekGlassSettings().iosStyle) return isDark() ? 0x64FFFFFF : 0xABFFFFFF;
+        if (material != null && IosGlassSurface.enabled()) return IosGlassMaterial.highlight(reflectionTint());
         return get(strokeColorTop, 0);
     }
 
     @Override
     public int getStrokeColorBottom() {
-        if (material != null && GlassEngine.peekGlassSettings().iosStyle) return isDark() ? 0x24FFFFFF : 0x230B1630;
+        if (material != null && IosGlassSurface.enabled()) return IosGlassMaterial.shade(reflectionTint());
         return get(strokeColorBottom, 0);
+    }
+
+    private int reflectionTint() {
+        return IosGlassSurface.themedTint(get(backgroundColor, 0), resourcesProvider);
     }
 
     @Override

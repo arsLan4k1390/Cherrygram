@@ -49,13 +49,12 @@ import org.telegram.ui.Components.RLottieImageView;
 import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.MainTabsLayout;
 
-import uz.unnarsx.cherrygram.core.ui.glass.IosTabLens;
-
 import me.vkryl.android.AnimatorUtils;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.ui.folders.FoldersHelper;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, FactorAnimator.Target, Theme.Colorable {
     private final TextView textView;
@@ -137,7 +136,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     private boolean hasGestureSelectedOverride;
     private float gestureSelectedOverride;
-    private final IosTabLens tabLens = new IosTabLens();
+    private final IosGlassSurface tabLens = new IosGlassSurface();
     private boolean skipDrawSelector;
 
     public void setGestureSelectedOverride(float gestureSelectedOverride, boolean allow) {
@@ -167,7 +166,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             canvas.save();
             canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
             canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
-            tabLens.draw(canvas, 0, 0, viewWidth, getHeight(), resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark(), alpha);
+            if (IosGlassSurface.enabled()) {
+                tabLens.draw(canvas, 0, 0, viewWidth, getHeight(), r, r, IosGlassSurface.themedTint(colorSelected, resourcesProvider), alpha);
+            }
             canvas.restore();
         }
 
@@ -245,6 +246,10 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
     }
 
+    public int getSelectorColor() {
+        return colorSelected;
+    }
+
     public boolean isTabSelected() {
         return isSelectedAnimator.getValue();
     }
@@ -276,8 +281,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     public void updateColors() {
         // every theme frame: applyColors allocates a color filter, so only when a color changed
         if (colorDefault != Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider) ||
-            colorSelected != Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider) ||
-            colorSelectedText != Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider)) {
+            colorSelected != Theme.getColor(foldersAtBottom ? Theme.key_actionBarTabLine : Theme.key_glass_tabSelected, resourcesProvider) ||
+            colorSelectedText != Theme.getColor(foldersAtBottom ? Theme.key_actionBarTabActiveText : Theme.key_glass_tabSelectedText, resourcesProvider)) {
             updateColorsLottie();
         }
     }
@@ -285,8 +290,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     @Override
     public void addColorKeys(java.util.HashSet<Integer> colors) {
         colors.add(Theme.key_glass_tabUnselected);
-        colors.add(Theme.key_glass_tabSelected);
-        colors.add(Theme.key_glass_tabSelectedText);
+        colors.add(foldersAtBottom ? Theme.key_actionBarTabLine : Theme.key_glass_tabSelected);
+        colors.add(foldersAtBottom ? Theme.key_actionBarTabActiveText : Theme.key_glass_tabSelectedText);
     }
 
     public void updateColorsLottie() {
@@ -431,10 +436,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.checkPlayAnimation(false);
         // tab.imageView.getAnimatedDrawable().setAutoRepeat();
 
-        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        tab.applyColors();
+        tab.updateColorsLottie();
         return tab;
     }
 
@@ -461,10 +463,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         } else {
             tab.addView(backupImageView, LayoutHelper.createFrame(22, 22, Gravity.CENTER, 0, 0, 0, 0));
         }
-        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        tab.applyColors();
+        tab.updateColorsLottie();
         return tab;
     }
 
@@ -482,10 +481,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.textView.setPadding(dp(8), 0, dp(8), 0);
         tab.checkPlayAnimation(false);
         tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
-        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        tab.applyColors();
+        tab.updateColorsLottie();
         return tab;
     }
 
@@ -499,10 +495,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.checkPlayAnimation(false);
         tab.backupImageView = new BackupImageView(context);
         tab.addView(tab.backupImageView, LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
-        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        tab.applyColors();
+        tab.updateColorsLottie();
         return tab;
     }
 
@@ -748,13 +741,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER, 0, 0, 0, 0));
         }
 
-        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-
+        tab.updateColorsLottie();
         tab.imageView.setColorFilter(new PorterDuffColorFilter(tab.colorDefault, PorterDuff.Mode.SRC_IN));
-
-        tab.updateColors();
         return tab;
     }
 

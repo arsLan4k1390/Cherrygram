@@ -23,7 +23,6 @@ import android.util.Log;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 
-import uz.unnarsx.cherrygram.core.ui.glass.IosTabLens;
 import org.telegram.ui.Components.AnimatedLinearLayout;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.glass.GlassTabView;
@@ -36,6 +35,7 @@ import me.vkryl.android.animator.ListAnimator;
 import me.vkryl.android.util.ClickHelper;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 @SuppressLint("ViewConstructor")
 public class MainTabsLayout extends AnimatedLinearLayout {
@@ -293,9 +293,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private boolean drawCustomSelector;
     private void setSkipDrawSelector(boolean skipDrawSelector) {
         drawCustomSelector = skipDrawSelector;
-        if (drawCustomSelector) {
-            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
-        }
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
             if (child.getVisibility() != View.VISIBLE) {
@@ -322,19 +319,25 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             final float sWidth = getInterpolatedWidthByX(x, this);
             final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
 
+            final int selectedColor = lastLongSelectedView instanceof GlassTabView ? ((GlassTabView) lastLongSelectedView).getSelectorColor()
+                    : Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
+            selectorPaint.setColor(Theme.multAlpha(selectedColor, 0.09f));
             canvas.drawRoundRect(
                     x - sWidth / 2f, (getHeight() - sHeight) / 2f,
                     x + sWidth / 2f, (getHeight() + sHeight) / 2f,
                     sHeight / 2f, sHeight / 2f, selectorPaint);
-            tabLens.draw(canvas, x - sWidth / 2f, (getHeight() - sHeight) / 2f, sWidth, sHeight,
-                    resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark(), 1);
+            if (IosGlassSurface.enabled()) {
+                tabLens.draw(canvas, x - sWidth / 2f, (getHeight() - sHeight) / 2f, x + sWidth / 2f,
+                        (getHeight() + sHeight) / 2f, sHeight / 2f, sHeight / 2f,
+                        IosGlassSurface.themedTint(selectedColor, resourcesProvider), 1f);
+            }
         }
 
         super.dispatchDraw(canvas);
     }
 
 
-    private final IosTabLens tabLens = new IosTabLens();
+    private final IosGlassSurface tabLens = new IosGlassSurface();
     final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     final SpringAnimation scaleX = new SpringAnimation(this, DynamicAnimation.SCALE_X, 1f);
     final SpringAnimation scaleY = new SpringAnimation(this, DynamicAnimation.SCALE_Y, 1f);

@@ -98,6 +98,7 @@ import java.util.Objects;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 import uz.unnarsx.cherrygram.helpers.ui.MonetHelper;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 @SuppressWarnings("JavaReflectionMemberAccess")
 public class RecyclerListView extends RecyclerView implements IBlur3Capture {
@@ -3681,6 +3682,17 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     private void drawSectionBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
         drawSectionBackground.run(canvas, rect, topRadius, bottomRadius, alpha);
+        drawSectionGlass(canvas, rect, topRadius, bottomRadius, alpha);
+    }
+
+    private IosGlassSurface sectionGlass;
+
+    // One material per group, never one outline (or backdrop capture) per recycled row.
+    void drawSectionGlass(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
+        if (!IosGlassSurface.enabled()) return;
+        if (sectionGlass == null) sectionGlass = new IosGlassSurface();
+        sectionGlass.draw(canvas, rect.left, rect.top, rect.right, rect.bottom, topRadius, bottomRadius,
+                IosGlassSurface.themedTint(getSectionColorForDecoration(), resourcesProvider), alpha);
     }
 
     private boolean hasAbove(View view, int index) {

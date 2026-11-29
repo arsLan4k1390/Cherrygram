@@ -270,6 +270,7 @@ import org.telegram.ui.community.CommunityPendingRequestsActivity;
 import org.telegram.ui.community.CommunityUtils;
 import org.telegram.ui.community.cells.CommunityRequestsCell;
 import org.telegram.utils.glass.GlassEngine;
+import org.telegram.utils.glass.positions.GlassPositionsArray;
 import org.telegram.utils.glass.positions.GlassPositionsMerger;
 
 import java.io.File;
@@ -4767,13 +4768,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         searchTabsAndFiltersLayout.addView(filtersView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP));
 
-        floatingButtonStories = new FragmentFloatingButton(context, resourceProvider, true);
+        floatingButtonStories = new FragmentFloatingButton(context, resourceProvider, true, iBlur3FactoryFrostedLiquidGlass, currentAccount);
         floatingButtonStories.setContentDescription(getString(R.string.StoryPrivacyButtonPost));
         floatingButtonStories.setImageResource(R.drawable.outline_fab_story_24);
         floatingButtonStories.setOnClickListener(v -> openStoriesRecorder());
         contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
 
-        floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
+        floatingButton3 = new FragmentFloatingButton(context, resourceProvider, false, iBlur3FactoryFrostedLiquidGlass, currentAccount);
         contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
         floatingButton3.setOnClickListener(v -> {
             if (parentLayout != null && parentLayout.isInPreviewMode()) {
@@ -14134,11 +14135,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private IBlur3Capture iBlur3Capture;
 
-    private final ArrayList<RectF> iBlur3Positions = new ArrayList<>();
+    private final GlassPositionsArray iBlur3Positions = new GlassPositionsArray(4);
+    private final GlassPositionsArray mergedButtonBands = new GlassPositionsArray(4);
+    private final GlassPositionsMerger mergeIntersectingBands = new GlassPositionsMerger(0f);
     private final RectF iBlur3PositionActionBar = new RectF();
-    private final RectF iBlur3PositionMainTabs = new RectF(); {
-        iBlur3Positions.add(iBlur3PositionActionBar);
-        iBlur3Positions.add(iBlur3PositionMainTabs);
+    private final RectF iBlur3PositionFloatingButtons = new RectF();
+    private final RectF iBlur3PositionMainTabs = new RectF();
+
+    /** Unlike ChatActivity, this list captures explicit bands, not every registered drawable. */
+    private GlassPositionsArray bandsWithFloatingButtons() {
+        if (!GlassEngine.peekGlassSettings().iosStyle || !GlassEngine.peekGlassSettings().isBlurEnabled) return iBlur3Positions;
+        final RectF area = iBlur3PositionFloatingButtons;
+        area.setEmpty();
+        glassEngine.unionCaptureBounds(floatingButton3, area);
+        glassEngine.unionCaptureBounds(floatingButtonStories, area);
+        if (area.isEmpty() || !area.intersect(0, 0, fragmentView.getWidth(), fragmentView.getHeight())) return iBlur3Positions;
+        // Merge overlap with the bottom tabs, but don't turn disjoint top/bottom bands into a full-screen capture.
+        iBlur3Positions.add(area);
+        mergeIntersectingBands.merge(iBlur3Positions, mergedButtonBands);
+        return mergedButtonBands;
     }
 
     private void invalidateBlurCaptures(int flags) {
@@ -14148,7 +14163,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (BitwiseUtils.hasFlag(flags, GlassEngine.FLAG_INVALIDATED_POSITIONS)) {
             iBlur3Positions.clear();
-            iBlur3Positions.add(iBlur3PositionActionBar);
             final int additionalList = dp(48);
             final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
             final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
@@ -14165,6 +14179,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 + dp(30);
 
             iBlur3PositionActionBar.set(0, -additionalList, fragmentView.getMeasuredWidth(), lerp(actionBarHeight, actionBarHeightSearch, animatorSearchVisible.getFloatValue()) + additionalList );
+            iBlur3Positions.add(iBlur3PositionActionBar);
 
             boolean hasBottomBlur = false;
             if (hasMainTabs) {
@@ -14187,7 +14202,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 iBlur3PositionFolders.set(0, y - dp(8), fragmentView.getMeasuredWidth(), y + filterTabsView.getHeight() + dp(8));
                 iBlur3Positions.add(iBlur3PositionFolders);
             }
-            scrollableViewNoiseSuppressor.setupRenderNodes(iBlur3Positions, iBlur3Positions.size());
+            scrollableViewNoiseSuppressor.setupRenderNodes(bandsWithFloatingButtons());
         }
         scrollableViewNoiseSuppressor.invalidateResultRenderNodes(iBlur3Capture, fragmentView.getMeasuredWidth(), fragmentView.getMeasuredHeight());
     }

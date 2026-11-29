@@ -739,8 +739,17 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         }
     }
 
+    private boolean iosLiquidGlassEffectAllowed;
+
+    /** Opt in only while the iOS material and backdrop sampling are enabled. The stock path stays flat. */
+    public BlurredBackgroundDrawable allowIosLiquidGlassEffect() {
+        iosLiquidGlassEffectAllowed = true;
+        implInvalidated = true;
+        return this;
+    }
+
     private boolean isLiquidGlassEffectEnabled() {
-        return liquidGlassEffectAllowed && getGlassSettings().isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33;
+        return Build.VERSION.SDK_INT >= 33 && getGlassSettings().allowsRefraction(liquidGlassEffectAllowed, iosLiquidGlassEffectAllowed);
     }
 
     private GlassSource pickSource() {

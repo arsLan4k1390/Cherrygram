@@ -87,6 +87,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 
 import uz.unnarsx.cherrygram.camera.CameraXView;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
 
 public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     private final static boolean AVOID_SYSTEM_CUTOUT_FULLSCREEN = false;
@@ -234,8 +235,11 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
      * NinePatchDrawable does not report the color filter it was given (getColorFilter() returns null), which made the
      * "is the sheet background still the themed one" check fail, so default sheet backgrounds never followed theme switches.
      */
-    private static class FilterTrackingDrawable extends android.graphics.drawable.DrawableWrapper {
+    private class FilterTrackingDrawable extends android.graphics.drawable.DrawableWrapper {
         private ColorFilter colorFilter;
+        private boolean knownTint;
+        private int tint;
+        private final IosGlassSurface panelGlass = new IosGlassSurface();
 
         FilterTrackingDrawable(Drawable drawable) {
             super(drawable);
@@ -243,13 +247,39 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
+            knownTint = false;
             this.colorFilter = colorFilter;
             super.setColorFilter(colorFilter);
         }
 
         @Override
+        public void setColorFilter(int color, PorterDuff.Mode mode) {
+            super.setColorFilter(color, mode);
+            tint = color;
+            knownTint = mode == PorterDuff.Mode.MULTIPLY;
+        }
+
+        @Override
         public ColorFilter getColorFilter() {
             return colorFilter;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            super.draw(canvas);
+            if (!IosGlassSurface.enabled() || colorFilter == null) return;
+            final int color;
+            if (colorFilter == themedBackgroundFilter) {
+                color = internalBackgroundColor;
+            } else if (knownTint) {
+                color = tint;
+            } else {
+                return; // an opaque custom filter: don't guess its hue
+            }
+            final Rect b = getBounds();
+            panelGlass.draw(canvas, b.left + backgroundPaddingLeft, b.top + backgroundPaddingTop,
+                    b.right - backgroundPaddingLeft, b.bottom, dp(24), 0,
+                    IosGlassSurface.themedTint(color, resourcesProvider), getAlpha() / 255f);
         }
     }
     protected int backgroundPaddingTop;

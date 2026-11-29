@@ -28,6 +28,8 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassSurface;
+
 public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration implements IBlur3Capture {
 
     private static final float OPAQUE_BACKGROUND_OVERLAP = 1.0f;
@@ -173,9 +175,16 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
                 beginVertices();
                 collectingVertices = true;
                 drawOpaqueBackground(canvas, 0.0f);
+                if (IosGlassSurface.glareMode() != 0) {
+                    // Submit the background before painting each card and its optical edge.
+                    collectingVertices = false;
+                    flushVertices(canvas);
+                }
                 drawSectionsBackgrounds(canvas);
-                collectingVertices = false;
-                flushVertices(canvas);
+                if (collectingVertices) {
+                    collectingVertices = false;
+                    flushVertices(canvas);
+                }
                 break;
             case OPTIMIZED_BACKGROUND:
             default:
@@ -400,6 +409,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             drawAnimatedSectionGroup(canvas, groupStart, groupEnd);
             groupStart = groupEnd;
         }
+        if (!capturingSections && IosGlassSurface.glareMode() != 0) drawAnimatedGroupEdges(canvas, true);
     }
 
     private void addAnimatedSection(float from, float to, float alpha) {
@@ -484,7 +494,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
                 parent.getWidth() - parent.getPaddingRight() - padding,
                 drawTo
         );
-        drawSectionRect(canvas, backgroundRect, drawAlpha);
+        drawSectionRect(canvas, backgroundRect, drawAlpha, false);
         addAnimatedGroup(drawFrom, drawTo, drawAlpha, drawAlpha);
     }
 
@@ -518,7 +528,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             }
             if (from < to) {
                 backgroundRect.set(parent.getPaddingLeft() + padding, from, parent.getWidth() - parent.getPaddingRight() - padding, to);
-                drawSectionRect(canvas, backgroundRect, 1.0f);
+                drawSectionRect(canvas, backgroundRect, 1.0f, true);
             }
         }
     }
@@ -533,10 +543,10 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
                 from.getRight(),
                 Math.min(parent.getHeight() - (parent.applyPaddingToSections ? parent.getPaddingBottom() : -radius), RecyclerListView.bottom(to) + (hasBelow ? radius : 0.0f) - bottomMargin)
         );
-        if (backgroundRect.bottom >= backgroundRect.top) drawSectionRect(canvas, backgroundRect, from.getAlpha());
+        if (backgroundRect.bottom >= backgroundRect.top) drawSectionRect(canvas, backgroundRect, from.getAlpha(), true);
     }
 
-    private void drawSectionRect(Canvas canvas, RectF rect, float alpha) {
+    private void drawSectionRect(Canvas canvas, RectF rect, float alpha, boolean drawLight) {
         if (capturingSections) {
             final int sectionColor = parent.getSectionColorForDecoration();
             final int sectionAlpha = Math.round(Color.alpha(sectionColor) * Math.max(0.0f, Math.min(1.0f, alpha)));
@@ -545,18 +555,18 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             return;
         }
         if (drawBackground) {
-            sectionPaint.setColor(getSectionColor(alpha));
-            if (sectionColorBackgroundDrawn && alpha >= 1.0f) {
-                return;
-            }
-            if (collectingVertices) {
-                addVerticesRect(rect.left, rect.top, rect.right, rect.bottom, sectionPaint.getColor());
-            } else {
-                canvas.drawRect(rect, sectionPaint);
+            if (!sectionColorBackgroundDrawn || alpha < 1.0f) {
+                sectionPaint.setColor(getSectionColor(alpha));
+                if (collectingVertices) {
+                    addVerticesRect(rect.left, rect.top, rect.right, rect.bottom, sectionPaint.getColor());
+                } else {
+                    canvas.drawRect(rect, sectionPaint);
+                }
             }
         } else {
             drawSectionBackground.run(canvas, rect, 0.0f, 0.0f, alpha);
         }
+        if (drawLight) parent.drawSectionGlass(canvas, rect, radius, radius, alpha);
     }
 
     private int getSectionColor(float alpha) {
@@ -666,7 +676,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
         collectingCornerVertices = drawBackground && drawingMode == RecyclerListView.SectionsDrawingMode.DRAW_VERTICES;
         if (collectingCornerVertices) beginCornerVertices();
         if (parent.isAnimating()) {
-            drawAnimatedCorners(canvas);
+            drawAnimatedGroupEdges(canvas, false);
         } else {
             drawStableCorners(canvas);
         }
@@ -692,7 +702,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
         }
     }
 
-    private void drawAnimatedCorners(Canvas canvas) {
+    private void drawAnimatedGroupEdges(Canvas canvas, boolean glass) {
         final float left = parent.getPaddingLeft() + padding;
         final float right = parent.getWidth() - parent.getPaddingRight() - padding;
         final float radiusMergeDistance = radius * 0.2f;
@@ -709,10 +719,15 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
                 final float gap = animatedGroups[i + 4] - to;
                 bottomRadiusProgress = Math.min(bottomRadiusProgress, Math.max(0.0f, Math.min(1.0f, gap / radiusMergeDistance)));
             }
-            if (!isTopWithContentAbove(from)) {
+            if (isTopWithContentAbove(from)) topRadiusProgress = 0;
+            if (glass) {
+                backgroundRect.set(left, from, right, to);
+                parent.drawSectionGlass(canvas, backgroundRect, radius * topRadiusProgress,
+                        radius * bottomRadiusProgress, animatedGroups[i + 2]);
+            } else {
                 drawTopCorners(canvas, left, right, from, topRadiusProgress);
+                drawBottomCorners(canvas, left, right, to, bottomRadiusProgress);
             }
-            drawBottomCorners(canvas, left, right, to, bottomRadiusProgress);
         }
     }
 

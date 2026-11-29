@@ -537,6 +537,17 @@ public class GlassEngine {
         return true;
     }
 
+    /** For screens with explicit capture bands: extend a region only by the visible glass of this owner. */
+    public void unionCaptureBounds(@Nullable View owner, @NonNull RectF out) {
+        if (owner == null || !owner.isAttachedToWindow()) return;
+        for (int i = 0; i < viewPositionStates.size(); i++) {
+            final ViewPositionState state = viewPositionStates.get(i);
+            if (state.view == owner && state.visible && state.drawable.shouldHaveDisplayList()) {
+                out.union(state.captureBoundsRelativeRootWithOutset);
+            }
+        }
+    }
+
     public GlassPositionsArray getAllVisibleDrawablesWithDisplayListPositionsMerged() {
         output.set(allVisibleDrawablesWithDisplayListPositionsMerged);
         return output;

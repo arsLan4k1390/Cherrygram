@@ -22,6 +22,7 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.UItem;
@@ -219,7 +220,8 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
             // Every live GlassEngine and stand-alone drawable tracks this generation.
             org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
             SettingsHelper.updateCheckState(view, enabled);
-            fragmentView.invalidate();
+            // Also redraw cached display lists of ordinary buttons, cards and open windows.
+            ThemeBind.updateAll(false, fragmentView);
         } else if (item.id == themePickerRow) {
             presentFragment(new org.telegram.ui.ThemeActivity(org.telegram.ui.ThemeActivity.THEME_TYPE_THEMES_BROWSER));
         } else if (item.id == glareEffectsSectionRow) {
@@ -243,6 +245,7 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
             PopupHelper.show(configStringKeys, getString(R.string.CP_StrokeOnViews), configValues.indexOf(CherrygramAppearanceConfig.INSTANCE.getGlareEffectsType()), getContext(), i -> {
                 CherrygramAppearanceConfig.INSTANCE.setGlareEffectsType(configValues.get(i));
                 SettingsHelper.updateButtonValue(view, getGlareEffectsValueText());
+                ThemeBind.updateAll(false, fragmentView);
 
                 updateRows(true);
             });
