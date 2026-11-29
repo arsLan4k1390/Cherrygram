@@ -605,14 +605,20 @@ public class GlassEngine {
         final boolean isBlurEnabled = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
         final boolean isLiquidGlassEnabled = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
 
+        final boolean iosStyle = uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getIosGlass();
         final boolean glassSettingsInvalidated = glassSettings == null
             || glassSettings.isBlurEnabled != isBlurEnabled
-            || glassSettings.isLiquidGlassEnabled != isLiquidGlassEnabled;
+            || glassSettings.isLiquidGlassEnabled != isLiquidGlassEnabled || glassSettings.iosStyle != iosStyle;
 
         if (glassSettingsInvalidated) {
-            glassSettings = new GlassSettings(isBlurEnabled, isLiquidGlassEnabled);
+            glassSettings = new GlassSettings(isBlurEnabled, isLiquidGlassEnabled, iosStyle);
             glassSettingsGenerationId++;
         }
+    }
+
+    /** Cheap snapshot for drawing. Settings changes explicitly refresh the generation. */
+    public static GlassSettings peekGlassSettings() {
+        return glassSettings != null ? glassSettings : getCurrentGlassSettings();
     }
 
     public static GlassSettings getCurrentGlassSettings() {

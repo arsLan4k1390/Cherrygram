@@ -373,47 +373,32 @@ object CGMessageMenuInjector {
     }
 
     fun removeItems(
-        chatActivity: ChatActivity,
-        selectedObject: MessageObject?,
-        allowEdit: Boolean,
         noforwardsOrPaidMedia: Boolean,
         items: ArrayList<CharSequence?>,
         options: ArrayList<Int?>,
         icons: ArrayList<Int?>
     ) {
-        if (selectedObject == null) return
-
         val toRemove = mutableListOf<Int>()
-
-        val primaryMessageText: CharSequence? = chatActivity.chatsHelper.getMessageCaption(
-            selectedObject,
-            chatActivity.getValidGroupedMessage(selectedObject)
-        )
-
         options.forEachIndexed { index, option ->
             val remove = when (option) {
-                ChatActivity.OPTION_REPLY -> MessageMenuCompactView.allowCompactStyle() || !CherrygramMessagesConfig.showReply
+                ChatActivity.OPTION_REPLY -> !CherrygramMessagesConfig.showReply
 
                 ChatActivity.OPTION_SAVE_TO_GALLERY, ChatActivity.OPTION_SAVE_TO_GALLERY2 -> noforwardsOrPaidMedia || !CherrygramMessagesConfig.showSaveToGallery
                 ChatActivity.OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC -> noforwardsOrPaidMedia || !CherrygramMessagesConfig.showSaveToDownloads
                 ChatActivity.OPTION_SHARE -> noforwardsOrPaidMedia || !CherrygramMessagesConfig.showShare
 
-                ChatActivity.OPTION_COPY -> noforwardsOrPaidMedia || MessageMenuCompactView.allowCompactStyle()
-                ChatActivity.OPTION_COPY_LINK -> MessageMenuCompactView.allowCompactStyle()
+                ChatActivity.OPTION_COPY -> noforwardsOrPaidMedia
 
                 ChatActivityHelper.OPTION_COPY_PHOTO ->
-                    noforwardsOrPaidMedia || !CherrygramMessagesConfig.showCopyPhoto || (MessageMenuCompactView.allowCompactStyle() && primaryMessageText == null)
+                    noforwardsOrPaidMedia || !CherrygramMessagesConfig.showCopyPhoto
                 ChatActivityHelper.OPTION_COPY_PHOTO_AS_STICKER ->
-                    noforwardsOrPaidMedia || !CherrygramMessagesConfig.showCopyPhotoAsSticker || (MessageMenuCompactView.allowCompactStyle() && primaryMessageText == null)
+                    noforwardsOrPaidMedia || !CherrygramMessagesConfig.showCopyPhotoAsSticker
 
                 ChatActivity.OPTION_FORWARD ->
-                    noforwardsOrPaidMedia || !CherrygramMessagesConfig.showForward || MessageMenuCompactView.allowCompactStyle()
+                    noforwardsOrPaidMedia || !CherrygramMessagesConfig.showForward
 
                 ChatActivityHelper.OPTION_FORWARD_WO_AUTHOR ->
-                    noforwardsOrPaidMedia || !CherrygramMessagesConfig.showForwardWoAuthorship || MessageMenuCompactView.allowCompactStyle()
-
-                ChatActivity.OPTION_DELETE -> MessageMenuCompactView.allowCompactStyle() && !allowEdit
-                ChatActivity.OPTION_EDIT -> MessageMenuCompactView.allowCompactStyle() && allowEdit
+                    noforwardsOrPaidMedia || !CherrygramMessagesConfig.showForwardWoAuthorship
 
                 else -> false
             }

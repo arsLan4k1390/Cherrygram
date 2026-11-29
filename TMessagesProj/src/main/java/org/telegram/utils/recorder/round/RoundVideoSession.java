@@ -24,8 +24,6 @@ import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import uz.unnarsx.cherrygram.camera.CameraXController;
-import uz.unnarsx.cherrygram.camera.CherryZoomSliderView;
 import uz.unnarsx.cherrygram.chats.AudioEnhance;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 
@@ -317,14 +315,6 @@ public final class RoundVideoSession {
             return new RoundVideoSession(this);
         }
 
-        /** Cherrygram start */
-        private boolean useCameraX;
-
-        public @NonNull Builder setUseCameraX(boolean enabled) {
-            useCameraX = enabled;
-            return this;
-        }
-        /** Cherrygram finish */
     }
 
     /** Immutable state used to drive UI controls and recording progress. */
@@ -622,31 +612,17 @@ public final class RoundVideoSession {
                 + ", facing=" + requestedFacing
                 + ", maxDurationMs=" + maximumDurationMs);
 
-        if (builder.useCameraX) {
-            cameraController = new RoundVideoCameraXController(
-                    this.context,
-                    previewView,
-                    outputResolution,
-                    videoBitrate,
-                    requestedCameraResolution,
-                    requestedFrameRate,
-                    compositionEnabled,
-                    diagnostics,
-                    cameraCallback
-            );
-        } else {
-            cameraController = new RoundVideoCameraController(
-                    this.context,
-                    previewView,
-                    outputResolution,
-                    videoBitrate,
-                    requestedCameraResolution,
-                    requestedFrameRate,
-                    compositionEnabled,
-                    diagnostics,
-                    cameraCallback
-            );
-        }
+        cameraController = new RoundVideoCameraController(
+                this.context,
+                previewView,
+                outputResolution,
+                videoBitrate,
+                requestedCameraResolution,
+                requestedFrameRate,
+                compositionEnabled,
+                diagnostics,
+                cameraCallback
+        );
     }
 
     /** Opens the requested camera and starts recording after its first frame arrives. */
@@ -1669,29 +1645,4 @@ public final class RoundVideoSession {
             throw new IllegalStateException("RoundVideoSession must be used from the main thread");
         }
     }
-
-    /** Cherrygram start */
-    @MainThread
-    public @Nullable CherryZoomSliderView.ZoomController getCameraXZoomController() {
-        return cameraController instanceof RoundVideoCameraXController
-                ? ((RoundVideoCameraXController) cameraController).getZoomController()
-                : null;
-    }
-
-    @MainThread
-    public @Nullable CameraXController getCameraXController() {
-        return cameraController instanceof RoundVideoCameraXController
-                ? ((RoundVideoCameraXController) cameraController).getCameraXController()
-                : null;
-    }
-
-    @MainThread
-    public void focusCameraX(float x, float y) {
-        requireMainThread();
-        if (state == State.RECORDING && !cameraSwitching && cameraController instanceof RoundVideoCameraXController) {
-            ((RoundVideoCameraXController) cameraController).focusToPoint(x, y);
-        }
-    }
-    /** Cherrygram finish */
-
 }

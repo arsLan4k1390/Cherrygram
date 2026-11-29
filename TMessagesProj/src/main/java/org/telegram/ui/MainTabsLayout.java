@@ -22,6 +22,8 @@ import android.util.Log;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
+
+import uz.unnarsx.cherrygram.core.ui.glass.IosTabLens;
 import org.telegram.ui.Components.AnimatedLinearLayout;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.glass.GlassTabView;
@@ -324,12 +326,15 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                     x - sWidth / 2f, (getHeight() - sHeight) / 2f,
                     x + sWidth / 2f, (getHeight() + sHeight) / 2f,
                     sHeight / 2f, sHeight / 2f, selectorPaint);
+            tabLens.draw(canvas, x - sWidth / 2f, (getHeight() - sHeight) / 2f, sWidth, sHeight,
+                    resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark(), 1);
         }
 
         super.dispatchDraw(canvas);
     }
 
 
+    private final IosTabLens tabLens = new IosTabLens();
     final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     final SpringAnimation scaleX = new SpringAnimation(this, DynamicAnimation.SCALE_X, 1f);
     final SpringAnimation scaleY = new SpringAnimation(this, DynamicAnimation.SCALE_Y, 1f);

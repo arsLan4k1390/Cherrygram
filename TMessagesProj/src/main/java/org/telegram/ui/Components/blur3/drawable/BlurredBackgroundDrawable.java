@@ -392,7 +392,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                     boundProps.strokeWidthTop, strokeColorTop,
                     boundProps.strokeWidthBottom, strokeColorBottom,
                     outlineWidth, outlineColor)
-                : GlassRim.of(lightAngle,
+                : GlassRim.of(getGlassSettings().iosStyle && lightAngle == GlassRim.LIGHT_TOP ? GlassRim.LIGHT_TOP_LEFT : lightAngle,
                     boundProps.strokeWidthTop, strokeColorTop,
                     boundProps.strokeWidthBottom, strokeColorBottom,
                     outlineWidth, outlineColor);
@@ -752,6 +752,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     @Override
     protected void onGlassSettingsChanged(GlassSettings glassSettings) {
+        rimFromColors = null;
         implInvalidated = true;
         // the tint depends on them too
         updateColors();
@@ -1263,7 +1264,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
                 final RectF body = boundProps.body;
                 final int thickness = Math.max(Math.min(
-                    boundProps.liquidThickness <= 0 ? dp(11) : boundProps.liquidThickness,
+                    boundProps.liquidThickness <= 0 ? dp(getGlassSettings().iosStyle ? 14 : 11) : boundProps.liquidThickness,
                     (int) (Math.min(body.width(), body.height()) / 5)), 1);
 
                 if (boundProps.hasArrow()) {
@@ -1283,8 +1284,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                     body.left - b.left, body.top - b.top,
                     boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6],
                     thickness,
-                    boundProps.liquidIntensity,
-                    boundProps.liquidIndex,
+                    boundProps.liquidIntensity * (getGlassSettings().iosStyle ? 1.18f : 1f),
+                    getGlassSettings().iosStyle ? 1.43f : boundProps.liquidIndex,
                     backgroundColor,
                     originX - sL, originY - sT,
                     downsample

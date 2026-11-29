@@ -110,6 +110,7 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
     AnimatedAvatarContainer animatedAvatarContainer;
 
     public boolean noChatTypes;
+    private boolean ghostExceptions;
     public boolean allowSelf;
     public boolean allowBots;
     public boolean doNotNewChats;
@@ -371,6 +372,12 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
         allowSelf = type != TYPE_AUTO_DELETE_EXISTING_CHATS;
     }
 
+    public UsersSelectActivity asGhostExceptions() {
+        ghostExceptions = true;
+        noChatTypes = true;
+        return asPrivateChats();
+    }
+
     public UsersSelectActivity asPrivateChats() {
         type = TYPE_PRIVATE;
         allowSelf = false;
@@ -462,7 +469,9 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
 
         actionBar.setAllowOverlayTitle(true);
         if (type == TYPE_FILTER || type == TYPE_PRIVATE) {
-            if (isInclude) {
+            if (ghostExceptions) {
+                actionBar.setTitle(getString(R.string.CG_GhostExceptions));
+            } else if (isInclude) {
                 actionBar.setTitle(getString(R.string.FilterAlwaysShow));
             } else {
                 actionBar.setTitle(getString(R.string.FilterNeverShow));
@@ -787,7 +796,8 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
                     GroupCreateSpan span = selectedContacts.get(id);
                     spansContainer.removeSpan(span);
                 } else {
-                    if (!(object instanceof String) && (!getUserConfig().isPremium() && selectedCount >= MessagesController.getInstance(currentAccount).dialogFiltersChatsLimitDefault) || selectedCount >= MessagesController.getInstance(currentAccount).dialogFiltersChatsLimitPremium) {
+                    if (!ghostExceptions && type != TYPE_FILTER_EXCLUDED_CHATS && (selectedCount >= getMessagesController().dialogFiltersChatsLimitPremium ||
+                            !(object instanceof String) && !getUserConfig().isPremium() && selectedCount >= getMessagesController().dialogFiltersChatsLimitDefault)) {
                         LimitReachedBottomSheet limitReachedBottomSheet = new LimitReachedBottomSheet(this, context, LimitReachedBottomSheet.TYPE_CHATS_IN_FOLDER, currentAccount, null);
                         limitReachedBottomSheet.setCurrentValue(selectedCount);
                         showDialog(limitReachedBottomSheet);
@@ -893,10 +903,9 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
                 } else {
                     object = getMessagesController().getChat(-id);
                 }
-                if (object == null) {
-                    continue;
-                }
-                GroupCreateSpan span = new GroupCreateSpan(editText.getContext(), object);
+                if (object == null && !ghostExceptions && type != TYPE_FILTER_EXCLUDED_CHATS) continue;
+                // Keep previously selected local exceptions editable even before the peer cache is populated.
+                GroupCreateSpan span = new GroupCreateSpan(editText.getContext(), object == null ? id : object);
                 spansContainer.addSpan(span, false);
                 span.setOnClickListener(UsersSelectActivity.this);
             }
@@ -1183,7 +1192,7 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
                 contacts.add(0, user);
             }
 
-            searchAdapterHelper = new SearchAdapterHelper(false);
+            searchAdapterHelper = new SearchAdapterHelper(false, currentAccount);
             searchAdapterHelper.setAllowGlobalResults(false);
             searchAdapterHelper.setDelegate((searchId) -> {
                 if (searchRunnable == null && !searchAdapterHelper.isSearchInProgress()) {
@@ -1458,14 +1467,10 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
 
         @Override
         public int getItemViewType(int position) {
-            if (searching) {
+            if (searching || noChatTypes) {
                 return 1;
             } else {
-                if (noChatTypes) {
-                    if (position == 0) {
-                        return 2;
-                    }
-                } else if (type == TYPE_PRIVATE) {
+                if (type == TYPE_PRIVATE) {
                     if (position == 0 || position == 4 + (doNotNewChats ? 0 : 1)) {
                         return 2;
                     }

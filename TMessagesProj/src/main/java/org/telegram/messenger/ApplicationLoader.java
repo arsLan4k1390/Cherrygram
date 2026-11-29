@@ -260,21 +260,6 @@ public class ApplicationLoader extends Application {
 
         SharedConfig.loadConfig();
         hasPlayServices = checkPlayServices();
-        /*if (!CherrygramCoreConfig.isPlayStoreBuild()) {
-            Continuation<Object> suspendResult = new Continuation<>() {
-                @NonNull
-                @Override
-                public CoroutineContext getContext() {
-                    return EmptyCoroutineContext.INSTANCE;
-                }
-
-                @Override
-                public void resumeWith(@NonNull Object o) {
-
-                }
-            };
-            KotlinFragmentsManager.INSTANCE.checkConnection(suspendResult);
-        }*/
         SharedPrefsHelper.init(applicationContext);
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
             UserConfig.getInstance(a).loadConfig();

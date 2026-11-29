@@ -44,6 +44,7 @@ import org.telegram.ui.Gifts.GiftSheet
 import org.telegram.ui.LaunchActivity
 import org.telegram.ui.ProxyListActivity
 import org.telegram.ui.Wallet.GramWallet
+import uz.unnarsx.cherrygram.chats.archive.DeletedMessageArchive
 import uz.unnarsx.cherrygram.chats.helpers.ChatActivityHelper
 import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2
 import uz.unnarsx.cherrygram.core.CherrygramLogger
@@ -52,7 +53,6 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig
 import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig
 import uz.unnarsx.cherrygram.core.ui.mainTabs.MainTabsManager
-import uz.unnarsx.cherrygram.donates.DonatesManager
 import uz.unnarsx.cherrygram.helpers.CreateQRSheet
 import uz.unnarsx.cherrygram.helpers.QRCodeSheet
 import uz.unnarsx.cherrygram.misc.Constants
@@ -112,11 +112,21 @@ object CGChatMenuInjector {
         secretChat: Boolean
     ) {
         val requireBiometrics = CherrygramPrivacyConfig.askBiometricsToOpenChat && !secretChat
-        val isAnyButtonEnabled = requireBiometrics || CherrygramChatsConfig.shortcut_JumpToBegin
+        val showArchive = !secretChat && chatActivity.chatMode == ChatActivity.MODE_DEFAULT &&
+                !ChatObject.isMonoForum(currentChat) && !chatActivity.isPeerNoForwards &&
+                DeletedMessageArchive.isRegularDialog(chatActivity.dialogId, chatActivity.userConfig.clientUserId) &&
+                DeletedMessageArchive.isEnabled(chatActivity.currentAccount)
+        val isAnyButtonEnabled = showArchive || requireBiometrics || CherrygramChatsConfig.shortcut_JumpToBegin
                     || CherrygramChatsConfig.shortcut_DeleteAll || CherrygramChatsConfig.shortcut_SavedMessages
                     || CherrygramChatsConfig.shortcut_Browser
 
         if (isAnyButtonEnabled) headerItem.lazilyAddColoredGap()
+
+        if (showArchive) headerItem.lazilyAddSubItem(
+            ChatActivityHelper.OPTION_DELETED_TEXT_ARCHIVE,
+            R.drawable.msg_archive,
+            getString(R.string.CG_DeletedTextArchive)
+        )
 
         if (requireBiometrics) {
             if (chatActivity.chatsPasswordHelper.shouldRequireBiometrics(currentUser?.id ?: 0, currentChat?.id ?: 0, 0)) {
@@ -294,7 +304,7 @@ object CGChatMenuInjector {
     }
 
     fun injectGifts(io: ItemOptions, currentAccount: Int, context: Context) {
-        val available: Boolean = CherrygramAppearanceConfig.marketPlaceDrawerButton && DonatesManager.checkAllDonatedAccountsForMarketplace()
+        val available: Boolean = CherrygramAppearanceConfig.marketPlaceDrawerButton
 
         io.addGapIf(available)
 

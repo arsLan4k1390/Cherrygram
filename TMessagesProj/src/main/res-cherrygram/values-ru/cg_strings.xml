@@ -309,7 +309,7 @@
     <string name="CP_MainTabs_ShowTabs">Показывать вкладки</string>
     <string name="CP_MainTabs_OpenSettings">Открывать настройки свайпом</string>
     <string name="CP_MainTabs_OpenSettings_Desc">Свайп слева направо по вкладкам открывает настройки, как боковое меню, когда вкладки отключены.</string>
-    <string name="CP_MainTabs_Layout_Desc">Нажмите, чтобы включить/отключить, удерживайте и перетаскивайте, чтобы изменить порядок.</string>
+    <string name="CP_MainTabs_Layout_Desc">Нажмите на вкладку, чтобы показать или скрыть её. Удерживайте и перетаскивайте для изменения порядка. Чаты нельзя скрыть, а поиск остаётся с краю.</string>
     <string name="CP_MainTabs_DoubleTap_Desc">Двойное нажатие на вкладку чатов открывает "Избранное". Двойное нажатие на вкладку профиля (или на Настройки, если вкладка профиля скрыта) переключает аккаунт.</string>
     <string name="CP_MainTabs_ShowTabsTitle">Показывать названия вкладок</string>
     <string name="CP_MainTabs_ForceOpenChats">Всегда искать в чатах</string>
@@ -333,10 +333,10 @@
 
     <string name="CP_MessageMenu">Меню сообщения</string>
     <string name="CP_MessageMenuItems">Элементы меню сообщения</string>
-    <string name="CP_BlurMessageMenu">Меню сообщений в стиле iOS</string>
-    <string name="CP_BlurMessageMenu_Desc">Добавляет размытие фона в меню сообщений и размещает панель реакций над сообщением, как в Telegram на iOS. Не поддерживается на планшетах.</string>
+    <string name="CP_BlurMessageMenu">Размытие фона меню сообщения</string>
+    <string name="CP_BlurMessageMenu_Desc">Размывает переписку за выделенным сообщением. Панель реакций остаётся штатной. Недоступно на планшетах и для защищённых сообщений.</string>
     <string name="CP_MessageMenuNativeBlur">Системный блюр</string>
-    <string name="CP_MessageMenuNativeBlur_Desc">Для размытия фона меню сообщений будет использоваться встроенная в Android система размытия: плавная, живая и с минимальной нагрузкой на устройство.</string>
+    <string name="CP_MessageMenuNativeBlur_Desc">Использовать системное размытие списка сообщений вместо статичного фона.</string>
     <string name="CG_MsgMenuOpenByLongPress">Меню по долгому нажатию</string>
     <string name="CG_MsgMenuOpenByLongPress_Desc">Как в iOS: удерживайте сообщение, чтобы открыть меню</string>
     <string name="CG_MsgMenuShowWholeAlbum">Показывать альбом целиком</string>
@@ -506,6 +506,28 @@
     <!--Experimental Preferences-->
 
     <!--Security Preferences-->
+    <string name="CG_HideArchivedStories">Скрыть архивированные истории</string>
+    <string name="CG_HideArchivedStoriesInfo">Не показывать раздел архивированных историй в профиле.</string>
+    <string name="CG_IosLiquidGlass">Liquid Glass в стиле iOS</string>
+    <string name="CG_IosLiquidGlassInfo">Плавающая линза на вкладках и адаптивное стекло на панелях, в чатах и меню. Для преломления в реальном времени нужен Android 13 или новее и включённый эффект Liquid Glass в разделе энергосбережения.</string>
+    <string name="CG_DeletedMessagesSettings">Удалённые сообщения</string>
+    <string name="CG_GhostMode">Режим «Призрак»</string>
+    <string name="CG_GhostModeInfo">В личных облачных чатах собеседник не видит, что вы печатаете. Отметка о прочтении появится после вашего текстового ответа. При выключении режима накопленные отметки будут отправлены.</string>
+    <string name="CG_GhostExceptions">Кому показывать набор текста и прочтение</string>
+    <string name="CG_GhostHideOnline">Скрывать статус «В сети»</string>
+    <string name="CG_GhostHideOnlineInfo">Не объявлять этот сеанс «В сети». Чтобы статус видели только исключения «Призрака», примените список ниже.</string>
+    <string name="CG_GhostApplyOnlineList">Показывать «В сети» только исключениям</string>
+    <string name="CG_GhostApplyOnlineListInfo">Заменить правила Telegram «Время захода» на «Никто», кроме выбранных пользователей (%1$d)? Это изменит настройки аккаунта на всех устройствах, даже после выключения «Призрака». После сохранения клиент начнёт передавать статус по этим правилам. Если измените список, примените его снова.</string>
+    <string name="CG_GhostOnlineListUnavailable">Не все пользователи доступны. Проверьте список исключений или измените настройки времени захода в Telegram.</string>
+    <string name="CG_GhostLimits">Только для этого аккаунта на этом устройстве. Другие сеансы, отправка сообщений и воспроизведение медиа могут выдать активность. В секретных чатах и группах ничего не меняется; отметки о воспроизведении медиа отправляются как обычно.</string>
+    <string name="CG_DeletedTextArchive">Удалённые сообщения на устройстве</string>
+    <string name="CG_ArchiveDeletedText">Сохранять текст удалённых сообщений</string>
+    <string name="CG_ArchiveDeletedTextInfo">Когда Telegram сообщает об удалении, текст или подпись из кеша остаётся в меню чата. Файлы, секретные чаты, исчезающие и защищённые сообщения не сохраняются. Копии останутся на этом устройстве до очистки архива или выхода из аккаунта.</string>
+    <string name="CG_DeletedTextArchiveEmpty">Для этого чата пока нет сохранённых удалённых сообщений.</string>
+    <string name="CG_ClearDeletedArchive">Очистить локальный архив сообщений</string>
+    <string name="CG_DisableDeletedArchive">Выключить и очистить архив?</string>
+    <string name="CG_ClearDeletedArchiveInfo">Безвозвратно удалить с устройства весь архив удалённых сообщений этого аккаунта? Переписка в Telegram не изменится.</string>
+
     <string name="SP_Header_Privacy">Приватность</string>
     <string name="SP_GoogleAnalytics_Desc">Включив это, все сбои приложений (вылеты) и статистика будут отправлены в \"console.firebase.google.com\" для дальнейшего изучения разработчиком.</string>
 
@@ -604,4 +626,7 @@
     <!--Alternative Support-->
     <!--Cherrygram screens-->
 
+
+    <string name="CG_AppearanceThemes">Темы приложения</string>
+    <string name="CG_Apply">Применить</string>
 </resources>

@@ -1433,10 +1433,11 @@ public class MessageObject {
             boolean checkCaption = true;
 
             captionAbove = false;
+            final int filterRevision = MessagesFilterHelper.INSTANCE.revision();
             boolean blocked = false;
             for (int a = (reversed ? count - 1 : 0); (reversed ? a >= 0 : a < count);) {
                 MessageObject messageObject = messages.get(a);
-                blocked = blocked || messageObject.shouldBlockMessage();
+                blocked = blocked || MessagesFilterHelper.INSTANCE.shouldBlockMessage(messageObject);
                 if (a == (reversed ? count - 1 : 0)) {
                     messageObject.isOutOwnerCached = null;
                     isOut = messageObject.isOutOwner();
@@ -1802,6 +1803,7 @@ public class MessageObject {
                     }
                 }
                 MessageObject messageObject = messages.get(a);
+                messageObject.filterRevision = filterRevision;
                 messageObject.messageBlocked = blocked;
                 if (!isOut && !compactIn && messageObject.needDrawAvatarInternal()) {
                     if (pos.edge) {
@@ -2103,7 +2105,7 @@ public class MessageObject {
         }
 
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            messageBlocked = MessagesFilterHelper.INSTANCE.shouldBlockMessage(this);
+            shouldBlockMessage();
         }
 
         updateMessageText(users, chats, sUsers, sChats);
@@ -14000,7 +14002,8 @@ public class MessageObject {
     }
 
     /** Cherrygram start */
-    public Boolean messageBlocked;
+    private Boolean messageBlocked;
+    private int filterRevision = -1;
 
     private boolean forceDrawDirectShare = false;
 
@@ -14013,7 +14016,10 @@ public class MessageObject {
     public AdsGramResponse.BannerData bannerData;
 
     public boolean shouldBlockMessage() {
-        if (messageBlocked == null) {
+        if (!CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters()) return false;
+        final int revision = MessagesFilterHelper.INSTANCE.revision();
+        if (messageBlocked == null || revision != filterRevision) {
+            filterRevision = revision;
             messageBlocked = MessagesFilterHelper.INSTANCE.shouldBlockMessage(this);
         }
         return messageBlocked;

@@ -232,7 +232,8 @@ static def loadEnv(filePath) {
     return env
 }
 
-def env = loadEnv("${project.rootDir}/secrets_for_ci.env")
+def envFile = rootProject.file('secrets_for_ci.env')
+def env = loadEnv((envFile.exists() ? envFile : rootProject.file('secrets_for_ci.env.example')).path)
 env.each { key, value ->
     ext."$key" = value
 }

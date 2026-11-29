@@ -365,7 +365,6 @@ import uz.unnarsx.cherrygram.profile.CGProfileAvatarEffectsLayout;
 import uz.unnarsx.cherrygram.profile.CGProfileGiftsView;
 import uz.unnarsx.cherrygram.Extra;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper;
 import uz.unnarsx.cherrygram.core.ui.mainTabs.MainTabsManager;
 import uz.unnarsx.cherrygram.helpers.ProfileActivityHelper;
@@ -5767,7 +5766,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         if (CherrygramAppearanceConfig.INSTANCE.getNewProfileDesign()) {
             CGProfileGiftsView cgGiftsView = new CGProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
-            avatarContainer2.setGiftsView(currentAccount, cgGiftsView, avatarGooey, avatarContainer, storyView, topView, this::cgOnMusicPlaying);
+            avatarContainer2.bind(currentAccount, getDialogId(), cgGiftsView, storyView, topView, this::cgOnMusicPlaying);
             giftsView = cgGiftsView;
         } else {
             giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
@@ -12015,11 +12014,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (userInfo != null && userInfo.stars_rating != null && userInfo.stars_rating.stars < 0) {
                         newString2 = getString(R.string.StarRatingLevelNegative).toLowerCase(Locale.ROOT);
                     } else {
-                        if (CherrygramCoreConfig.isDevBuild() || CherrygramCoreConfig.isStandalonePremiumBuild()) {
-                            newString2 = LocaleController.formatUserStatus(currentAccount, user, isOnline, shortStatus ? new boolean[1] : null);
-                        } else {
-                            newString2 = LocaleController.getString(R.string.Online);
-                        }
+                        newString2 = LocaleController.formatUserStatus(currentAccount, user, isOnline, shortStatus ? new boolean[1] : null);
                     }
                 }
             } else if (user.id == UserObject.VERIFY) {
@@ -12190,11 +12185,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (userInfo != null && userInfo.stars_rating != null && userInfo.stars_rating.stars < 0) {
                         newString2 = getString(R.string.StarRatingLevelNegative).toLowerCase(Locale.ROOT);
                     } else {
-                        if (CherrygramCoreConfig.isDevBuild() || CherrygramCoreConfig.isStandalonePremiumBuild()) {
-                            newString2 = LocaleController.formatUserStatus(currentAccount, user, isOnline, shortStatus ? new boolean[1] : null);
-                        } else {
-                            newString2 = LocaleController.getString(R.string.Online);
-                        }
+                        newString2 = LocaleController.formatUserStatus(currentAccount, user, isOnline, shortStatus ? new boolean[1] : null);
                     }
                 }
                 photoDescriptionText = LocaleController.getString(R.string.FallbackTooltip);

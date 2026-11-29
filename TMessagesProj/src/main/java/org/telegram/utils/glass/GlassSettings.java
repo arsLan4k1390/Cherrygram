@@ -7,7 +7,10 @@ public class GlassSettings {
     public final boolean isBlurEnabled;
     public final boolean isLiquidGlassEnabled;
 
-    public GlassSettings(boolean isBlurEnabled, boolean isLiquidGlassEnabled) {
+    public final boolean iosStyle;
+
+    public GlassSettings(boolean isBlurEnabled, boolean isLiquidGlassEnabled, boolean iosStyle) {
+        this.iosStyle = iosStyle;
         this.isBlurEnabled = isBlurEnabled;
         this.isLiquidGlassEnabled = isLiquidGlassEnabled;
     }
@@ -23,11 +26,11 @@ public class GlassSettings {
 
         GlassSettings settings = (GlassSettings) object;
         return isBlurEnabled == settings.isBlurEnabled
-                && isLiquidGlassEnabled == settings.isLiquidGlassEnabled;
+                && isLiquidGlassEnabled == settings.isLiquidGlassEnabled && iosStyle == settings.iosStyle;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(isBlurEnabled, isLiquidGlassEnabled);
+        return Objects.hash(isBlurEnabled, isLiquidGlassEnabled, iosStyle);
     }
 }

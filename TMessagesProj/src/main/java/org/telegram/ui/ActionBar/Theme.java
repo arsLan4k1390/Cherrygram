@@ -4190,6 +4190,9 @@ public class Theme {
             themesDict.put("Monet AMOLED", themeInfo);
         }
 
+        addCherryTheme("Cherry Blossom", "cherry_blossom.attheme", false, 0xfff7eaf0, 0xfffffbfd, 0xfffbd3e2, 9);
+        addCherryTheme("Black Cherry", "black_cherry.attheme", true, 0xff221b25, 0xff302532, 0xff713650, 10);
+
         String themesString = themeConfig.getString("themes2", null);
 
         int remoteVersion = themeConfig.getInt("remote_version", 0);
@@ -5795,6 +5798,19 @@ public class Theme {
             FileLog.e(e);
         }
         return null;
+    }
+
+    private static void addCherryTheme(String name, String asset, boolean dark, int background, int incoming, int outgoing, int order) {
+        ThemeInfo info = new ThemeInfo();
+        info.name = name;
+        info.assetName = asset;
+        info.isDark = dark ? ThemeInfo.DARK : ThemeInfo.LIGHT;
+        info.previewBackgroundColor = background;
+        info.previewInColor = incoming;
+        info.previewOutColor = outgoing;
+        info.sortIndex = order;
+        themes.add(info);
+        themesDict.put(name, info);
     }
 
     public static ThemeInfo getTheme(String key) {

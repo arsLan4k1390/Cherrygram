@@ -2,7 +2,11 @@ package org.telegram.ui.Components.blur3.drawable.color;
 
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import android.os.Build;
 import androidx.annotation.ColorInt;
+import org.telegram.utils.glass.GlassEngine;
+import org.telegram.utils.glass.GlassSettings;
+import uz.unnarsx.cherrygram.core.ui.glass.IosGlassMaterial;
 
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Stories.DarkThemeResourceProvider;
@@ -18,6 +22,13 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
 
     public interface ColorProvider {
         int getColor(Theme.ResourcesProvider resourcesProvider, boolean isDark);
+    }
+
+    private IosGlassMaterial material;
+
+    public BlurredBackgroundProviderBuilder setIosMaterial(IosGlassMaterial material) {
+        this.material = material;
+        return this;
     }
 
     private ColorProvider shadowColor;
@@ -83,16 +94,21 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
 
     @Override
     public int getBackgroundColor() {
-        return get(backgroundColor, 0);
+        final int base = get(backgroundColor, 0);
+        if (material == null) return base;
+        final GlassSettings settings = GlassEngine.peekGlassSettings();
+        return settings.iosStyle ? material.tint(base, isDark(), settings.isBlurEnabled && Build.VERSION.SDK_INT >= 31) : base;
     }
 
     @Override
     public int getStrokeColorTop() {
+        if (material != null && GlassEngine.peekGlassSettings().iosStyle) return isDark() ? 0x64FFFFFF : 0xABFFFFFF;
         return get(strokeColorTop, 0);
     }
 
     @Override
     public int getStrokeColorBottom() {
+        if (material != null && GlassEngine.peekGlassSettings().iosStyle) return isDark() ? 0x24FFFFFF : 0x230B1630;
         return get(strokeColorBottom, 0);
     }
 

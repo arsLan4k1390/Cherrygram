@@ -274,7 +274,7 @@ public class AppIconsPreferencesEntry extends BaseCGPreferencesEntry implements 
                     LauncherIcon.LAGUNA_CHERRY, LauncherIcon.AQUA_CHERRY,
                     LauncherIcon.GREEN_CHERRY, LauncherIcon.LAVANDA_CHERRY,
                     LauncherIcon.VIOLET_SUNSET_CHERRY, LauncherIcon.VIOLET_SUNSET_CHERRY_BRA,
-                    LauncherIcon.SUNSET_CHERRY, LauncherIcon.SUNRISE_CHERRY,
+                    LauncherIcon.SUNSET_CHERRY, LauncherIcon.SUNRISE_CHERRY, LauncherIcon.PALMS_CHERRY, LauncherIcon.PALMS_CHERRY_BRA,
                     LauncherIcon.TURBO_CHERRY, LauncherIcon.NOX_CHERRY, LauncherIcon.DARK_NY
             ));
         }

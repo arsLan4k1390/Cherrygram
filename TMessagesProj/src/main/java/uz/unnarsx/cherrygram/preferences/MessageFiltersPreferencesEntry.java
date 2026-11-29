@@ -21,10 +21,8 @@ import android.text.TextWatcher;
 import android.view.View;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.R;
-import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.SimpleActionBarDoneButton;
@@ -38,11 +36,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 import uz.unnarsx.cherrygram.chats.filters.MessagesFilterHelper;
-import uz.unnarsx.cherrygram.core.CherrygramLogger;
 import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
-import uz.unnarsx.cherrygram.donates.DonatesManager;
 import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
 
 public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
@@ -116,23 +112,22 @@ public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
     @Override
     public void onFragmentDestroy() {
         checkDone(true);
+        MessagesFilterHelper.INSTANCE.invalidateRules();
         super.onFragmentDestroy();
     }
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        boolean requireDonate = !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
-
         items.add(UItem.asHeader(getString(R.string.General)));
-        items.add(SettingsHelper.asSwitchCG(enableFilterRow, SettingsHelper.applyProSpan(getString(R.string.CP_Message_Filtering_Filter), getResourceProvider()), getString(R.string.CP_Message_Filtering_Filter_Desc))
+        items.add(SettingsHelper.asSwitchCG(enableFilterRow, getString(R.string.CP_Message_Filtering_Filter), getString(R.string.CP_Message_Filtering_Filter_Desc))
                 .setChecked(CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters())
-                .setLocked(requireDonate)
                 .slug("enableMessageFilter")
         );
+        String draft = outlineEditText == null ? CherrygramMessagesConfig.INSTANCE.getMsgFiltersElements() : outlineEditText.getEditText().getText().toString();
         outlineEditText = new OutlineEditText(getContext(), getResourceProvider());
         outlineEditText.setPadding(dp(16), dp(12), dp(16), dp(12));
         outlineEditText.setEnabled(CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters(), null);
-        outlineEditText.getEditText().setEnabled(CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters() && !requireDonate);
+        outlineEditText.getEditText().setEnabled(CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters());
         outlineEditText.getEditText().addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -147,8 +142,8 @@ public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
         });
         outlineEditText.getEditText().setSingleLine(false);
         outlineEditText.setHint(getString(R.string.CP_Message_Filtering_Field));
-        outlineEditText.getEditText().setText(CherrygramMessagesConfig.INSTANCE.getMsgFiltersElements());
-        outlineEditText.setMinimumHeight(200);
+        outlineEditText.getEditText().setText(draft);
+        outlineEditText.setMinimumHeight(dp(96));
         outlineEditText.getEditText().setPadding(dp(16), dp(12), dp(16), dp(12));
         items.add(SettingsHelper.asCustomWithBackground(outlineEditText));
         items.add(UItem.asShadow(getString(R.string.CP_Message_Filtering_Field_Desc)));
@@ -178,7 +173,7 @@ public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
         );
         if (expandedExclusionsSettings) {
             items.add(UItem.asShadow(null));
-            items.add(UItem.asButton(exclusionsRow, R.drawable._menu_stream_comments_off_24, getString(R.string.CP_Message_Filtering_Exclusions), String.valueOf(MessagesFilterHelper.INSTANCE.getExcludedChatsCount()))
+            items.add(UItem.asButton(exclusionsRow, R.drawable._menu_stream_comments_off_24, getString(R.string.CP_Message_Filtering_Exclusions), String.valueOf(MessagesFilterHelper.INSTANCE.excluded(currentAccount).size()))
                     .setEnabled(CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters())
                     .slug("exclusions")
             );
@@ -235,16 +230,8 @@ public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        boolean requireDonate = !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
-
         var holder = listView.findViewHolderForAdapterPosition(position);
         if (holder == null || !listView.adapter.isEnabled(holder)) {
-            return;
-        }
-        if (requireDonate) {
-            AndroidUtilities.shakeViewSpring(view);
-            BotWebViewVibrationEffect.APP_ERROR.vibrate();
-            showDonateBulletin();
             return;
         }
 
@@ -266,28 +253,16 @@ public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
             updateRows(true);
         } else if (item.id == exclusionsRow) {
             AndroidUtilities.runOnUIThread(() -> {
+                long owner = getUserConfig().getClientUserId();
                 UsersSelectActivity activity = getUsersSelectActivity();
                 activity.setDelegate((ids, unused) -> {
-                    MessagesFilterHelper messagesFilterHelper = MessagesFilterHelper.INSTANCE;
-
-                    Set<Long> chatIds = new HashSet<>(ids);
-                    Set<String> excludedChats = new HashSet<>(messagesFilterHelper.getArrayList(messagesFilterHelper.getExcludedList()));
-
-                    CherrygramLogger.d(() -> "old excluded chats array: " + excludedChats);
-                    excludedChats.clear();
-
-                    if (!chatIds.isEmpty()) {
-                        for (Long id : chatIds) {
-                            if (DialogObject.isUserDialog(id) || DialogObject.isChatDialog(id)) {
-                                excludedChats.add(String.valueOf(id));
-                            }
-                        }
+                    if (owner == 0 || getUserConfig().getClientUserId() != owner) return;
+                    Set<String> excluded = new HashSet<>();
+                    for (long id : ids) {
+                        if (DialogObject.isUserDialog(id) || DialogObject.isChatDialog(id)) excluded.add(Long.toString(id));
                     }
-
-                    messagesFilterHelper.saveArrayList(new ArrayList<>(excludedChats), messagesFilterHelper.getExcludedList());
-                    CherrygramLogger.d(() -> "new excluded chats array: " + excludedChats);
-
-                    SettingsHelper.updateButtonValue(view, String.valueOf(MessagesFilterHelper.INSTANCE.getExcludedChatsCount()));
+                    MessagesFilterHelper.INSTANCE.setExcluded(currentAccount, excluded);
+                    SettingsHelper.updateButtonValue(view, String.valueOf(MessagesFilterHelper.INSTANCE.excluded(currentAccount).size()));
                 });
                 presentFragment(activity);
             }, 300);
@@ -306,12 +281,15 @@ public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == filterFromBlockedRow) {
             CherrygramMessagesConfig.INSTANCE.setMsgFiltersHideFromBlocked(!CherrygramMessagesConfig.INSTANCE.getMsgFiltersHideFromBlocked());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getMsgFiltersHideFromBlocked());
+            if (CherrygramMessagesConfig.INSTANCE.getMsgFiltersHideFromBlocked()) getMessagesController().getBlockedPeers(false);
+            updateRows(true);
         } else if (item.id == detectEntitiesRow) {
             CherrygramMessagesConfig.INSTANCE.setMsgFiltersDetectEntities(!CherrygramMessagesConfig.INSTANCE.getMsgFiltersDetectEntities());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getMsgFiltersDetectEntities());
         } else if (item.id == hideAllRow) {
             CherrygramMessagesConfig.INSTANCE.setMsgFiltersHideAllUnderSpoiler(!CherrygramMessagesConfig.INSTANCE.getMsgFiltersHideAllUnderSpoiler());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getMsgFiltersHideAllUnderSpoiler());
+            updateRows(true);
         } else if (item.id == collapseAutomaticallyRow) {
             CherrygramMessagesConfig.INSTANCE.setMsgFiltersCollapseAutomatically(!CherrygramMessagesConfig.INSTANCE.getMsgFiltersCollapseAutomatically());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getMsgFiltersCollapseAutomatically());
@@ -369,25 +347,10 @@ public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
     }
 
     private UsersSelectActivity getUsersSelectActivity() {
-        MessagesFilterHelper messagesFilterHelper = MessagesFilterHelper.INSTANCE;
-
         ArrayList<Long> chatsList = new ArrayList<>();
-        ArrayList<String> savedChats = messagesFilterHelper.getArrayList(messagesFilterHelper.getExcludedList());
-
-        for (String chatIdStr : savedChats) {
-            long chatId = Long.parseLong(chatIdStr);
-
-            TLRPC.User user = getMessagesController().getUser(chatId);
-            TLRPC.Chat chat = getMessagesController().getChat(-chatId);
-
-            if (user != null) {
-                chatsList.add(user.id);
-            } else if (chat != null) {
-                chatsList.add(-chat.id);
-            }
-        }
-
+        for (String id : MessagesFilterHelper.INSTANCE.excluded(currentAccount)) chatsList.add(Long.parseLong(id));
         UsersSelectActivity activity = new UsersSelectActivity(true, chatsList, 0);
+        activity.setCurrentAccount(currentAccount);
         activity.asFilterExcludedChats();
         return activity;
     }

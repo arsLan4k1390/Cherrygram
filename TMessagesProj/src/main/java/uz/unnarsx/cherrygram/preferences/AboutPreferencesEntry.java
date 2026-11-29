@@ -70,6 +70,7 @@ public class AboutPreferencesEntry extends BaseCGPreferencesEntry {
     private final int chatsItem = 9;
     private final int communityItem = 10;
     private final int projectItem = 11;
+    private final int debugPrefsRow = 15;
     private final int footerItem = 12;
     private final int tikTokShadowItem = 13;
     private final int tikTokItem = 14;
@@ -181,6 +182,8 @@ public class AboutPreferencesEntry extends BaseCGPreferencesEntry {
                     getMessagesController().openByUserName(Constants.CG_CHAT_USERNAME, AboutPreferencesEntry.this, 1);
                 } else if (id == offtopicChatRow) {
                     getMessagesController().openByUserName(Constants.CG_OFFTOPIC_CHAT_USERNAME, AboutPreferencesEntry.this, 1);
+                } else if (id == debugPrefsRow) {
+                    CherrygramPreferencesNavigator.INSTANCE.createDebug(AboutPreferencesEntry.this);
                 } else if (id == tikTokRow) {
                     Browser.openUrl(getContext(), Constants.TIKTOK_URL);
                 } else if (id == githubRow) {
@@ -225,13 +228,14 @@ public class AboutPreferencesEntry extends BaseCGPreferencesEntry {
 
         ArrayList<AboutHeaderView.Link> project = new ArrayList<>();
         if (!CherrygramCoreConfig.isStandalonePremiumBuild()) {
-            String source = "commit " + BuildConfig.GIT_COMMIT_HASH.substring(0, 8);
+            String source = "commit " + BuildConfig.GIT_COMMIT_HASH.substring(0, Math.min(8, BuildConfig.GIT_COMMIT_HASH.length()));
             if (CherrygramCoreConfig.isStandaloneBetaBuild() || CherrygramCoreConfig.isDevBuild()) {
                 source = "GitHub";
             }
             project.add(new AboutHeaderView.Link(githubRow, R.drawable.github_cat, getString(R.string.CGP_Source), source));
         }
         project.add(new AboutHeaderView.Link(crowdinRow, R.drawable.msg_translate_solar, getString(R.string.CGP_Crowdin), "Crowdin"));
+        project.add(new AboutHeaderView.Link(debugPrefsRow, R.drawable.settings_tube_filled_solar, "Debug // W.I.P", null));
         projectGroup = headerView.createGroup(getString(R.string.CGP_About_Project), null, project, 11);
 
         footerView = new AboutHeaderView.FullWidthLayout(context);

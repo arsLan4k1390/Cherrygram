@@ -14,10 +14,8 @@ import static org.telegram.messenger.LocaleController.getString;
 import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applySpan;
 
 import android.content.Context;
-import android.util.Size;
 import android.view.View;
 
-import androidx.camera.video.Quality;
 
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
@@ -29,16 +27,9 @@ import org.telegram.ui.SettingsActivity;
 import org.telegram.utils.settings.SharedSettings;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-import uz.unnarsx.cherrygram.camera.CameraTypeSelector;
 import uz.unnarsx.cherrygram.camera.CameraXUtils;
 import uz.unnarsx.cherrygram.camera.roundvideo.VideoMessagesHelper;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
@@ -50,7 +41,7 @@ import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
 
 public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
 
-    private final int cameraTypeSelectorRow = 0;
+    private final int cameraTypeSelectorRow = 21;
 
     private final int disableAttachCameraRow = 1;
     private final int cameraAspectRatioRow = 2;
@@ -59,7 +50,6 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
     private final int rearCamRow = 4;
     private final int startFromUltraWideRow = 5;
 
-    private final int cameraXQualityRow = 6;
     private final int cameraXFpsRangeRow = 7;
 
     private final int cameraEnhancementsRow = 8;
@@ -102,20 +92,8 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        if (CameraXUtils.isCameraXSupported()) {
-            items.add(UItem.asHeader(getString(R.string.CP_CameraType)));
-            items.add(SettingsHelper.asCustomWithBackground(new CameraTypeSelector(getContext()) {
-                @Override
-                protected void onSelectedCamera(int cameraSelected) {
-                    super.onSelectedCamera(cameraSelected);
-
-                    CherrygramCameraConfig.INSTANCE.setCameraType(cameraSelected);
-
-                    updateRows(true);
-                }
-            })
-                .slug("cameraType")
-            );
+        if (getContext().getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
+            items.add(UItem.asButton(cameraTypeSelectorRow, getString(R.string.CP_CameraType), getCameraName()).slug("cameraType"));
             items.add(UItem.asShadow(null));
         }
 
@@ -183,9 +161,6 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
         if (CameraXUtils.isCurrentCameraCameraX() || CameraXUtils.isCurrentCameraCamera2()) {
             items.add(UItem.asShadow(null));
             if (CameraXUtils.isCurrentCameraCameraX()) {
-                items.add(UItem.asButton(cameraXQualityRow, getString(R.string.CP_CameraQuality), CherrygramCameraConfig.INSTANCE.getCameraResolution() + "p")
-                        .slug("cameraQuality")
-                );
                 if (CherrygramCameraConfig.INSTANCE.getUseNewEncoder()) {
                     items.add(UItem.asButton(newEncoderBitrateRow, getString(R.string.RoundVideoBitrate), formatBitrate(SharedSettings.roundVideoVideoBitrate.get()))
                             .slug("bitrate")
@@ -273,7 +248,16 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == disableAttachCameraRow) {
+        if (item.id == cameraTypeSelectorRow) {
+            // Only offer backends actually present in the public source distribution.
+            int[] backends = {CherrygramCameraConfig.TELEGRAM_CAMERA, CherrygramCameraConfig.CAMERA_2, CherrygramCameraConfig.SYSTEM_CAMERA};
+            ArrayList<String> labels = new ArrayList<>();
+            for (int backend : backends) labels.add(cameraName(backend));
+            PopupHelper.show(labels, getString(R.string.CP_CameraType), labels.indexOf(getCameraName()), getContext(), i -> {
+                CherrygramCameraConfig.INSTANCE.setCameraType(backends[i]);
+                updateRows(true);
+            }, getResourceProvider());
+        } else if (item.id == disableAttachCameraRow) {
             CherrygramCameraConfig.INSTANCE.setDisableAttachCamera(!CherrygramCameraConfig.INSTANCE.getDisableAttachCamera());
             SettingsHelper.updateCheckState(view, CherrygramCameraConfig.INSTANCE.getDisableAttachCamera());
         } else if (item.id == cameraAspectRatioRow) {
@@ -293,26 +277,6 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == startFromUltraWideRow) {
             CherrygramCameraConfig.INSTANCE.setStartFromUltraWideCam(!CherrygramCameraConfig.INSTANCE.getStartFromUltraWideCam());
             SettingsHelper.updateCheckState(view, CherrygramCameraConfig.INSTANCE.getStartFromUltraWideCam());
-        } else if (item.id == cameraXQualityRow) {
-            Map<Quality, Size> availableSizes;
-            try {
-                availableSizes = CameraXUtils.getAvailableVideoSizes();
-            } catch (Exception e) {
-                availableSizes = new HashMap<>();
-            }
-            Stream<Integer> tmp = availableSizes.values().stream().sorted(Comparator.comparingInt(Size::getWidth).reversed()).map(Size::getHeight).distinct();
-            ArrayList<Integer> types = tmp.collect(Collectors.toCollection(ArrayList::new));
-            if (types.isEmpty()) {
-                // Sizes are loaded asynchronously at startup; never show an empty list.
-                CameraXUtils.loadCameraXSizes();
-                types.addAll(Arrays.asList(2160, 1080, 720));
-            }
-            ArrayList<String> arrayList = types.stream().map(p -> p + "p").collect(Collectors.toCollection(ArrayList::new));
-
-            PopupHelper.show(arrayList, getString(R.string.CP_CameraQuality), types.indexOf(CherrygramCameraConfig.INSTANCE.getCameraResolution()), getContext(), i -> {
-                CherrygramCameraConfig.INSTANCE.setCameraResolution(types.get(i));
-                SettingsHelper.updateButtonValue(view, CherrygramCameraConfig.INSTANCE.getCameraResolution() + "p");
-            });
         } else if (item.id == cameraXFpsRangeRow) {
             ArrayList<String> configStringKeys = new ArrayList<>();
             ArrayList<Integer> configValues = new ArrayList<>();
@@ -460,11 +424,14 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
     }
 
     public static String getCameraName() {
-        return switch (CherrygramCameraConfig.INSTANCE.getCameraType()) {
-            case CherrygramCameraConfig.TELEGRAM_CAMERA -> "Telegram";
-            case CherrygramCameraConfig.CAMERA_X -> "CameraX";
+        return cameraName(CherrygramCameraConfig.INSTANCE.getCameraType());
+    }
+
+    private static String cameraName(int backend) {
+        return switch (backend) {
+            case CherrygramCameraConfig.SYSTEM_CAMERA -> getString(R.string.CP_CameraTypeSystem);
             case CherrygramCameraConfig.CAMERA_2 -> "Camera 2 (Telegram)";
-            default -> getString(R.string.CP_CameraTypeSystem);
+            default -> "Telegram";
         };
     }
 

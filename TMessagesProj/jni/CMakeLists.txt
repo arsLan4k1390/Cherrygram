@@ -105,7 +105,6 @@ add_subdirectory(
 
 #tgnet
 add_library(tgnet STATIC
-        security/secure_validator.cpp
         openssl/aes_ige.c
         tgnet/ApiScheme.cpp
         tgnet/BuffersStorage.cpp
@@ -211,13 +210,11 @@ target_include_directories(breakpad PUBLIC
 
 #voip
 include(${CMAKE_HOME_DIRECTORY}/voip/CMakeLists.txt)
-include(${CMAKE_HOME_DIRECTORY}/colorado/CMakeLists.txt)
 
 set(NATIVE_LIB "tmessages.49")
 
 #tmessages
 add_library(${NATIVE_LIB} SHARED
-        security/secure_validator.cpp
         jni.c
         audio.c
         webm_encoder.c
@@ -235,6 +232,11 @@ add_library(${NATIVE_LIB} SHARED
         tde2e/bridge.cpp
         tests.cpp
 )
+
+option(CHERRYGRAM_RUST_PIXELS "Use the Rust bitmap alpha-invert kernel" OFF)
+if (CHERRYGRAM_RUST_PIXELS)
+    include(pixels/alpha_invert.cmake)
+endif()
 
 # HTML widgets are libtwidget.so, apart from the client library: the isolated engine process loads only it
 # (WidgetEngineService), the client never does. What the client needs of the same code (the gesture policy, the CPU
@@ -334,7 +336,6 @@ target_link_libraries(${NATIVE_LIB}
         EGL
         android
         OpenSLES
-        colorado
         cpufeatures
         breakpad)
 

@@ -49,6 +49,8 @@ import org.telegram.ui.Components.RLottieImageView;
 import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.MainTabsLayout;
 
+import uz.unnarsx.cherrygram.core.ui.glass.IosTabLens;
+
 import me.vkryl.android.AnimatorUtils;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
@@ -135,6 +137,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     private boolean hasGestureSelectedOverride;
     private float gestureSelectedOverride;
+    private final IosTabLens tabLens = new IosTabLens();
     private boolean skipDrawSelector;
 
     public void setGestureSelectedOverride(float gestureSelectedOverride, boolean allow) {
@@ -164,6 +167,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             canvas.save();
             canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
             canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
+            tabLens.draw(canvas, 0, 0, viewWidth, getHeight(), resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark(), alpha);
             canvas.restore();
         }
 
@@ -436,6 +440,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     public static GlassTabView createAvatar(Context context, Theme.ResourcesProvider resourcesProvider, int currentAccount, @StringRes int stringRes) {
         GlassTabView tab = new GlassTabView(context);
+        tab.resourcesProvider = resourcesProvider;
         if (CherrygramAppearanceConfig.INSTANCE.getShowMainTabsTitle()) {
             tab.textView.setText(LocaleController.getString(stringRes));
         } else {

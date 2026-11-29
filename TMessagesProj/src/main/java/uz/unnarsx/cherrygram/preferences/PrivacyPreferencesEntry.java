@@ -9,6 +9,7 @@
 
 package uz.unnarsx.cherrygram.preferences;
 
+import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Intent;
@@ -19,26 +20,31 @@ import android.view.View;
 import androidx.biometric.BiometricPrompt;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.R;
+import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_account;
+import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.PrivacyControlActivity;
 import org.telegram.ui.UsersSelectActivity;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
+import uz.unnarsx.cherrygram.chats.archive.DeletedMessageArchive;
 import uz.unnarsx.cherrygram.core.CGBiometricPrompt;
 import uz.unnarsx.cherrygram.core.CherrygramLogger;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
+import uz.unnarsx.cherrygram.core.configs.GhostMode;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
-import uz.unnarsx.cherrygram.misc.Constants;
 import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
 
 public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
@@ -58,6 +64,21 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
     private final int googleAnalyticsRow = 10;
     private final int deleteAccountRow = 11;
 
+    private static final int GHOST = 12, GHOST_EXCEPTIONS = 13, HIDE_ONLINE = 14, ONLINE_RULES = 15;
+    private static final int ARCHIVE = 16, CLEAR_ARCHIVE = 17, APPLY_ONLINE_LIST = 18;
+    public enum Section { ALL, GHOST, DELETED }
+    private final Section section;
+
+    public PrivacyPreferencesEntry() {
+        this(Section.ALL);
+    }
+
+    public PrivacyPreferencesEntry(Section section) {
+        this.section = section;
+    }
+
+    private boolean applyingOnlineList;
+
     private final int hideArchivedStoriesRow = 1390;
 
     private boolean expandedBiometricSection = false;
@@ -69,22 +90,31 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
     @Override
     protected CharSequence getTitle() {
         FirebaseAnalyticsHelper.INSTANCE.trackEventWithEmptyBundle("privacy_preferences_screen");
-        return getString(R.string.SettingsPrivacySecurity);
+        return getString(switch (section) {
+            case GHOST -> R.string.CG_GhostMode;
+            case DELETED -> R.string.CG_DeletedMessagesSettings;
+            default -> R.string.SettingsPrivacySecurity;
+        });
     }
 
     @Override
     protected String getKey() {
-        return DeeplinkHelper.DeepLinksRepo.CG_Privacy;
+        return switch (section) {
+            case GHOST -> DeeplinkHelper.DeepLinksRepo.CG_Ghost;
+            case DELETED -> DeeplinkHelper.DeepLinksRepo.CG_Deleted;
+            default -> DeeplinkHelper.DeepLinksRepo.CG_Privacy;
+        };
     }
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        if (section != Section.DELETED) addGhostRows(items);
+        if (section != Section.GHOST) addArchiveRows(items);
+        if (section != Section.ALL) return;
+
         items.add(UItem.asHeader(getString(R.string.FilterChats)));
-        if ((CherrygramCoreConfig.isStandalonePremiumBuild() || CherrygramCoreConfig.isDevBuild()) && (getUserConfig().clientUserId == 6578415824L || getUserConfig().clientUserId == Constants.Cherrygram_Owner)) {
-            items.add(SettingsHelper.asSwitchCG(hideArchivedStoriesRow, "Скрыть архивированные истории", "Скрывает раздел архивированных историй в профиле")
-                    .setChecked(CherrygramPrivacyConfig.INSTANCE.getHideArchivedStories())
-            );
-        }
+        items.add(SettingsHelper.asSwitchCG(hideArchivedStoriesRow, getString(R.string.CG_HideArchivedStories), getString(R.string.CG_HideArchivedStoriesInfo))
+                .setChecked(CherrygramPrivacyConfig.INSTANCE.getHideArchivedStories()));
         items.add(SettingsHelper.asSwitchCG(hideArchiveFromChatsListRow, getString(R.string.SP_HideArchive), getString(R.string.SP_HideArchive_Desc))
                 .setChecked(CherrygramPrivacyConfig.INSTANCE.getHideArchiveFromChatsList())
                 .slug("hideArchive")
@@ -174,9 +204,76 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(UItem.asShadow(null));
     }
 
+    private void addGhostRows(ArrayList<UItem> items) {
+        GhostMode ghost = getMessagesController().ghostMode;
+        items.add(UItem.asHeader(getString(R.string.SP_Header_Privacy)));
+        items.add(SettingsHelper.asSwitchCG(GHOST, getString(R.string.CG_GhostMode), getString(R.string.CG_GhostModeInfo))
+                .setChecked(ghost.isEnabled()).setEnabled(!applyingOnlineList).slug("ghostMode"));
+        if (ghost.isEnabled()) {
+            int count = ghost.getExceptions().size();
+            items.add(UItem.asButton(GHOST_EXCEPTIONS, getString(R.string.CG_GhostExceptions), String.valueOf(count)).setEnabled(!applyingOnlineList));
+            items.add(SettingsHelper.asSwitchCG(HIDE_ONLINE, getString(R.string.CG_GhostHideOnline), getString(R.string.CG_GhostHideOnlineInfo))
+                    .setChecked(ghost.hideOnline()).setEnabled(!applyingOnlineList));
+            if (count > 0) items.add(UItem.asButton(APPLY_ONLINE_LIST, getString(R.string.CG_GhostApplyOnlineList)).setEnabled(!applyingOnlineList));
+            items.add(UItem.asButton(ONLINE_RULES, getString(R.string.PrivacyLastSeen)).setEnabled(!applyingOnlineList));
+            items.add(UItem.asShadow(getString(R.string.CG_GhostLimits)));
+        }
+    }
+
+    private void addArchiveRows(ArrayList<UItem> items) {
+        boolean archiveEnabled = DeletedMessageArchive.isEnabled(currentAccount);
+        items.add(SettingsHelper.asSwitchCG(ARCHIVE, getString(R.string.CG_ArchiveDeletedText), getString(R.string.CG_ArchiveDeletedTextInfo))
+                .setChecked(archiveEnabled).slug("deletedText"));
+        if (archiveEnabled) items.add(UItem.asButton(CLEAR_ARCHIVE, R.drawable.msg_delete, getString(R.string.CG_ClearDeletedArchive)));
+        items.add(UItem.asShadow(null));
+    }
+
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == hideArchivedStoriesRow) {
+        GhostMode ghost = getMessagesController().ghostMode;
+        if (!item.enabled) return;
+        if (item.id == GHOST) {
+            ghost.setEnabled(!ghost.isEnabled());
+            getMessagesController().onGhostSettingsChanged();
+            updateRows(true);
+        } else if (item.id == GHOST_EXCEPTIONS) {
+            final long owner = getUserConfig().getClientUserId();
+            UsersSelectActivity picker = new UsersSelectActivity(true, ghost.getExceptions(), 0).asGhostExceptions();
+            picker.setCurrentAccount(currentAccount);
+            picker.setDelegate((ids, unused) -> {
+                if (owner == 0 || owner != getUserConfig().getClientUserId()) return;
+                ghost.setExceptions(ids);
+                getMessagesController().onGhostSettingsChanged();
+                updateRows(true);
+            });
+            presentFragment(picker);
+        } else if (item.id == HIDE_ONLINE) {
+            ghost.setHideOnline(!ghost.hideOnline());
+            getMessagesController().onGhostSettingsChanged();
+            updateRows(true);
+        } else if (item.id == APPLY_ONLINE_LIST) {
+            ArrayList<Long> ids = ghost.getExceptions();
+            long owner = getUserConfig().getClientUserId();
+            showDialog(new AlertDialog.Builder(getContext(), getResourceProvider())
+                    .setTitle(getString(R.string.CG_GhostApplyOnlineList))
+                    .setMessage(formatString(R.string.CG_GhostApplyOnlineListInfo, ids.size()))
+                    .setNegativeButton(getString(R.string.Cancel), null)
+                    .setPositiveButton(getString(R.string.CG_Apply), (d, w) -> applyOnlineList(owner, ids)).create());
+        } else if (item.id == ONLINE_RULES) {
+            getContactsController().loadPrivacySettings();
+            PrivacyControlActivity rules = new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_LASTSEEN);
+            rules.setCurrentAccount(currentAccount);
+            presentFragment(rules);
+        } else if (item.id == ARCHIVE) {
+            if (DeletedMessageArchive.isEnabled(currentAccount)) {
+                confirmClearArchive(true);
+            } else {
+                DeletedMessageArchive.setEnabled(currentAccount, true);
+                updateRows(true);
+            }
+        } else if (item.id == CLEAR_ARCHIVE) {
+            confirmClearArchive(false);
+        } else if (item.id == hideArchivedStoriesRow) {
             CherrygramPrivacyConfig.INSTANCE.setHideArchivedStories(!CherrygramPrivacyConfig.INSTANCE.getHideArchivedStories());
             SettingsHelper.updateCheckState(view, CherrygramPrivacyConfig.INSTANCE.getHideArchivedStories());
 
@@ -316,6 +413,76 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
         UsersSelectActivity activity = new UsersSelectActivity(true, chatsList, 0);
         activity.asLockedChats();
         return activity;
+    }
+
+    // Telegram has no per-peer updateStatus. Only replace its account-wide Last Seen rules on explicit confirmation.
+    private void applyOnlineList(long owner, ArrayList<Long> ids) {
+        GhostMode ghost = getMessagesController().ghostMode;
+        if (applyingOnlineList || owner == 0 || owner != getUserConfig().getClientUserId() || !ghost.isEnabled() || ids.isEmpty()) return;
+        HashSet<Long> expected = new HashSet<>(ids);
+        if (!expected.equals(new HashSet<>(ghost.getExceptions()))) return;
+        TLRPC.TL_inputPrivacyValueAllowUsers allowed = new TLRPC.TL_inputPrivacyValueAllowUsers();
+        for (long id : ids) {
+            TLRPC.User user = getMessagesController().getUser(id);
+            if (user == null || user.deleted || id == owner) {
+                BulletinFactory.of(this).createErrorBulletin(getString(R.string.CG_GhostOnlineListUnavailable)).show();
+                return; // Never submit an incomplete list.
+            }
+            allowed.users.add(getMessagesController().getInputUser(user));
+        }
+        TL_account.setPrivacy req = new TL_account.setPrivacy();
+        req.key = new TLRPC.TL_inputPrivacyKeyStatusTimestamp();
+        req.rules.add(allowed);
+        req.rules.add(new TLRPC.TL_inputPrivacyValueDisallowAll());
+        applyingOnlineList = true;
+        ghost.setHideOnline(true); // Stay offline until the server confirms the requested visibility.
+        getMessagesController().onGhostSettingsChanged();
+        updateRows(true);
+        getConnectionsManager().sendRequest(req, (res, error) -> AndroidUtilities.runOnUIThread(() -> {
+            applyingOnlineList = false;
+            if (owner != getUserConfig().getClientUserId()) return;
+            if (error == null && res instanceof TL_account.privacyRules rules) {
+                getMessagesController().putUsers(rules.users, false);
+                getMessagesController().putChats(rules.chats, false);
+                getContactsController().setPrivacyRules(rules.rules, ContactsController.PRIVACY_RULES_TYPE_LASTSEEN);
+                if (!isFinished && ghost.isEnabled() && expected.equals(new HashSet<>(ghost.getExceptions()))) {
+                    if (matchesOnlineList(rules.rules, expected)) {
+                        ghost.useConfirmedOnlineList();
+                        getMessagesController().onGhostSettingsChanged();
+                    } else {
+                        BulletinFactory.of(this).createErrorBulletin(getString(R.string.CG_GhostOnlineListUnavailable)).show();
+                    }
+                }
+            } else if (!isFinished) {
+                BulletinFactory.of(this).createErrorBulletin(getString(R.string.ErrorOccurred)).show();
+            }
+            if (!isFinished) updateRows(true);
+        }), ConnectionsManager.RequestFlagFailOnServerErrors);
+    }
+
+    private static boolean matchesOnlineList(ArrayList<TLRPC.PrivacyRule> rules, Set<Long> expected) {
+        Set<Long> allowed = new HashSet<>();
+        boolean denyOthers = false;
+        for (TLRPC.PrivacyRule rule : rules) {
+            if (rule instanceof TLRPC.TL_privacyValueAllowUsers users && !denyOthers) allowed.addAll(users.users);
+            else if (rule instanceof TLRPC.TL_privacyValueDisallowAll) denyOthers = true;
+            else return false;
+        }
+        return denyOthers && expected.equals(allowed);
+    }
+
+    private void confirmClearArchive(boolean disable) {
+        showDialog(new AlertDialog.Builder(getContext(), getResourceProvider())
+                .setTitle(getString(disable ? R.string.CG_DisableDeletedArchive : R.string.CG_ClearDeletedArchive))
+                .setMessage(getString(R.string.CG_ClearDeletedArchiveInfo))
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .setPositiveButton(getString(R.string.Delete), (dialog, which) -> {
+                    if (disable) DeletedMessageArchive.setEnabled(currentAccount, false);
+                    DeletedMessageArchive.clear(currentAccount, getUserConfig().getClientUserId(), ok -> {
+                        if (!isFinished && !ok) BulletinFactory.of(this).createErrorBulletin(getString(R.string.ErrorOccurred)).show();
+                    });
+                    updateRows(true);
+                }).create());
     }
 
     private void testFingerprint() {

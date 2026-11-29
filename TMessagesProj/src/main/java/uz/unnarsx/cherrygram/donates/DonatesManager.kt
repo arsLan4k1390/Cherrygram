@@ -271,7 +271,6 @@ object DonatesManager {
             if (userConfig != null && userConfig.isClientActivated && userId != 0L) {
                 if (didUserDonateForMarketplace(userId)) {
                     if (CherrygramCoreConfig.isDevBuild()) println("Account's ID is in the list: $userId")
-                    CherrygramCoreConfig.showNotifications = true
                     return true
                 } else {
                     if (CherrygramCoreConfig.isDevBuild()) println("Account's ID is not in the list: $userId")
@@ -488,7 +487,6 @@ object DonatesManager {
 
     private fun canAccess(file: File): Boolean {
         val can = file.canRead() && file.canWrite()
-        if (!can) CherrygramCoreConfig.showNotifications = false
         return can
     }
 

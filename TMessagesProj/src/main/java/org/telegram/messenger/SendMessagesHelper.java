@@ -8162,6 +8162,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             return;
         }
 
+        final long sendOwner = getUserConfig().getClientUserId();
         newMsgObj.reqId = getConnectionsManager().sendRequest(req, (response, error) -> {
             if (error != null && (req instanceof TLRPC.TL_messages_sendMedia || req instanceof TL_ephemeral.TL_sendMessage || req instanceof TLRPC.TL_messages_editMessage || req instanceof TLRPC.TL_messages_addPollAnswer) && FileRefController.isFileRefError(error.text)) {
                 if (FileRefController.isFileRefErrorCover(error.text)) {
@@ -8530,6 +8531,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         }
 
                         if (!isSentError) {
+                            if (!scheduled && !currentSchedule && req instanceof TLRPC.TL_messages_sendMessage &&
+                                    newMsgObj.quick_reply_shortcut == null && newMsgObj.quick_reply_shortcut_id == 0 &&
+                                    !MessageObject.isEphemeral(newMsgObj) && !TextUtils.isEmpty(newMsgObj.message)) {
+                                getMessagesController().onGhostReplySent(sendOwner, newMsgObj.dialog_id, newMsgObj.id);
+                            }
                             getStatsController().incrementSentItemsCount(ApplicationLoader.getCurrentNetworkType(), StatsController.TYPE_MESSAGES, 1);
                             newMsgObj.send_state = MessageObject.MESSAGE_SEND_STATE_SENT;
                             newMsgObj.errorNewPriceStars = 0;

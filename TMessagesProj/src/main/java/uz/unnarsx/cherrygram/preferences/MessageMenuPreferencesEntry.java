@@ -12,13 +12,10 @@ package uz.unnarsx.cherrygram.preferences;
 import static org.telegram.messenger.LocaleController.getString;
 
 import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyNewSpan;
-import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyProSpan;
 
 import android.os.Build;
 import android.view.View;
 
-import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.R;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
@@ -26,11 +23,9 @@ import org.telegram.ui.Components.UniversalAdapter;
 import java.util.ArrayList;
 
 import uz.unnarsx.cherrygram.chats.CGMessageMenuInjector;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
-import uz.unnarsx.cherrygram.donates.DonatesManager;
 import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
 
 public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
@@ -58,20 +53,16 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        boolean requireDonate = !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
-        boolean requireDonate2 = !DonatesManager.INSTANCE.checkAllDonatedAccounts() && !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !org.telegram.messenger.AndroidUtilities.isTablet()) {
             items.add(UItem.asHeader(getString(R.string.AP_Header_Appearance)));
             items.add(
                     SettingsHelper.asSwitchCG
                             (
                                     enableNewMessageMenuRow,
-                                    applyProSpan(getString(R.string.CP_BlurMessageMenu), getResourceProvider()),
+                                    getString(R.string.CP_BlurMessageMenu),
                                     getString(R.string.CP_BlurMessageMenu_Desc)
                             )
                     .setChecked(CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground())
-                    .setLocked(requireDonate)
                     .slug("iosMsgMenu")
             );
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -109,12 +100,6 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
                     .setEnabled(CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground())
                     .slug("rememberKbdState")
             );
-            /*if (CherrygramCoreConfig.isDevBuild()) {
-                items.add(SettingsHelper.asSwitchCG(fixAnimationDurationRow, "Fix animation duration")
-                        .setChecked(CherrygramMessagesConfig.INSTANCE.getFixMsgMenuAnimation())
-                        .setEnabled(CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground())
-                );
-            }*/
             items.add(UItem.asShadow(null));
         }
 
@@ -126,11 +111,10 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
                 SettingsHelper.asSwitchCG
                         (
                             messageMenuItemsCompactViewRow,
-                            applyProSpan(getString(R.string.CP_MessageMenuCompactLayout), getResourceProvider()),
-                            getString(R.string.CP_MessageMenuCompactLayout_Desc) + "\n\n" + getString(R.string.CP_MessageMenuCompactLayout_Dot)
+                            getString(R.string.CP_MessageMenuCompactLayout),
+                            getString(R.string.CP_MessageMenuCompactLayout_Desc)
                         )
                 .setChecked(CherrygramMessagesConfig.INSTANCE.getMsgMenuItemsCompactView())
-                .setLocked(requireDonate2)
                 .slug("compactMsgMenu")
         );
         items.add(UItem.asShadow(null));
@@ -138,22 +122,8 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        boolean requireDonate;
-
-        if (item.id == messageMenuItemsCompactViewRow) {
-            requireDonate = !DonatesManager.INSTANCE.checkAllDonatedAccounts() && !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
-        } else {
-            requireDonate = !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
-        }
-
         var holder = listView.findViewHolderForAdapterPosition(position);
         if (holder == null || !listView.adapter.isEnabled(holder)) {
-            return;
-        }
-        if (requireDonate && item.id != messageMenuItemsRow) {
-            AndroidUtilities.shakeViewSpring(view);
-            BotWebViewVibrationEffect.APP_ERROR.vibrate();
-            showDonateBulletin();
             return;
         }
 
@@ -174,9 +144,6 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == rememberKeyboardStateRow) {
             CherrygramMessagesConfig.INSTANCE.setRememberKeyboardState(!CherrygramMessagesConfig.INSTANCE.getRememberKeyboardState());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getRememberKeyboardState());
-        } else if (item.id == fixAnimationDurationRow) {
-            CherrygramMessagesConfig.INSTANCE.setFixMsgMenuAnimation(!CherrygramMessagesConfig.INSTANCE.getFixMsgMenuAnimation());
-            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getFixMsgMenuAnimation());
         } else if (item.id == messageMenuItemsRow) {
             CGMessageMenuInjector.INSTANCE.showMessageMenuItemsConfigurator(this);
         } else if (item.id == messageMenuItemsCompactViewRow) {

@@ -65,13 +65,7 @@ android {
     }
 
     signingConfigs {
-        debug {
-            storeFile file('../Your_Key.jks')
-            storePassword 'Your_Password'
-            keyAlias 'Your_Alias'
-            keyPassword 'Your_Password'
-        }
-
+        // Local debug builds use the Android plugin's per-developer debug keystore.
         release {
             storeFile file('../Your_Key.jks')
             storePassword 'Your_Password'
@@ -90,7 +84,7 @@ android {
         debug {
             debuggable true
             jniDebuggable true
-            signingConfig signingConfigs.release
+            signingConfig signingConfigs.debug
 //            applicationIdSuffix ".beta"
             minifyEnabled false
             shrinkResources false
@@ -243,7 +237,8 @@ static def loadEnv(filePath) {
     return env
 }
 
-def env = loadEnv("${project.rootDir}/secrets_for_ci.env")
+def envFile = rootProject.file('secrets_for_ci.env')
+def env = loadEnv((envFile.exists() ? envFile : rootProject.file('secrets_for_ci.env.example')).path)
 
 env.each { key, value ->
     ext."$key" = value

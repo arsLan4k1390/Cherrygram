@@ -47,6 +47,8 @@ import uz.unnarsx.cherrygram.preferences.helpers.TelegramSettingsHelper;
 
 public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
 
+    private final int themePickerRow = 14;
+    private static final int IOS_GLASS = 15;
     private final int centerTitleRow = 1;
     private final int hideSearchBar = 2;
     private final int snowflakesRow = 3;
@@ -98,6 +100,9 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.AP_Header_Appearance)));
+        items.add(SettingsHelper.asSwitchCG(IOS_GLASS, getString(R.string.CG_IosLiquidGlass), getString(R.string.CG_IosLiquidGlassInfo))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getIosGlass()).slug("liquidGlass"));
+        items.add(UItem.asButton(themePickerRow, getString(R.string.CG_AppearanceThemes), Theme.getCurrentTheme().getName()));
         items.add(UItem.asButton(iconPackRow, getString(R.string.AP_IconReplacements), getIconPackValueText())
                 .slug("iconPack")
         );
@@ -208,7 +213,16 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == glareEffectsSectionRow) {
+        if (item.id == IOS_GLASS) {
+            boolean enabled = !CherrygramAppearanceConfig.INSTANCE.getIosGlass();
+            CherrygramAppearanceConfig.INSTANCE.setIosGlass(enabled);
+            // Every live GlassEngine and stand-alone drawable tracks this generation.
+            org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
+            SettingsHelper.updateCheckState(view, enabled);
+            fragmentView.invalidate();
+        } else if (item.id == themePickerRow) {
+            presentFragment(new org.telegram.ui.ThemeActivity(org.telegram.ui.ThemeActivity.THEME_TYPE_THEMES_BROWSER));
+        } else if (item.id == glareEffectsSectionRow) {
             expandedGlareEffectsSectionRow = !expandedGlareEffectsSectionRow;
             item.collapsed = !item.collapsed;
 

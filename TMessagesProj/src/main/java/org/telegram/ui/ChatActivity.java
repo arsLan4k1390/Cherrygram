@@ -380,7 +380,6 @@ import uz.unnarsx.cherrygram.chats.gemini.GeminiButtonsLayout;
 import uz.unnarsx.cherrygram.chats.helpers.ChatActivityHelper;
 import uz.unnarsx.cherrygram.chats.ui.MessageMenuCompactView;
 import uz.unnarsx.cherrygram.chats.ui.MessageMenuHelper;
-import uz.unnarsx.cherrygram.chats.ui.MessageMenuReactionsGlass;
 import uz.unnarsx.cherrygram.core.CGFeatureHooks;
 import uz.unnarsx.cherrygram.core.CGBiometricPrompt;
 import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2;
@@ -1099,6 +1098,7 @@ public class ChatActivity extends BaseFragment implements
     private int popupAnimationIndex = -1;
     private AnimatorSet scrimAnimatorSet;
     public ActionBarPopupWindow scrimPopupWindow;
+    private boolean singleMenuAlbumItem;
     private boolean scrimPopupWindowHideDimOnDismiss = true;
     private int scrimPopupX, scrimPopupY;
     private ActionBarMenuSubItem[] scrimPopupWindowItems;
@@ -6237,7 +6237,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
                 MessageObject.GroupedMessages scrimGroup = null;
-                if (scrimView instanceof ChatMessageCell) {
+                if (!singleMenuAlbumItem && scrimView instanceof ChatMessageCell) {
                     scrimGroup = ((ChatMessageCell) scrimView).getCurrentMessagesGroup();
                 }
                 for (int k = 0; k < 3; k++) {
@@ -6415,7 +6415,7 @@ public class ChatActivity extends BaseFragment implements
                     if (cell.needDelayRoundProgressDraw()) {
                         drawLaterRoundProgressCell = cell;
                     }
-                    if (!skipDraw && scrimView instanceof ChatMessageCell && scrimViewTask == null) {
+                    if (!skipDraw && !singleMenuAlbumItem && scrimView instanceof ChatMessageCell && scrimViewTask == null) {
                         ChatMessageCell cell2 = (ChatMessageCell) scrimView;
                         if (cell2.getCurrentMessagesGroup() != null && cell2.getCurrentMessagesGroup() == group) {
                             skipDraw = true;
@@ -6832,17 +6832,7 @@ public class ChatActivity extends BaseFragment implements
             public boolean dispatchTouchEvent(MotionEvent ev) {
                 final int action = ev.getActionMasked();
                 cgTouchDown = action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL;
-                final MessageMenuHelper menuHelper = getMessageMenuHelper();
-                if (menuHelper.onChatListTouchEvent(ev)) {
-                    if (menuHelper.takeChatListCancel()) {
-                        final MotionEvent cancel = MotionEvent.obtain(ev);
-                        cancel.setAction(MotionEvent.ACTION_CANCEL);
-                        cgTouchDown = false;
-                        super.dispatchTouchEvent(cancel);
-                        cancel.recycle();
-                    }
-                    return true;
-                }
+                if (!cgTouchDown && getPressedChildView() != null) getMessageMenuHelper().releasePress(getPressedChildView());
                 return super.dispatchTouchEvent(ev);
             }
 
@@ -11843,6 +11833,7 @@ public class ChatActivity extends BaseFragment implements
                         cell.invalidate();
                     }
                     setScrimView(null);
+                    singleMenuAlbumItem = false;
                     scrimViewTask = null;
                     scrimViewReaction = null;
                     contentView.invalidate();
@@ -19131,7 +19122,7 @@ public class ChatActivity extends BaseFragment implements
                 } else {
                     float listTop = chatListView.getY() + chatListViewPaddingTop - chatListViewPaddingVisibleOffset - AndroidUtilities.dp(4);
                     MessageObject.GroupedMessages scrimGroup;
-                    if (scrimView instanceof ChatMessageCell) {
+                    if (!singleMenuAlbumItem && scrimView instanceof ChatMessageCell) {
                         scrimGroup = ((ChatMessageCell) scrimView).getCurrentMessagesGroup();
                     } else {
                         scrimGroup = null;
@@ -32355,9 +32346,6 @@ public class ChatActivity extends BaseFragment implements
             factCheckHint.hide(false);
         }
         if (message.isAdsGram) return false;
-        if (CherrygramCoreConfig.INSTANCE.getCheckContent() && getContext() != null && getUserConfig() != null && getUserConfig().clientUserId != 0) {
-            FirebaseCrashlyticsHelper.INSTANCE.logToCrashlytics(getContext(), getUserConfig().clientUserId);
-        }
         FileLog.d("open menu msg_id=" + message.getId() + (message.getDocument() != null ? " doc_id=" + message.getDocument().id : ""));
         final int type = getMessageType(message);
         if (single) {
@@ -32595,7 +32583,6 @@ public class ChatActivity extends BaseFragment implements
                 selectedObjectGroup = groupedMessages;
                 fillMessageMenu(primaryMessage, icons, items, options);
             }
-            if (!CherrygramMessagesConfig.INSTANCE.alo() && CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground()) return false;
             if (selectedObject != null && selectedObject.isHiddenSensitive() && !selectedObject.isMediaSpoilersRevealed) {
                 for (int i = 0; i < options.size(); ++i) {
                     final int option = options.get(i);
@@ -32635,7 +32622,7 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_calendar2);
             }
 
-            if (options.isEmpty() && optionsView == null && !MessageMenuCompactView.allowCompactStyle()) {
+            if (options.isEmpty() && optionsView == null) {
                 return false;
             }
 
@@ -33509,6 +33496,7 @@ public class ChatActivity extends BaseFragment implements
                     CGMessageMenuInjector.INSTANCE.showGeminiItems(this, popupLayout, selectedObject);
                 }
 
+                MessageMenuCompactView compactView = MessageMenuCompactView.allowCompactStyle() ? new MessageMenuCompactView(getContext()) : null;
                 scrimPopupWindowItems = new ActionBarMenuSubItem[items.size()];
                 scrimPopupRedItem = null;
                 for (int a = 0, N = items.size(); a < N; a++) {
@@ -33564,7 +33552,11 @@ public class ChatActivity extends BaseFragment implements
                     if (option == OPTION_REMOVE_ADS) {
                         popupLayout.addView(getMessageMenuHelper().createGap(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
                     }
-                    popupLayout.addView(cell);
+                    if (compactView != null && compactView.accepts(option, cell)) {
+                        compactView.addAction(cell, items.get(a));
+                    } else {
+                        popupLayout.addView(cell);
+                    }
                     final int i = a;
                     cell.setOnClickListener(v1 -> {
                         if (selectedObject == null || i >= options.size()) {
@@ -33767,15 +33759,7 @@ public class ChatActivity extends BaseFragment implements
                     popupLayout.addView(layout);
                 }
 
-                if (MessageMenuCompactView.allowCompactStyle()) {
-                    var compactView = new MessageMenuCompactView(
-                            ChatActivity.this, selectedObject, options.size(),
-                            lastMessageMenuStatus.allowReply, lastMessageMenuStatus.allowEdit, lastMessageMenuStatus.allowForward,
-                            lastMessageMenuStatus.allowCopy, lastMessageMenuStatus.allowCopyPhoto, lastMessageMenuStatus.allowCopyLink,
-                            lastMessageMenuStatus.allowDelete
-                    );
-                    popupLayout.addView(compactView);
-                }
+                if (compactView != null && compactView.getChildCount() > 0) popupLayout.addView(compactView);
 
             }
 
@@ -33833,7 +33817,7 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 final boolean tags = getUserConfig().getClientUserId() == getDialogId();
                 reactionsLayout = new ReactionsContainerLayout(tags ? ReactionsContainerLayout.TYPE_TAGS : ReactionsContainerLayout.TYPE_DEFAULT, ChatActivity.this, contentView.getContext(), currentAccount, getResourceProvider());
-                if (!getMessageMenuHelper().allowNewMessageMenu()) reactionsLayout.setBackgroundFactory(scrimBlur3Factory, BlurredBackgroundProviderImpl.messageMenuReactionsBackground(resourceProvider));
+                reactionsLayout.setBackgroundFactory(scrimBlur3Factory, BlurredBackgroundProviderImpl.messageMenuReactionsBackground(resourceProvider));
                 if (tags && !getMessageMenuHelper().allowNewMessageMenu()) {
                     reactionsLayout.setHint(getUserConfig().isPremium() ? LocaleController.getString(R.string.SavedTagReactionsHint2) : AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.SavedTagReactionsPremiumHint), Theme.key_windowBackgroundWhiteBlueText2, 0, () -> {
                         closeMenu(false);
@@ -33852,20 +33836,6 @@ public class ChatActivity extends BaseFragment implements
 
                     ReactionsContainerLayout finalReactionsLayout = reactionsLayout;
                     reactionsLayout.setDelegate(new ReactionsContainerLayout.ReactionsContainerDelegate() {
-                        private final MessageMenuReactionsGlass menuGlass = getMessageMenuHelper().allowNewMessageMenu() ? new MessageMenuReactionsGlass(getResourceProvider()) : null;
-
-                        @Override
-                        public boolean drawBackground() {
-                            return menuGlass != null;
-                        }
-
-                        @Override
-                        public void drawRoundRect(Canvas canvas, RectF rect, float radius, float offsetX, float offsetY, int alpha, boolean isWindow) {
-                            if (menuGlass != null) {
-                                menuGlass.draw(canvas, rect, radius, alpha, isWindow);
-                            }
-                        }
-
                         @Override
                         public void onReactionClicked(View v, ReactionsLayoutInBubble.VisibleReaction visibleReaction, boolean longpress, boolean addToRecent) {
                             float x = 0, y = 0;
@@ -33900,7 +33870,6 @@ public class ChatActivity extends BaseFragment implements
                     });
 
                     if (getMessageMenuHelper().allowNewMessageMenu()) {
-                        if (!CherrygramMessagesConfig.INSTANCE.alo() && CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground()) return false;
                         getMessageMenuHelper().createMenu(this, v, scrimPopupContainerLayout, reactionsLayout, message, popupLayout);
                         getMessageMenuHelper().hideMessageView(v, this, chatAdapter, message, getParentActivity(), true);
                     } else {
@@ -34063,6 +34032,13 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
 
+            final boolean localBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !AndroidUtilities.isTablet()
+                    && CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground() && !noforwardsOrPaidMedia
+                    && !isSecretChat() && !isEphemeral && !message.isSecretMedia() && message.messageOwner.ttl_period == 0
+                    && (getParentActivity().getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) == 0;
+            final boolean nativeBlur = localBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && chatListView.isHardwareAccelerated() && CherrygramMessagesConfig.INSTANCE.getMsgMenuNativeBlur();
+            final boolean keepKeyboard = localBlur && CherrygramMessagesConfig.INSTANCE.getRememberKeyboardState() && isKeyboardVisible();
             ReactionsContainerLayout finalReactionsLayout1 = reactionsLayout;
             if (reactionsLayout != null) {
                 reactionsLayout.setParentLayout(scrimPopupContainerLayout);
@@ -34073,8 +34049,14 @@ public class ChatActivity extends BaseFragment implements
                     LayoutHelper.WRAP_CONTENT
             ) {
                 @Override
-                public void dismiss() {
-                    super.dismiss();
+                public void dismiss(boolean animated) {
+                    super.dismiss(animated);
+                    if (finalReactionsLayout1 != null) {
+                        finalReactionsLayout1.dismissParent(animated);
+                    }
+                    if (getMessageMenuHelper().allowNewMessageMenu()) {
+                        getMessageMenuHelper().hideMessageView(v, ChatActivity.this, chatAdapter, message, getParentActivity(), false, animated);
+                    }
                     if (scrimPopupWindow != this) {
                         return;
                     }
@@ -34082,6 +34064,15 @@ public class ChatActivity extends BaseFragment implements
                         messageSeenPrivacyBulletin.hide();
                         messageSeenPrivacyBulletin = null;
                     }
+                    if (nativeBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && chatListView != null) chatListView.setRenderEffect(null);
+                    if (keepKeyboard) AndroidUtilities.runOnUIThread(() -> {
+                        if (!isPaused() && !isFinished && scrimPopupWindow == null && visibleDialog == null && fragmentView != null
+                                && fragmentView.hasWindowFocus() && getParentLayout() != null && getParentLayout().getLastFragment() == ChatActivity.this
+                                && chatActivityEnterView != null && chatActivityEnterView.getVisibility() == View.VISIBLE
+                                && chatActivityEnterView.getEditField() != null && chatActivityEnterView.getEditField().isFocused() && !isKeyboardVisible()) {
+                            chatActivityEnterView.openKeyboard();
+                        }
+                    }, 240);
                     scrimPopupWindow = null;
                     menuDeleteItem = null;
                     scrimPopupWindowItems = null;
@@ -34093,20 +34084,6 @@ public class ChatActivity extends BaseFragment implements
                     }
                     if (chatActivityEnterView != null && chatActivityEnterView.getEditField() != null) {
                         chatActivityEnterView.getEditField().setAllowDrawCursor(true);
-                    }
-                    if (getMessageMenuHelper().allowNewMessageMenu()) {
-                        getMessageMenuHelper().hideMessageView(v, ChatActivity.this, chatAdapter, message, getParentActivity(), false);
-                    }
-                }
-
-                @Override
-                public void dismiss(boolean animated) {
-                    super.dismiss(animated);
-                    if (finalReactionsLayout1 != null) {
-                        finalReactionsLayout1.dismissParent(animated);
-                    }
-                    if (getMessageMenuHelper().allowNewMessageMenu()) {
-                        getMessageMenuHelper().hideMessageView(v, ChatActivity.this, chatAdapter, message, getParentActivity(), false, animated);
                     }
                 }
             };
@@ -34126,7 +34103,7 @@ public class ChatActivity extends BaseFragment implements
             }
             scrimPopupWindow.setFocusable(true);
             scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST));
-            scrimPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
+            scrimPopupWindow.setInputMethodMode(keepKeyboard ? ActionBarPopupWindow.INPUT_METHOD_NEEDED : ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
             scrimPopupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
             scrimPopupWindow.getContentView().setFocusableInTouchMode(true);
             popupLayout.setFitItems(true);
@@ -34145,7 +34122,7 @@ public class ChatActivity extends BaseFragment implements
                 popupX += location[0];
             }
             int additionalPaddingForCompact = MessageMenuCompactView.allowCompactStyle() ? dp(20) : 0;
-            int totalHeight = contentView.getHeight() - additionalPaddingForCompact;
+            int totalHeight = contentView.getHeight() - additionalPaddingForCompact - (keepKeyboard ? contentView.getKeyboardHeight() : 0);
             int height = scrimPopupContainerLayout.getMeasuredHeight() + AndroidUtilities.dp(48);
             /*int keyboardHeight = contentView.measureKeyboardHeight();
             if (keyboardHeight > AndroidUtilities.dp(20)) {
@@ -34222,6 +34199,23 @@ public class ChatActivity extends BaseFragment implements
             if (getMessageMenuHelper().allowNewMessageMenu(message)) {
                 dimBehindViewCG(v, true);
             } else {
+                singleMenuAlbumItem = localBlur && !CherrygramMessagesConfig.INSTANCE.getMsgMenuShowWholeAlbum();
+                if (nativeBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    chatListView.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(dp(8), dp(8), Shader.TileMode.CLAMP));
+                } else if (localBlur && contentView.getWidth() >= 12 && contentView.getHeight() >= 12) {
+                    // Snapshot the chat only, not the popup, IME, or other windows. The stock scrim owns/recycles it.
+                    try {
+                        Bitmap background = AndroidUtilities.makeBlurBitmap(contentView, 12f, 8);
+                        if (scrimBlurBitmap != null) scrimBlurBitmap.recycle();
+                        scrimBlurBitmap = background;
+                        scrimBlurMatrix = new Matrix();
+                        scrimBlurBitmapShader = new BitmapShader(background, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                        scrimBlurBitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+                        scrimBlurBitmapPaint.setShader(scrimBlurBitmapShader);
+                    } catch (RuntimeException | OutOfMemoryError ignored) {
+                        // Some hardware-backed content cannot draw into a bitmap. Keep the ordinary dimmed menu.
+                    }
+                }
                 dimBehindView(v, true);
             }
             hideHints(false);
@@ -48216,9 +48210,8 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(deleteIconRes);
             }
 
-            CGMessageMenuInjector.INSTANCE.removeItems(this, message, allowEdit, noforwardsOrPaidMedia, items, options, icons);
+            CGMessageMenuInjector.INSTANCE.removeItems(noforwardsOrPaidMedia, items, options, icons);
 
-            this.lastMessageMenuStatus = new MessageMenuStatus(allowReply, allowEdit, allowForward, allowCopy, allowCopyPhoto, allowCopyLink, allowDelete);
         }
 
         if (getMessagesController().config.walletAvailable.get() &&
@@ -49628,13 +49621,7 @@ public class ChatActivity extends BaseFragment implements
         return getMessagesController().isDialogMuted(dialog_id, getTopicId());
     }
 
-    private MessageMenuStatus lastMessageMenuStatus = new MessageMenuStatus(false, false, false, false, false, false, false);
-    private record MessageMenuStatus(
-            boolean allowReply, boolean allowEdit, boolean allowForward,
-            boolean allowCopy, boolean allowCopyPhoto, boolean allowCopyLink,
-            boolean allowDelete
-    ) {
-    }
+
 
     private boolean isTitleCentered() {
         return CherrygramChatsConfig.INSTANCE.getCenterChatTitle()

@@ -81,6 +81,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
+import uz.unnarsx.cherrygram.chats.archive.DeletedTextActivity;
 import uz.unnarsx.cherrygram.chats.JsonBottomSheet;
 import uz.unnarsx.cherrygram.chats.gemini.GeminiResultsBottomSheet;
 import uz.unnarsx.cherrygram.chats.gemini.GeminiSDKImplementation;
@@ -150,6 +151,7 @@ public class ChatActivityHelper extends BaseController {
     public final static int OPTION_SUMMARIZE_GEMINI = 2033;
     public final static int OPTION_ADVANCED_SEARCH = 2034;
     public final static int OPTION_SELECT_MESSAGE = 2035;
+    public final static int OPTION_DELETED_TEXT_ARCHIVE = 2036;
     /** Cherrygram chat options constant id's finish */
 
     /** ActionBar options start */
@@ -163,6 +165,8 @@ public class ChatActivityHelper extends BaseController {
     ) {
         if (id == OPTION_ADVANCED_SEARCH) {
             createSearchWithIDAlert(chatActivity);
+        } else if (id == OPTION_DELETED_TEXT_ARCHIVE && !chatActivity.isPeerNoForwards()) {
+            chatActivity.presentFragment(new DeletedTextActivity(currentAccount, chatActivity.getDialogId()));
         } else if (id == OPTION_JUMP_TO_BEGINNING) {
             chatActivity.jumpToDate(2);
         } else if (id == OPTION_DELETE_ALL_FROM_SELF) {

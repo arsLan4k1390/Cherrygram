@@ -202,6 +202,12 @@ public class GroupCreateSpan extends View implements Theme.Colorable {
             firstName = chat.title;
             imageLocation = ImageLocation.getForUserOrChat(chat, ImageLocation.TYPE_SMALL);
             imageParent = chat;
+        } else if (object instanceof Long) {
+            uid = (Long) object;
+            firstName = String.valueOf(uid);
+            avatarDrawable.setInfo(uid, firstName, null);
+            imageLocation = null;
+            imageParent = null;
         } else if (object instanceof TLRPC.TL_help_country) {
             TLRPC.TL_help_country country = (TLRPC.TL_help_country) object;
             String flag = LocaleController.getLanguageFlag(country.iso2);

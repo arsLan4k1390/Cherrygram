@@ -888,6 +888,11 @@ public class EmojiAnimationsOverlay implements NotificationCenter.NotificationCe
         if (lastTappedMsgId == 0) {
             return;
         }
+        MessagesController controller = MessagesController.getInstance(currentAccount);
+        if (controller.ghostMode.hidesActivity(dialogId, controller.getUserConfig().getClientUserId())) {
+            clearSendingInfo();
+            return;
+        }
         TLRPC.TL_sendMessageEmojiInteraction interaction = new TLRPC.TL_sendMessageEmojiInteraction();
         interaction.msg_id = lastTappedMsgId;
         interaction.emoticon = lastTappedEmoji;
@@ -918,7 +923,7 @@ public class EmojiAnimationsOverlay implements NotificationCenter.NotificationCe
             req.flags |= 1;
         }
         req.action = interaction;
-        req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
+        req.peer = controller.getInputPeer(dialogId);
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, null);
         clearSendingInfo();
     }

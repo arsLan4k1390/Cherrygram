@@ -1,1 +1,3 @@
 TMessagesProj/src/main/assets/WidgetSandbox/** -text
+/gradlew.bat text eol=crlf
+/ports/repro-11.6.0/*.ps1 text eol=crlf

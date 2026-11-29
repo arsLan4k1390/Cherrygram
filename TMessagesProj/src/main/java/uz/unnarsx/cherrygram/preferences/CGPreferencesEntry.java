@@ -12,7 +12,6 @@ package uz.unnarsx.cherrygram.preferences;
 import static org.telegram.messenger.LocaleController.getString;
 
 import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyNewSpan;
-import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyProSpan;
 
 import android.content.Context;
 import android.view.View;
@@ -58,6 +57,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
     private final int proxyRow = 9;
 
     private final int alternativeSupportRow = 10;
+    private static final int GHOST_SETTINGS = 11, DELETED_SETTINGS = 12;
 
     private static final int MENU_EXPORT = 1;
     private static final int MENU_IMPORT = 2;
@@ -202,13 +202,24 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         );
         items.add(UItem.asShadow(null));
 
+        items.add(UItem.asHeader(getString(R.string.SP_Header_Privacy)));
+        items.add(SettingsActivity.SettingCell.Factory.of(GHOST_SETTINGS,
+                IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom,
+                R.drawable.settings_privacy_solar_filled, getString(R.string.CG_GhostMode))
+                .slug(DeeplinkHelper.DeepLinksRepo.CG_Ghost));
+        items.add(SettingsActivity.SettingCell.Factory.of(DELETED_SETTINGS,
+                IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom,
+                R.drawable.msg_delete, getString(R.string.CG_DeletedMessagesSettings))
+                .slug(DeeplinkHelper.DeepLinksRepo.CG_Deleted));
+        items.add(UItem.asShadow(null));
+
         items.add(UItem.asHeader(getString(R.string.DP_Support)));
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         supportRow,
                         0xFFB659FF, 0xFF617CFF,
                         R.drawable.settings_support_filled_solar,
-                        applyProSpan(getString(R.string.DP_DonateBadge), getResourceProvider())
+                        getString(R.string.DP_SupportOptions)
                 )
                 .slug(DeeplinkHelper.DeepLinksRepo.CG_Support_Force)
         );
@@ -249,6 +260,10 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
             CherrygramPreferencesNavigator.INSTANCE.createCamera(this);
         } else if (item.id == experimentalRow) {
             CherrygramPreferencesNavigator.INSTANCE.createExperimental(this);
+        } else if (item.id == GHOST_SETTINGS) {
+            CherrygramPreferencesNavigator.INSTANCE.createGhost(this);
+        } else if (item.id == DELETED_SETTINGS) {
+            CherrygramPreferencesNavigator.INSTANCE.createDeleted(this);
         } else if (item.id == privacyRow) {
             CherrygramPreferencesNavigator.INSTANCE.createPrivacy(this);
         } else if (item.id == aboutRow) {
