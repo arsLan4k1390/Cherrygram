@@ -1,4 +1,16 @@
 cmake_minimum_required(VERSION 3.16)
+project(EclipseGramNative LANGUAGES C CXX)
+
+# This integrity module is local-only and intentionally excluded from public checkouts.
+set(SECURE_VALIDATOR_AVAILABLE FALSE)
+if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/security/secure_validator.cpp"
+        AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/security/secure_validator.hpp"
+        AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/security/skCrypter.hpp")
+    set(SECURE_VALIDATOR_AVAILABLE TRUE)
+    message(STATUS "Optional local secure validator found; enabling integrity hooks")
+else()
+    message(STATUS "Optional local secure validator not found; building without local integrity hooks")
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -105,7 +117,6 @@ add_subdirectory(
 
 #tgnet
 add_library(tgnet STATIC
-        security/secure_validator.cpp
         openssl/aes_ige.c
         tgnet/ApiScheme.cpp
         tgnet/BuffersStorage.cpp
@@ -127,6 +138,10 @@ add_library(tgnet STATIC
         tgnet/ProxyCheckInfo.cpp
         tgnet/Handshake.cpp
         tgnet/Config.cpp)
+if (SECURE_VALIDATOR_AVAILABLE)
+    target_sources(tgnet PRIVATE security/secure_validator.cpp)
+    target_compile_definitions(tgnet PUBLIC ECLIPSEGRAM_HAS_SECURE_VALIDATOR)
+endif()
 target_compile_options(tgnet PUBLIC
         -Wall -frtti -finline-functions -ffast-math -Oz)
 set_target_properties(tgnet PROPERTIES
@@ -224,7 +239,6 @@ set(NATIVE_LIB "tmessages.49")
 
 #tmessages
 add_library(${NATIVE_LIB} SHARED
-        security/secure_validator.cpp
         jni.c
         audio.c
         webm_encoder.c
@@ -242,6 +256,10 @@ add_library(${NATIVE_LIB} SHARED
         tde2e/bridge.cpp
         tests.cpp
 )
+if (SECURE_VALIDATOR_AVAILABLE)
+    target_sources(${NATIVE_LIB} PRIVATE security/secure_validator.cpp)
+    target_compile_definitions(${NATIVE_LIB} PRIVATE ECLIPSEGRAM_HAS_SECURE_VALIDATOR)
+endif()
 
 # HTML widgets are libtwidget.so, apart from the client library: the isolated engine process loads only it
 # (WidgetEngineService), the client never does. What the client needs of the same code (the gesture policy, the CPU
