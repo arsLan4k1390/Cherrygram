@@ -1582,9 +1582,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             applyCgSettings(cgSettings);
 
             hasBackground = iconColorTop != 0 || iconColorBottom != 0;
-            final boolean monet = allowMonet && hasBackground;
-
-            if (monet) {
+            final boolean monet = allowMonet && hasBackground && !cgSettings;
+            if (cgSettings && hasBackground) {
+                iconColorTop = 0xFF67666E;
+                iconColorBottom = 0xFF323137;
+            } else if (monet) {
                 iconColorTop = MonetHelper.getSettingsIconBackgroundColor(iconColorTop);
                 iconColorBottom = MonetHelper.getSettingsIconBackgroundColor(iconColorBottom);
             }

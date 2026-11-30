@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <color name="cg_splash_background_light">#FFFFFF</color>
-    <color name="cg_splash_background_night">#101010</color>
+    <color name="cg_splash_background_light">#070708</color>
+    <color name="cg_splash_background_night">#070708</color>
 
     <style name="Theme.CG.Splash.Base.Light" parent="Theme.TMessages.Start">
         <item name="android:windowSplashScreenBackground">@color/cg_splash_background_light</item>

@@ -494,7 +494,7 @@ public class AppIconsPreferencesEntry extends BaseCGPreferencesEntry implements 
         DefaultDarkThemeProvider() {
             SparseIntArray result = new SparseIntArray();
             try {
-                Theme.ThemeInfo theme = Theme.getTheme("Night");
+                Theme.ThemeInfo theme = Theme.getTheme("AMOLED");
                 if (theme != null) {
                     SparseIntArray colorsNoAccent = Theme.getThemeFileValues(null, theme.assetName, null);
                     result = colorsNoAccent.clone();
@@ -511,6 +511,32 @@ public class AppIconsPreferencesEntry extends BaseCGPreferencesEntry implements 
 
         @Override
         public int getColor(int key) {
+            switch (key) {
+                case Theme.key_windowBackgroundWhiteBlueText:
+                case Theme.key_windowBackgroundWhiteBlueText2:
+                case Theme.key_windowBackgroundWhiteBlueText3:
+                case Theme.key_windowBackgroundWhiteBlueText4:
+                case Theme.key_windowBackgroundWhiteBlueText5:
+                case Theme.key_windowBackgroundWhiteBlueText6:
+                case Theme.key_windowBackgroundWhiteBlueText7:
+                case Theme.key_windowBackgroundWhiteBlueButton:
+                case Theme.key_windowBackgroundWhiteBlueIcon:
+                case Theme.key_windowBackgroundWhiteLinkText:
+                case Theme.key_windowBackgroundWhiteBlueHeader:
+                    return 0xFFE2E1E8;
+                case Theme.key_switchTrackChecked:
+                case Theme.key_switchTrackBlueChecked:
+                case Theme.key_switch2TrackChecked:
+                case Theme.key_checkboxSquareBackground:
+                case Theme.key_radioBackgroundChecked:
+                case Theme.key_checkbox:
+                case Theme.key_featuredStickers_addButton:
+                    return 0xFFB9B9C2;
+                case Theme.key_featuredStickers_addButtonPressed:
+                    return 0xFF8F8F98;
+                case Theme.key_featuredStickers_buttonText:
+                    return 0xFF111113;
+            }
             int index = colors.indexOfKey(key);
             if (index < 0) {
                 int fallbackKey = Theme.getFallbackKeys().get(key, -1);

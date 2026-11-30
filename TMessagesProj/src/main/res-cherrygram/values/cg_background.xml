@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="cg_splash_background">#FFFFFF</color>
-    <color name="cg_splash_navigation_bar">#FFF</color>
-    <color name="cg_background">#9D3254</color>
-    <color name="cg_foreground">#FFFFFF</color>
+    <color name="cg_splash_background">#070708</color>
+    <color name="cg_splash_navigation_bar">#000000</color>
+    <color name="cg_background">#070708</color>
+    <color name="cg_foreground">#E2E1E8</color>
 </resources>

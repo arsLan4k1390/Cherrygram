@@ -149,7 +149,7 @@ public class AlternativeSupportScreen extends BaseCGPreferencesEntry {
             items.add(
                     SettingsActivity.SettingCell.noMonet(SettingsActivity.SettingCell.Factory.of(
                             watchADSRow,
-                            0xFFF6538A, 0xFF581668,
+                            0xFF67666E, 0xFF323137,
                             R.drawable.settings_watch_ads_filled_solar,
                             getString(R.string.CGP_ADS)
                     ))
@@ -170,7 +170,7 @@ public class AlternativeSupportScreen extends BaseCGPreferencesEntry {
             items.add(
                     SettingsActivity.SettingCell.Factory.of(
                             rateInGooglePlayRow,
-                            0xFFE54C7F, 0xFFA33156,
+                            0xFF67666E, 0xFF323137,
                             R.drawable.settings_google_play_logo,
                             getString(R.string.DP_EnjoyingUs),
                             getString(R.string.DP_RateUs),

@@ -60,7 +60,7 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
     protected FrameLayout contentView;
     protected UniversalRecyclerView listView;
     protected LinearLayoutManager layoutManager;
-    protected Theme.ResourcesProvider resourcesProvider;
+    protected Theme.ResourcesProvider resourcesProvider = new AppIconsPreferencesEntry.DefaultDarkThemeProvider();
     protected View actionBarFadeView;
     protected FrameLayout actionBarContainer;
     protected ActionBarMenuItem searchItem;
@@ -222,9 +222,6 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
 
     @Override
     public void setParentLayout(INavigationLayout layout) {
-        if (layout != null && layout.getLastFragment() != null) {
-            resourcesProvider = layout.getLastFragment().getResourceProvider();
-        }
         super.setParentLayout(layout);
     }
 

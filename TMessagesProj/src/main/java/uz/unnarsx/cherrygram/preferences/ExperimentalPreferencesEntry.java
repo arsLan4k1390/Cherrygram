@@ -263,7 +263,7 @@ public class ExperimentalPreferencesEntry extends BaseCGPreferencesEntry {
                 .slug("hideVideoTimestamp")
         );
 
-        items.add(UItem.asShadow("* Cherrygram's feature."));
+        items.add(UItem.asShadow("An EclipseGram feature."));
     }
 
     @Override

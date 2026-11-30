@@ -151,7 +151,7 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
                         SettingsActivity.SettingCell.Factory.of(
                                 newEncoderSettingsRow,
                                 0xFFF45255, 0xFFDF3955,
-                                R.drawable.settings_camera_filled_solar,
+                                R.drawable.eclipse_settings_camera,
                                 getString(R.string.RoundVideoSettings),
                                 getString(R.string.Settings),
                                 true

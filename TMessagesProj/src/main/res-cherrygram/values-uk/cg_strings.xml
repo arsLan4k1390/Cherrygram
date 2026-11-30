@@ -2,7 +2,7 @@
 <resources>
     <!-- by t.me/arsLan-->
     <string name="CG_FollowChannelTitle">Підписатися на офіційний канал</string>
-    <string name="CG_FollowChannelInfo">Долучайтеся до нашого каналу, щоб бути в курсі всіх новин та можливостей Cherrygram!</string>
+    <string name="CG_FollowChannelInfo">Долучайтеся до нашого каналу, щоб бути в курсі всіх новин та можливостей EclipseGram!</string>
     <string name="CG_DoNotRemindAgain">Не нагадувати</string>
     <!--Telegram screens-->
     <string name="CG_SwitchedToAccount">Переключився на %1$s</string>
@@ -15,14 +15,14 @@
     <string name="CG_RegistrationDateFailed">Помилка отримання дати реєстрації.</string>
     <string name="CG_HiddenGifts">Приховані подарунки</string>
     <!--Sign in screen-->
-    <string name="CG_PrivacyAccept">Я погоджуюся з **Політикою конфіденційності Cherrygram**</string>
-    <string name="CG_PrivacyNotAccepted">Будь ласка, прийміть Політику конфіденційності Cherrygram, щоб продовжити</string>
+    <string name="CG_PrivacyAccept">Я погоджуюся з **Політикою конфіденційності EclipseGram**</string>
+    <string name="CG_PrivacyNotAccepted">Будь ласка, прийміть Політику конфіденційності EclipseGram, щоб продовжити</string>
     <string name="CG_QRLoginTitle">Увійти за QR</string>
     <string name="CG_QRLoginMessage">Відскануйте QR-код іншим пристроєм, аби увійти.</string>
     <string name="CG_OpenOfficialApp">Відкрити офіційний додаток</string>
     <string name="CG_DidNotGetTheCode">Якщо ви не отримали код на іншому пристрої або у вас його немає Telegram увійшли до системи з іншого пристрою, будь ласка, скористайтеся офіційною версією Telegram додатком, щоб отримати код.\n\nTelegram **вимкнув можливість входу за допомогою SMS** у сторонніх додатках. Користувачі, які входять у сторонні додатки, можуть отримувати коди входу лише через Telegram.\n\nМи не можемо вам з цим допомогти, якщо у вас виникнуть проблеми зі входом, зверніться до служби Підтримки Telegram.</string>
     <string name="CG_ChangePhoneNumber">Telegram має **вимкнено можливість зміни номера телефону** у сторонніх додатках. Користувачі можуть змінити номер телефону лише через Telegram.</string>
-    <string name="CG_AddAccountWarning">Одночасне використання 5 або більше облікових записів може призвести до нестабільної роботи, особливо на пристроях нижнього цінового сегмента (включно з можливими аваріями під час запуску).\n\nДійте на власний ризик. **Cherrygram не несе відповідальності** за будь-яку втрату доступу до ваших облікових записів.</string>
+    <string name="CG_AddAccountWarning">Одночасне використання 5 або більше облікових записів може призвести до нестабільної роботи, особливо на пристроях нижнього цінового сегмента (включно з можливими аваріями під час запуску).\n\nДійте на власний ризик. **EclipseGram не несе відповідальності** за будь-яку втрату доступу до ваших облікових записів.</string>
     <!--Sign in screen-->
     <!--Last seen status-->
     <string name="CG_LastSeenNow">активність — щойно</string>
@@ -79,8 +79,8 @@
     <string name="CG_CopyInlineQuery">Копіювати Inline-запит</string>
     <string name="CG_CopyID">Скопіювати ID користувача</string>
     <!--Location screen-->
-    <string name="CG_LocationPermission">Cherrygram потребує доступу до вашого розташування, щоб ви могли поділитися ним з друзями. Вам буде запропоновано дозволити використання вашого місцезнаходження (при відкритті додатку).</string>
-    <string name="CG_LocationPermission_Desc">Проте, якщо ви хочете, щоб ваше місце розташування було доступним вашим друзям, а Cherrygram закритий та у фоновому режимі, тоді перейдіть на функцію \"Поточне розташування\". Поки ви не погоджуєтеся використовувати функцію Live Location, ваше місцезнаходження не буде доступне у фоновому режимі.</string>
+    <string name="CG_LocationPermission">EclipseGram потребує доступу до вашого розташування, щоб ви могли поділитися ним з друзями. Вам буде запропоновано дозволити використання вашого місцезнаходження (при відкритті додатку).</string>
+    <string name="CG_LocationPermission_Desc">Проте, якщо ви хочете, щоб ваше місце розташування було доступним вашим друзям, а EclipseGram закритий та у фоновому режимі, тоді перейдіть на функцію \"Поточне розташування\". Поки ви не погоджуєтеся використовувати функцію Live Location, ваше місцезнаходження не буде доступне у фоновому режимі.</string>
     <string name="CG_Copy_Coordinates">Координати</string>
     <!--Location screen-->
     <!--Search filter-->
@@ -104,17 +104,17 @@
     <string name="CG_SafeStars_Desc">Багатоланцюговий &amp; Немає KYC</string>
     <string name="CG_SafeStars_BuyPremiumButton">Перевірте на вебсайті</string>
     <string name="CG_SafeStars_buy_Telegram">Придбати Зірки через Telegram</string>
-    <string name="CG_Stars_TOS">Продовжуючи, ви автоматично погоджуєтеся з **Умови та положення Telegram** та **Умовами надання послуг Cherrygram**.</string>
-    <string name="CG_SafeSurf_TOS">Продовжуючи, ви автоматично погоджуєтеся з **Умовами надання послуг Cherrygram**.</string>
+    <string name="CG_Stars_TOS">Продовжуючи, ви автоматично погоджуєтеся з **Умови та положення Telegram** та **Умовами надання послуг EclipseGram**.</string>
+    <string name="CG_SafeSurf_TOS">Продовжуючи, ви автоматично погоджуєтеся з **Умовами надання послуг EclipseGram**.</string>
     <string name="CG_SortByDate">Сортувати повідомлення за датою</string>
     <string name="CG_SortByUnread">Сортувати перше непрочитані</string>
-    <string name="CG_UnknownCherrySettingsOption">Немає такого параметра Cherry.</string>
+    <string name="CG_UnknownCherrySettingsOption">Немає такого параметра EclipseGram.</string>
     <string name="CG_Restart">Перезапустити додаток</string>
     <string name="CG_RestartToApply">Перезавантажте додаток для застосування змін</string>
-    <string name="CG_PushService">Сервіс повідомлень Cherrygram.</string>
-    <string name="CG_Kaboom">Ця функція може бути доступною без пароля Cherrygram, через системні налаштування. \n\nЦя функція **повністю видаляє всі локальні дані (Cherrygram\'). Її можна використати в надзвичайних ситуаціях.</string>
+    <string name="CG_PushService">Сервіс повідомлень EclipseGram.</string>
+    <string name="CG_Kaboom">Ця функція може бути доступною без пароля EclipseGram, через системні налаштування. \n\nЦя функція **повністю видаляє всі локальні дані (EclipseGram\'). Її можна використати в надзвичайних ситуаціях.</string>
     <string name="CG_AppCrashed">Щось пішло не так</string>
-    <string name="CG_AppCrashedDesc">Cherrygram перестав працювати. Будь ласка, відправте логи розробникам, щоб вони могли виправити цю помилку якомога швидше</string>
+    <string name="CG_AppCrashedDesc">EclipseGram перестав працювати. Будь ласка, відправте логи розробникам, щоб вони могли виправити цю помилку якомога швидше</string>
     <string name="CG_CopyReportDetails">Копіювати подробиці репорту</string>
     <string name="CG_ReportDetailsCopied">Деталі репорту скопійовано до буфера обміну.</string>
     <string name="CG_TranslationLanguage">Мова перекладу</string>
@@ -131,7 +131,7 @@
     <string name="CG_ImportSettings">Імпортувати налаштування</string>
     <string name="CG_ImportSettingsAlert">Перезаписати налаштування? Імпортування налаштувань з невідомих джерел може призвести до того, що програма не працюватиме.</string>
     <string name="CG_ResetSettings">Скинути налаштування</string>
-    <string name="CG_ResetSettingsAlert">Усі налаштування Cherrygram будуть скинуті до значень за замовчуванням. Цю дію неможливо скасувати.</string>
+    <string name="CG_ResetSettingsAlert">Усі налаштування EclipseGram будуть скинуті до значень за замовчуванням. Цю дію неможливо скасувати.</string>
     <string name="CG_OpenStickerPack">Тапніть, щоб відкрити наліпку</string>
     <string name="CG_OpenEmojiPack">Тапніть, щоб отримати емодзі</string>
     <string name="CG_ReplyContainsEmojiPack">Ця відповідь містить **%s** емодзі</string>
@@ -142,7 +142,7 @@
     <string name="CG_Sleep">Таймер сну</string>
     <string name="CG_Sleep_Timer">Таймер сну встановлено на **%s**</string>
     <string name="CG_Sleep_Disabled">Таймер сну вимкнено</string>
-    <string name="CG_Sleep_Permission">Будь ласка, дозвольте Cherrygram встановлювати точні будильники, щоб таймер сну працював належним чином.</string>
+    <string name="CG_Sleep_Permission">Будь ласка, дозвольте EclipseGram встановлювати точні будильники, щоб таймер сну працював належним чином.</string>
     <string name="CG_QR_Hint">Це цифрова копія QR коду. Натисніть, щоб скопіювати його в буфер обміну, або натисніть і утримуйте, щоб зберегти його в галереї.</string>
     <string name="CG_WifiConnect">Під\'єднатися</string>
     <string name="CG_WifiSuccess">Успішно під\'єднано до Wi-Fi.</string>
@@ -154,9 +154,9 @@
     <string name="CG_LowMemoryWarning_Desc">Додатку бракує пам’яті. Будь ласка, перезавантажте його, щоб забезпечити стабільну роботу.</string>
     <!--Misc-->
     <!--Telegram screens-->
-    <!--Cherrygram screens-->
-    <!--Cherrygram Preferences-->
-    <string name="CGP_AdvancedSettings">Налаштування Cherrygram</string>
+    <!--EclipseGram screens-->
+    <!--EclipseGram Preferences-->
+    <string name="CGP_AdvancedSettings">Налаштування EclipseGram</string>
     <string name="CGP_Header_About">Про застосунок</string>
     <string name="CGP_Header_About_Desc">Оновлення, вихідний код та більше</string>
     <string name="CGP_ToChannel">Новини &amp; Оновлення</string>
@@ -165,7 +165,7 @@
     <string name="CGP_ToOfftopicChat">Чат не по темі</string>
     <string name="CGP_About_Project">Проєкт</string>
     <string name="CGP_About_Website">Вебсайт</string>
-    <string name="CGP_About_Credits">Заснований на Telegram для Android. Дякую авторам форків, код яких використовується в Cherrygram.</string>
+    <string name="CGP_About_Credits">Заснований на Telegram для Android. Дякую авторам форків, код яких використовується в EclipseGram.</string>
     <string name="CGP_About_Community">Спільнота</string>
     <string name="CGP_Source">Вихідний код</string>
     <string name="CGP_Crowdin">Допомогти з перекладом</string>
@@ -183,7 +183,7 @@
     <string name="CGP_ADS">Дивитися рекламу</string>
     <string name="CGP_ADS_Advertiser">Рекламодавець:</string>
     <string name="CGP_ADS_Click">Натисніть на оголошення, щоб отримати більше інформації</string>
-    <!--Cherrygram Preferences-->
+    <!--EclipseGram Preferences-->
     <!--General Preferences-->
     <string name="AP_Header_General">Основне</string>
     <string name="CG_IgnoreMentions">Ігнорувати згадки</string>
@@ -258,8 +258,8 @@
     <string name="CP_DisablePremStickAutoPlay_Desc">Преміум наліпки не відтворюються автоматично (функція не працюватиме, якщо ви вимкнули дотик на преміум наліпках)</string>
     <string name="CP_Filters_Header">Папки</string>
     <string name="AP_FoldersAtBottom">Показувати теки знизу</string>
-    <string name="AP_FolderNameInHeader">Назва папки замість \"Cherrygram\"</string>
-    <string name="AP_FolderNameInHeader_Desc">Ця опція змінить назву \"Cherrygram\" на назву вашої папки в панелі дій (корисно, якщо замість назв папок у вас лише іконки)</string>
+    <string name="AP_FolderNameInHeader">Назва папки замість \"EclipseGram\"</string>
+    <string name="AP_FolderNameInHeader_Desc">Ця опція змінить назву \"EclipseGram\" на назву вашої папки в панелі дій (корисно, якщо замість назв папок у вас лише іконки)</string>
     <string name="CP_NewTabs_RemoveAllChats">Приховати вкладку \"Всі чати\"</string>
     <string name="AP_Tab_Style">Стилі папок</string>
     <string name="AP_Tab_Style_Stroke">Додати обведення</string>
@@ -358,7 +358,7 @@
     <string name="CP_Message_Filtering_Exclusions_Bots">Виключити ботів</string>
     <string name="CP_Message_Filtering_Exclusions_Groups">Виключити групи</string>
     <string name="CP_Message_Filtering_Exclusions_Channels">Виключити канали</string>
-    <string name="CP_Message_Filtering_Exclusions_Desc">Cherrygram **не фільтруватиме** повідомлення у вибраних чатах.</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">EclipseGram **не фільтруватиме** повідомлення у вибраних чатах.</string>
     <string name="CP_Message_Filtering_Entities">Фільтр сутності посилань</string>
     <string name="CP_Message_Filtering_EntitiesDesc">Якщо цю опцію увімкнути, фільтрування поширюватиметься на посилання (об’єкти), що містяться у повідомленнях. Система перевірятиме URL-адреси на наявність будь-яких налаштованих вами ключових слів для фільтрації. Якщо в посиланні буде виявлено збіг, усе повідомлення автоматично буде приховано під спойлером, незалежно від того, чи з’являється це ключове слово у видимому тексті, чи ні.\n\nЦе допомагає захиститися від замаскованого спаму, прихованої реклами або фішингових доменів, які в іншому випадку могли б обійти звичайну текстову фільтрацію.</string>
     <string name="CP_Message_Filtering_FilterBlocked">Фільтрувати повідомлення від заблокованих користувачів</string>
@@ -460,7 +460,7 @@
     <string name="SP_LockedChats_Lock_Destination">для оновлення списку заблокованих</string>
     <string name="SP_LockedChats_Lock_Destination_Sure">буде заблоковано</string>
     <string name="SP_HideArchive">Приховати архів зі списку чатів</string>
-    <string name="SP_HideArchive_Desc">Архів буде замасковано під канал Cherrygram. \nВи зможете відкрити архів з бічного меню або довгим натисканням на кнопку пошуку.</string>
+    <string name="SP_HideArchive_Desc">Архів буде замасковано під канал EclipseGram. \nВи зможете відкрити архів з бічного меню або довгим натисканням на кнопку пошуку.</string>
     <string name="CG_AccSwipeForArchive">Проведіть униз до каналу</string>
     <string name="CG_AccReleaseForArchive">Реліз для каналу</string>
     <string name="SP_AskPin">Запит пароля</string>
@@ -468,7 +468,7 @@
     <string name="SP_AskPinBeforeDelete">Запит біометричного підтвердження для видалення чатів</string>
     <string name="SP_AskPinBeforeDelete_Desc">Якщо Ви хочете видалити чат або очистити історію, потрібне буде підтвердження біометрики. В системі повинно бути активне підтвердження паролю та біометрики.</string>
     <string name="SP_AllowUseSystemPasscode">Дозволити використовувати системний PIN/Графічний ключ</string>
-    <string name="SP_AllowUseSystemPasscode_Desc">Кнопку \"Скасувати\" на діалоговому вікні підтвердження відбитком пальця буде замінено на кнопку \"Pin/Графічний ключ\", і ви зможете використовувати свій системний пароль для розблокування Cherrygram.</string>
+    <string name="SP_AllowUseSystemPasscode_Desc">Кнопку \"Скасувати\" на діалоговому вікні підтвердження відбитком пальця буде замінено на кнопку \"Pin/Графічний ключ\", і ви зможете використовувати свій системний пароль для розблокування EclipseGram.</string>
     <string name="SP_TestFingerprint">Тест відбитку пальця</string>
     <string name="SP_TestFingerprint_Desc">Якщо автентифікація відбитком пальця вже ввімкнена і ви не бачите функції, спробуйте натиснути кнопку \"Перевірити відбиток\" для вирішення проблеми.</string>
     <string name="SP_BiometricUnavailable_Test_Fixed">Відбиток пальця успішно виявлено!</string>
@@ -490,16 +490,16 @@
     <string name="UP_Download">Звантажити</string>
     <!--Updates Preferences-->
     <!--Donations-->
-    <string name="DP_EnjoyingUs">Подобається Cherrygram?</string>
+    <string name="DP_EnjoyingUs">Подобається EclipseGram?</string>
     <string name="DP_RateUs">Оцініть нас на Google Play!</string>
-    <string name="DP_DonatesMoreInfo">Хочете допомогти Cherrygram розвиватися? Перейдіть до **Cherrygram Support** чату.</string>
+    <string name="DP_DonatesMoreInfo">Хочете допомогти EclipseGram розвиватися? Перейдіть до **EclipseGram Support** чату.</string>
     <string name="DP_DonatesThanks">Дякую за вашу підтримку! Ви зробили Вишню щасливою ❤️</string>
     <string name="DP_DonateBadge">Пожертвуйте і розблоковуйте бонуси</string>
     <string name="DP_Donate_Desc">Коли ви робите пожертву $3 або більше, ви також отримаєте кілька бонусних подарунків:</string>
-    <string name="DP_Donate_Badge_desc">**Значок Cherrygram** поруч з вашим ім\'ям.</string>
+    <string name="DP_Donate_Badge_desc">**Значок EclipseGram** поруч з вашим ім\'ям.</string>
     <string name="DP_Donate_MsgMenuCompactView_Desc">Компактний вигляд елементів **меню повідомлення**.</string>
     <string name="DP_Donate_FoldersAtBottom_Desc">3. **Панель тек** в нижній частині екрана.</string>
-    <string name="DP_Donate_EpicBadge_desc">1. **Епічний значок Cherrygram** поруч з вашим ім\'ям.</string>
+    <string name="DP_Donate_EpicBadge_desc">1. **Епічний значок EclipseGram** поруч з вашим ім\'ям.</string>
     <string name="DP_Donate_GiftMarket_Desc">2. Кнопка \"**Магазин подарунків**\" у боковому меню.</string>
     <string name="DP_Donate_MessageFilter_Desc">3. Функція \"**Фільтр повідомлень**\".</string>
     <string name="DP_Donate_MessageMenu_Desc">Меню повідомлень 4. \"**У стилі iOS**\". Не підтримується на планшетах.</string>
@@ -509,12 +509,12 @@
     <string name="DP_Donate_Counter_few">**%1$d** людина вже підтримала проект і отримала бонуси</string>
     <string name="DP_Donate_Counter_many">**%1$d** людина вже підтримала проект і отримала бонуси</string>
     <string name="DP_Donate_Counter_other">**%1$d** людина вже підтримала проект і отримала бонуси</string>
-    <string name="DP_Donate_Bulletin">%s підтримав(ла) розробку Cherrygram!</string>
-    <string name="DP_Support">Подобається Cherrygram? Підтримай його!</string>
+    <string name="DP_Donate_Bulletin">%s підтримав(ла) розробку EclipseGram!</string>
+    <string name="DP_Support">Подобається EclipseGram? Підтримай його!</string>
     <string name="DP_SupportOptions">Варіанти підтримки</string>
     <string name="DP_CameraCutoutHeader">Брендовані скриншоти</string>
-    <string name="DP_CameraCutout">Показувати логотип Cherrygram</string>
-    <string name="DP_CameraCutoutDesc">Ви можете показати логотип Cherrygram під Вашою камерою - він з\'явиться на скриншотах.
+    <string name="DP_CameraCutout">Показувати логотип EclipseGram</string>
+    <string name="DP_CameraCutoutDesc">Ви можете показати логотип EclipseGram під Вашою камерою - він з\'явиться на скриншотах.
     \nЯкщо логотип **відображається правильно і залишається в зоні камери **, будь ласка, збережіть цю опцію.
     \nЦе допомагає додатку і підтримує проект - я буду дуже вдячний: ❤️</string>
     <string name="DP_Donate_Method_Int">Міжнародні платіжні системи</string>
@@ -530,5 +530,5 @@
     <string name="AS_UsefulServices">Корисні послуги</string>
     <string name="AS_DigitalGoods">Цифрові товари</string>
     <!--Alternative Support-->
-    <!--Cherrygram screens-->
+    <!--EclipseGram screens-->
 </resources>

@@ -15,7 +15,13 @@ import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyNewS
 import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyProSpan;
 
 import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
@@ -27,24 +33,25 @@ import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.BulletinFactory;
-import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.SettingsActivity;
 
 import java.util.ArrayList;
 
-import kotlin.Pair;
 import uz.unnarsx.cherrygram.chats.CGChatMenuInjector;
 import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
 import uz.unnarsx.cherrygram.core.firebase.crashlytics.Crashlytics;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper;
+import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.core.configs.backup.BackupHelper;
-import uz.unnarsx.cherrygram.preferences.helpers.TelegramSettingsHelper;
 
 public class CGPreferencesEntry extends BaseCGPreferencesEntry {
+
+    private static final int ICON_TOP = 0xFF67666E;
+    private static final int ICON_BOTTOM = 0xFF323137;
 
     private final int generalRow = 1;
     private final int appearanceRow = 2;
@@ -74,6 +81,90 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
     @Override
     protected String getKey() {
         return DeeplinkHelper.DeepLinksRepo.CG_Settings;
+    }
+
+    private View createEclipseSettingsHeader(Context context) {
+        FrameLayout outer = new FrameLayout(context);
+        outer.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(6), AndroidUtilities.dp(16), AndroidUtilities.dp(6));
+
+        FrameLayout card = new FrameLayout(context);
+        GradientDrawable cardBackground = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[] { 0xFF303036, 0xFF17171B, 0xFF0B0B0D }
+        );
+        cardBackground.setCornerRadius(AndroidUtilities.dp(24));
+        cardBackground.setStroke(AndroidUtilities.dp(1), 0x38E2E1E8);
+        card.setBackground(cardBackground);
+        card.setClipToOutline(true);
+        outer.addView(card, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        GradientDrawable halo = new GradientDrawable();
+        halo.setShape(GradientDrawable.OVAL);
+        halo.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        halo.setGradientRadius(AndroidUtilities.dp(68));
+        halo.setColors(new int[] { 0x36E2E1E8, 0x00E2E1E8 });
+        FrameLayout.LayoutParams haloParams = new FrameLayout.LayoutParams(AndroidUtilities.dp(136), AndroidUtilities.dp(136), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        haloParams.rightMargin = AndroidUtilities.dp(6);
+        View haloView = new View(context);
+        haloView.setBackground(halo);
+        card.addView(haloView, haloParams);
+
+        ImageView logo = new ImageView(context);
+        logo.setImageResource(R.drawable.eclipsegram_logo);
+        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable logoBackground = new GradientDrawable();
+        logoBackground.setColor(0xFF060607);
+        logoBackground.setCornerRadius(AndroidUtilities.dp(20));
+        logoBackground.setStroke(AndroidUtilities.dp(1), 0x66E2E1E8);
+        logo.setBackground(logoBackground);
+        logo.setClipToOutline(true);
+        logo.setElevation(AndroidUtilities.dp(8));
+        FrameLayout.LayoutParams logoParams = new FrameLayout.LayoutParams(AndroidUtilities.dp(68), AndroidUtilities.dp(68), Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        logoParams.leftMargin = AndroidUtilities.dp(16);
+        card.addView(logo, logoParams);
+
+        LinearLayout copy = new LinearLayout(context);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams copyParams = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        copyParams.leftMargin = AndroidUtilities.dp(98);
+        copyParams.rightMargin = AndroidUtilities.dp(12);
+        card.addView(copy, copyParams);
+
+        TextView eyebrow = new TextView(context);
+        eyebrow.setText("ECLIPSEGRAM · SETTINGS");
+        eyebrow.setTextSize(9);
+        eyebrow.setLetterSpacing(0.12f);
+        eyebrow.setTypeface(AndroidUtilities.bold());
+        eyebrow.setTextColor(0xFFBDBCC5);
+        copy.addView(eyebrow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView title = new TextView(context);
+        title.setText(getString(R.string.CG_AppName));
+        title.setTextSize(21);
+        title.setTypeface(AndroidUtilities.bold());
+        title.setTextColor(0xFFF5F5F7);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        titleParams.topMargin = AndroidUtilities.dp(2);
+        copy.addView(title, titleParams);
+
+        TextView subtitle = new TextView(context);
+        subtitle.setText(getString(R.string.CG_SettingsHeroSubtitle));
+        subtitle.setTextSize(11);
+        subtitle.setMaxLines(2);
+        subtitle.setTextColor(0xFFC2C1C9);
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        subtitleParams.topMargin = AndroidUtilities.dp(3);
+        copy.addView(subtitle, subtitleParams);
+
+        TextView version = new TextView(context);
+        version.setText("v" + CGResourcesHelper.getCherryVersion() + "  ·  " + CGResourcesHelper.getBuildType());
+        version.setTextSize(9);
+        version.setTextColor(0xFF9B9AA4);
+        LinearLayout.LayoutParams versionParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        versionParams.topMargin = AndroidUtilities.dp(4);
+        copy.addView(version, versionParams);
+        return outer;
     }
 
     @Override
@@ -108,9 +199,9 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         otherItem.addSubItem(MENU_IMPORT, R.drawable.msg_photo_settings_solar, getString(R.string.CG_ImportSettings));
         otherItem.addColoredGap();
         final ActionBarMenuSubItem resetItem = otherItem.addSubItem(MENU_RESET, R.drawable.msg_reset_solar, getString(R.string.CG_ResetSettings));
-        final int red = getThemedColor(Theme.key_text_RedRegular);
-        resetItem.setColors(red, red);
-        resetItem.setSelectorColor(Theme.multAlpha(red, .12f));
+        final int accent = getThemedColor(Theme.key_windowBackgroundWhiteBlueText);
+        resetItem.setColors(accent, accent);
+        resetItem.setSelectorColor(Theme.multAlpha(accent, .12f));
         otherItem.addSpaceGap();
         otherItem.addSubItem(MENU_COPY_REPORT, R.drawable.bug_solar, getString(R.string.CG_CopyReportDetails));
         otherItem.addColoredGap();
@@ -121,25 +212,24 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        items.add(UItem.asCustom(createEclipseSettingsHeader(getContext()), 132));
         items.add(UItem.asHeader(getString(R.string.Settings)));
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         generalRow,
-                        IconBackgroundColors.ORANGE_DEEP.bottom, IconBackgroundColors.RED.bottom,
-                        R.drawable.settings_filled_solar,
+                        ICON_TOP, ICON_BOTTOM,
+                        R.drawable.eclipse_settings_general,
                         getString(R.string.AP_Header_General),
                         getString(R.string.CGP_General_Desc),
                         true
                 )
                 .slug(DeeplinkHelper.DeepLinksRepo.CG_General)
         );
-        Pair<Integer, Integer> colors = TelegramSettingsHelper.Helper.INSTANCE.getProfileButtonColor(getUserConfig().getCurrentUser(), true);
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         appearanceRow,
-                        Theme.isCurrentThemeDay() ? colors.getSecond() : colors.getFirst(),
-                        Theme.isCurrentThemeDay() ? colors.getFirst() : colors.getSecond(),
-                        R.drawable.settings_palette_filled_solar,
+                        ICON_TOP, ICON_BOTTOM,
+                        R.drawable.eclipse_settings_appearance,
                         getString(R.string.AP_Header_Appearance),
                         getString(R.string.CGP_Appearance_Desc),
                         true
@@ -148,8 +238,8 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         );
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
-                        chatsRow, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom,
-                        R.drawable.settings_chats_filled_solar,
+                        chatsRow, ICON_TOP, ICON_BOTTOM,
+                        R.drawable.eclipse_settings_chats,
                         getString(R.string.FilterChats),
                         getString(R.string.CGP_Chats_Desc),
                         true
@@ -159,8 +249,8 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         cameraRow,
-                        0xFFE54C7F, 0xFFA33156,
-                        R.drawable.settings_camera_filled_solar,
+                        ICON_TOP, ICON_BOTTOM,
+                        R.drawable.eclipse_settings_camera,
                         getString(R.string.CP_Category_Camera),
                         getString(R.string.CGP_Camera_Desc),
                         true
@@ -170,8 +260,8 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         experimentalRow,
-                        IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom,
-                        R.drawable.settings_tube_filled_solar,
+                        ICON_TOP, ICON_BOTTOM,
+                        R.drawable.eclipse_settings_experimental,
                         getString(R.string.EP_Category_Experimental) + " // W.I.P",
                         getString(R.string.CGP_Experimental_Desc),
                         true
@@ -181,8 +271,8 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         privacyRow,
-                        IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom,
-                        R.drawable.settings_privacy_solar_filled,
+                        ICON_TOP, ICON_BOTTOM,
+                        R.drawable.eclipse_settings_privacy,
                         getString(R.string.SettingsPrivacySecurity),
                         getString(R.string.CGP_Privacy_Desc),
                         true
@@ -192,8 +282,8 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         aboutRow,
-                        0xFFE54C7F, 0xFFA33156,
-                        R.drawable.settings_info_filled_solar,
+                        ICON_TOP, ICON_BOTTOM,
+                        R.drawable.eclipse_settings_about,
                         getString(R.string.CGP_Header_About),
                         getString(R.string.CGP_Header_About_Desc),
                         true
@@ -204,33 +294,37 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
         items.add(UItem.asHeader(getString(R.string.DP_Support)));
         items.add(
-                SettingsActivity.SettingCell.Factory.of(
-                        supportRow,
-                        0xFFB659FF, 0xFF617CFF,
-                        R.drawable.settings_support_filled_solar,
-                        applyProSpan(getString(R.string.DP_DonateBadge), getResourceProvider())
-                )
-                .slug(DeeplinkHelper.DeepLinksRepo.CG_Support_Force)
+                SettingsActivity.SettingCell.noMonet(
+                        SettingsActivity.SettingCell.Factory.of(
+                                supportRow,
+                                ICON_TOP, ICON_BOTTOM,
+                                R.drawable.eclipse_settings_support,
+                                applyProSpan(getString(R.string.DP_DonateBadge), getResourceProvider())
+                        )
+                ).slug(DeeplinkHelper.DeepLinksRepo.CG_Support_Force)
         );
         if (!getConnectionsManager().isTestBackend()) {
             items.add(
-                    SettingsActivity.SettingCell.Factory.of(
-                            alternativeSupportRow,
-                            0xFFF6538A, 0xFF581668,
-                            R.drawable.settings_stars,
-                            getString(R.string.AS_Header)
-                    )
-                    .slug(DeeplinkHelper.DeepLinksRepo.CG_Alternative_Support)
+                    SettingsActivity.SettingCell.noMonet(
+                            SettingsActivity.SettingCell.Factory.of(
+                                    alternativeSupportRow,
+                                    ICON_TOP, ICON_BOTTOM,
+                                    R.drawable.eclipse_settings_stars,
+                                    getString(R.string.AS_Header)
+                            )
+                    ).slug(DeeplinkHelper.DeepLinksRepo.CG_Alternative_Support)
             );
         }
         if (CherrygramFirebaseConfig.INSTANCE.getShowProxyInSettings() && CGChatMenuInjector.INSTANCE.showProxyButton()) {
             items.add(UItem.asShadow(null));
             items.add(
-                    SettingsActivity.SettingCell.Factory.of(
-                            proxyRow,
-                            IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom,
-                            R.drawable.settings_language,
-                            getString(R.string.Proxy)
+                    SettingsActivity.SettingCell.noMonet(
+                            SettingsActivity.SettingCell.Factory.of(
+                                    proxyRow,
+                                    ICON_TOP, ICON_BOTTOM,
+                                    R.drawable.eclipse_settings_proxy,
+                                    getString(R.string.Proxy)
+                            )
                     )
             );
         }

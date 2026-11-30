@@ -40,7 +40,6 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
-import org.telegram.ui.LauncherIconController;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.community.CommunitySheet;
 import org.telegram.ui.community.cells.CommunityLinkView;
@@ -52,7 +51,6 @@ import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.misc.Constants;
 import uz.unnarsx.cherrygram.preferences.cells.AboutHeaderView;
-import uz.unnarsx.cherrygram.preferences.cells.LauncherIconTint;
 
 public class AboutPreferencesEntry extends BaseCGPreferencesEntry {
 
@@ -103,9 +101,7 @@ public class AboutPreferencesEntry extends BaseCGPreferencesEntry {
     @Override
     public int getThemedColor(int key) {
         if (key == Theme.key_windowBackgroundGray) {
-            int tint = LauncherIconTint.getColor(LauncherIconController.getCurrentIcon());
-            int color = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(tint, 140), super.getThemedColor(key));
-            return ColorUtils.compositeColors(ColorUtils.setAlphaComponent(tint, 50), color);
+            return 0xFF08080A;
         }
         return super.getThemedColor(key);
     }
