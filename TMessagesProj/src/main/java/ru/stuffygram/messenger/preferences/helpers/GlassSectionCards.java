@@ -100,8 +100,8 @@ public final class GlassSectionCards implements AutoCloseable {
     ) {
         this.listView = listView;
         this.factory = factory;
-        // A light, translucent surface with no per-row rim or shadow, so dividers do not become visible seams.
-        colors = BlurredBackgroundProviderImpl.tabsPanelNoShadow(resourcesProvider);
+        // Translucent tint over the heavily blurred source; keep rims and shadows off to avoid seams between rows.
+        colors = BlurredBackgroundProviderImpl.preferenceSectionCard(resourcesProvider);
 
         final RecyclerView.Adapter<?> adapter = listView.getAdapter();
         if (adapter != null) {

@@ -422,7 +422,7 @@ public class GlassCaptureSourceCanvas {
         ) {
             if (this.glassDownsample != glassDownsample) {
                 this.glassDownsample = glassDownsample;
-                glassRadius = blurRadiusForDownsample(dpf2(7), glassDownsample);
+                glassRadius = blurRadiusForDownsample(dpf2(GLASS_BLUR_RADIUS_DP), glassDownsample);
                 renderNode.setRenderEffect(RenderEffect.createBlurEffect(
                         glassRadius, glassRadius, Shader.TileMode.CLAMP));
             }

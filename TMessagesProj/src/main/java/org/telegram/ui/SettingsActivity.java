@@ -164,6 +164,7 @@ import ru.stuffygram.messenger.donates.StarsBadgeDrawable;
 import ru.stuffygram.messenger.helpers.ui.MonetHelper;
 import ru.stuffygram.messenger.misc.Constants;
 import ru.stuffygram.messenger.preferences.CherrygramPreferencesNavigator;
+import ru.stuffygram.messenger.preferences.helpers.GlassSectionCards;
 import ru.stuffygram.messenger.preferences.helpers.TelegramSettingsHelper;
 
 public class SettingsActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, ImageUpdater.ImageUpdaterDelegate, MainTabsActivity.TabFragmentDelegate, FactorAnimator.Target {
@@ -175,6 +176,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     private SizeNotifierFrameLayout contentView;
     private UniversalRecyclerView listView;
+    private GlassSectionCards glassSectionCards;
 
     public ActionBarMenuItem searchItem, otherItem;
     private String query;
@@ -241,9 +243,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private boolean ignoreClearViews;
+
+    private void releaseGlassSectionCards() {
+        if (glassSectionCards != null) {
+            glassSectionCards.close();
+            glassSectionCards = null;
+        }
+    }
+
     @Override
     public void clearViews() {
         if (ignoreClearViews) return;
+        releaseGlassSectionCards();
         super.clearViews();
     }
 
@@ -254,6 +265,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public View createView(Context context) {
+        releaseGlassSectionCards();
         setHasOwnBackground(true);
         contentView = new SizeNotifierFrameLayout(context) {
             @Override
@@ -345,6 +357,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.adapter.setApplyBackground(false);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+        // Match the reference's grouped cards using a strong blur without a liquid-lens shader per row.
+        glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().frostedFactory, getResourceProvider());
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -549,6 +563,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public void onFragmentDestroy() {
+        releaseGlassSectionCards();
         super.onFragmentDestroy();
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
