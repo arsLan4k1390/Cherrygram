@@ -11,14 +11,10 @@ package ru.stuffygram.messenger.preferences.folders;
 
 import static org.telegram.messenger.LocaleController.getString;
 
-import static ru.stuffygram.messenger.preferences.helpers.SettingsHelper.applyProSpan;
-
 import android.view.View;
 
 import androidx.recyclerview.widget.RecyclerView;
 
-import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -33,7 +29,6 @@ import java.util.ArrayList;
 import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 import ru.stuffygram.messenger.core.firebase.FirebaseAnalyticsHelper;
 import ru.stuffygram.messenger.core.helpers.DeeplinkHelper;
-import ru.stuffygram.messenger.donates.DonatesManager;
 import ru.stuffygram.messenger.helpers.ui.PopupHelper;
 import ru.stuffygram.messenger.preferences.BaseCGPreferencesEntry;
 import ru.stuffygram.messenger.preferences.folders.cells.FoldersPreviewCell;
@@ -100,8 +95,8 @@ public class FoldersPreferencesEntry extends BaseCGPreferencesEntry {
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getFolderNameInHeader())
                 .slug("folderNameInHeader")
         );
-        items.add(SettingsHelper.asSwitchCG(foldersAtBottomRow, applyProSpan(getString(R.string.AP_FoldersAtBottom), getResourceProvider()))
-                .setChecked(CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom()).setLocked(!DonatesManager.INSTANCE.didUserDonateForFeature())
+        items.add(SettingsHelper.asSwitchCG(foldersAtBottomRow, getString(R.string.AP_FoldersAtBottom))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom())
                 .slug("foldersAtBottom")
         );
         items.add(UItem.asShadow(null));
@@ -183,13 +178,6 @@ public class FoldersPreferencesEntry extends BaseCGPreferencesEntry {
 
             getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
         } else if (item.id == foldersAtBottomRow) {
-            if (!DonatesManager.INSTANCE.didUserDonateForFeature()) {
-                AndroidUtilities.shakeViewSpring(view);
-                BotWebViewVibrationEffect.APP_ERROR.vibrate();
-                showDonateBulletin();
-                return;
-            }
-
             CherrygramAppearanceConfig.INSTANCE.setFoldersAtBottom(!CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom());
 

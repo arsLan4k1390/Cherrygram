@@ -14,7 +14,6 @@ import static org.telegram.messenger.LocaleController.formatPluralString;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
-import android.os.Build;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -41,7 +40,6 @@ import org.telegram.ui.Components.StickerImageView;
 import org.telegram.ui.Components.TableView;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
-import org.telegram.ui.SettingsActivity;
 import org.telegram.ui.Wallet.WalletRecipientView;
 
 import java.util.ArrayList;
@@ -303,26 +301,7 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
                 }
         );
 
-        CharSequence compactMessageMenuText = AndroidUtilities.replaceSingleTag(getString(R.string.DP_Donate_MsgMenuCompactView_Desc),
-                Theme.key_windowBackgroundWhiteLinkText,
-                AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD,
-                () -> Browser.openUrl(getContext(), "https://t.me/cgSettings/message_menu?r=compactMsgMenu")
-        );
-
-        CharSequence foldersAtTheBottomText = AndroidUtilities.replaceSingleTag(getString(R.string.DP_Donate_FoldersAtBottom_Desc),
-                Theme.key_windowBackgroundWhiteLinkText,
-                AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD,
-                () -> Browser.openUrl(getContext(), "https://t.me/cgSettings/folders?r=foldersAtBottom")
-        );
-
-        SpannableStringBuilder sb = new SpannableStringBuilder();
-        sb.append(badgeTitle);
-        sb.append("\n");
-        sb.append(compactMessageMenuText);
-        sb.append("\n");
-        sb.append(foldersAtTheBottomText);
-
-        return sb;
+        return new SpannableStringBuilder(badgeTitle);
     }
 
     private SpannableStringBuilder generateDescForMarketplace(TableView tableView) {
@@ -341,34 +320,7 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
                             .show();
                 }
         );
-        CharSequence marketPlaceText = AndroidUtilities.replaceSingleTag(getString(R.string.DP_Donate_GiftMarket_Desc),
-                Theme.key_windowBackgroundWhiteLinkText,
-                AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD,
-                () -> presentFragment(new SettingsActivity())
-        );
-        CharSequence filterText = AndroidUtilities.replaceSingleTag(getString(R.string.DP_Donate_MessageFilter_Desc),
-                Theme.key_windowBackgroundWhiteLinkText,
-                AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD,
-                () -> CherrygramPreferencesNavigator.INSTANCE.createMessageFilter(DonatesPreferencesEntry.this)
-        );
-        CharSequence messageMenuText = AndroidUtilities.replaceSingleTag(getString(R.string.DP_Donate_MessageMenu_Desc),
-                Theme.key_windowBackgroundWhiteLinkText,
-                AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD,
-                () -> Browser.openUrl(getContext(), "https://t.me/cgSettings/message_menu?r=iosMsgMenu")
-        );
-
-        SpannableStringBuilder sb = new SpannableStringBuilder();
-        sb.append(epicBadgeTitle);
-        sb.append("\n");
-        sb.append(marketPlaceText);
-        sb.append("\n");
-        sb.append(filterText);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            sb.append("\n");
-            sb.append(messageMenuText);
-        }
-
-        return sb;
+        return new SpannableStringBuilder(epicBadgeTitle);
     }
 
     private CharSequence getTonSpanned(String textWithTon) {

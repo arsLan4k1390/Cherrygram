@@ -50,7 +50,6 @@ import ru.stuffygram.messenger.core.helpers.AppRestartHelper
 import ru.stuffygram.messenger.core.helpers.CGResourcesHelper
 import ru.stuffygram.messenger.core.helpers.DeeplinkHelper
 import ru.stuffygram.messenger.core.ui.mainTabs.MainTabsManager
-import ru.stuffygram.messenger.donates.DonatesManager
 import ru.stuffygram.messenger.helpers.ui.PopupHelper
 import ru.stuffygram.messenger.misc.CherrygramExtras
 import ru.stuffygram.messenger.misc.Constants
@@ -100,9 +99,8 @@ class TelegramSettingsHelper(
 
     fun updateOtherItem() {
         val gift = otherItemGift ?: return
-        val show = DonatesManager.checkAllDonatedAccountsForMarketplace()
-        gift.visibility = if (show) View.VISIBLE else View.GONE
-        otherItemGiftGap?.visibility = if (show && fragment.messageMenuHelper.showGap()) View.VISIBLE else View.GONE
+        gift.visibility = View.VISIBLE
+        otherItemGiftGap?.visibility = if (fragment.messageMenuHelper.showGap()) View.VISIBLE else View.GONE
         gift.setText(
             getString(
                 if (CherrygramAppearanceConfig.marketPlaceDrawerButton)
@@ -450,7 +448,7 @@ class TelegramSettingsHelper(
             )
         )
 
-        if (CherrygramAppearanceConfig.marketPlaceDrawerButton && DonatesManager.checkAllDonatedAccountsForMarketplace()) {
+        if (CherrygramAppearanceConfig.marketPlaceDrawerButton) {
             val giftsItem = SettingsActivity.SettingCell.Factory.of(
                 1394,
                 0xFFF38B31.toInt(), 0xFFE26314.toInt(),

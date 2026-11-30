@@ -52,7 +52,6 @@ import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig
 import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig
 import ru.stuffygram.messenger.core.configs.CherrygramPrivacyConfig
 import ru.stuffygram.messenger.core.ui.mainTabs.MainTabsManager
-import ru.stuffygram.messenger.donates.DonatesManager
 import ru.stuffygram.messenger.helpers.CreateQRSheet
 import ru.stuffygram.messenger.helpers.QRCodeSheet
 import ru.stuffygram.messenger.misc.Constants
@@ -294,7 +293,7 @@ object CGChatMenuInjector {
     }
 
     fun injectGifts(io: ItemOptions, currentAccount: Int, context: Context) {
-        val available: Boolean = CherrygramAppearanceConfig.marketPlaceDrawerButton && DonatesManager.checkAllDonatedAccountsForMarketplace()
+        val available: Boolean = CherrygramAppearanceConfig.marketPlaceDrawerButton
 
         io.addGapIf(available)
 

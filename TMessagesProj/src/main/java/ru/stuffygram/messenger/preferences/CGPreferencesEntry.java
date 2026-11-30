@@ -12,7 +12,6 @@ package ru.stuffygram.messenger.preferences;
 import static org.telegram.messenger.LocaleController.getString;
 
 import static ru.stuffygram.messenger.preferences.helpers.SettingsHelper.applyNewSpan;
-import static ru.stuffygram.messenger.preferences.helpers.SettingsHelper.applyProSpan;
 
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
@@ -299,7 +298,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
                                 supportRow,
                                 ICON_TOP, ICON_BOTTOM,
                                 R.drawable.stuffy_settings_support,
-                                applyProSpan(getString(R.string.DP_DonateBadge), getResourceProvider())
+                                getString(R.string.DP_DonateBadge)
                         )
                 ).slug(DeeplinkHelper.DeepLinksRepo.CG_Support_Force)
         );

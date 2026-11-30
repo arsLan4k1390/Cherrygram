@@ -54,16 +54,20 @@ import ru.stuffygram.messenger.core.CherrygramLogger;
 import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 import ru.stuffygram.messenger.core.helpers.DeeplinkHelper;
 import ru.stuffygram.messenger.core.ui.CGBulletinCreator;
+import ru.stuffygram.messenger.preferences.helpers.GlassSectionCards;
 
 public class BaseCGPreferencesEntry extends UniversalFragment {
 
     protected FrameLayout contentView;
     protected UniversalRecyclerView listView;
     protected LinearLayoutManager layoutManager;
-    protected Theme.ResourcesProvider resourcesProvider = new AppIconsPreferencesEntry.DefaultDarkThemeProvider();
+    /** Null uses the active app theme; bespoke preference screens can install their own provider. */
+    @Nullable
+    protected Theme.ResourcesProvider resourcesProvider;
     protected View actionBarFadeView;
     protected FrameLayout actionBarContainer;
     protected ActionBarMenuItem searchItem;
+    private GlassSectionCards glassSectionCards;
 
     @Override
     public View createView(Context context) {
@@ -76,12 +80,20 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
         };
         contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
 
+        if (glassSectionCards != null) {
+            glassSectionCards.close();
+            glassSectionCards = null;
+        }
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, (item, view, position, x, y) -> handleItemLongClick(listView, item, view, position, x, y));
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
-        listView.setSections();
+        // Keep a consistent grouped-card rhythm across the Stuffygram preference screens.
+        listView.setSections(dp(12), dp(16), false);
+        listView.setBitmapSectionsBackgroundColorKey(Theme.key_windowBackgroundGray);
+        listView.setSectionsDrawingMode(RecyclerListView.SectionsDrawingMode.OPTIMIZED_BACKGROUND);
         listView.setSectionsDrawBackground(true);
         listView.setClipToPadding(false);
+        glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().factory, getResourceProvider());
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -231,6 +243,12 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
     }
 
     @Override
+    public void setResourceProvider(@Nullable Theme.ResourcesProvider resourceProvider) {
+        resourcesProvider = resourceProvider;
+        super.setResourceProvider(resourceProvider);
+    }
+
+    @Override
     public ActionBar createActionBar(Context context) {
         var actionBar = super.createActionBar(context);
         actionBar.setBackgroundColor(Color.TRANSPARENT);
@@ -345,6 +363,25 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
 
         CherrygramLogger.d(() -> "DeepLink NO match: slug=" + slug);
         return false;
+    }
+
+    private void releaseGlassSectionCards() {
+        if (glassSectionCards != null) {
+            glassSectionCards.close();
+            glassSectionCards = null;
+        }
+    }
+
+    @Override
+    public void clearViews() {
+        releaseGlassSectionCards();
+        super.clearViews();
+    }
+
+    @Override
+    public void onFragmentDestroy() {
+        releaseGlassSectionCards();
+        super.onFragmentDestroy();
     }
 
     @Override

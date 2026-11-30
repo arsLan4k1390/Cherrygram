@@ -3912,6 +3912,42 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
     }
 
+    /**
+     * Writes the corner radii that match {@link #getClipBackground(View)} into an eight-value round-rect array
+     * (top-left x/y, top-right x/y, bottom-right x/y, bottom-left x/y). Returns false for rows outside a section.
+     */
+    public boolean getSectionCornerRadii(View child, float[] radii) {
+        if (radii == null || radii.length < 8) return false;
+        for (int i = 0; i < 8; i++) radii[i] = 0;
+        if (child.getParent() != this || !hasSections() || !isVisualSectionItem(child)) return false;
+
+        boolean prev, next;
+        final int position = getChildAdapterPosition(child);
+        if (position == RecyclerView.NO_POSITION) {
+            prev = next = false;
+        } else {
+            prev = isSectionNeighbour(findViewByPosition(position - 1), true);
+            next = isSectionNeighbour(findViewByPosition(position + 1), false);
+        }
+
+        final float visibleTop = Math.max(applyPaddingToSections ? getPaddingTop() : 0, top(child));
+        final float visibleBottom = Math.min(getHeight() - (applyPaddingToSections ? getPaddingBottom() : 0), bottom(child));
+        if (prev && next) {
+            prev = top(child) >= visibleTop;
+            next = bottom(child) <= visibleBottom;
+            if (prev && next) return true;
+        }
+
+        if (!prev && !next) {
+            for (int i = 0; i < 8; i++) radii[i] = sectionRadius;
+        } else if (!prev) {
+            for (int i = 0; i < 4; i++) radii[i] = sectionRadius;
+        } else if (!next) {
+            for (int i = 4; i < 8; i++) radii[i] = sectionRadius;
+        }
+        return true;
+    }
+
     public Drawable getClipBackground(View child) {
         return getClipBackground(child, false);
     }
