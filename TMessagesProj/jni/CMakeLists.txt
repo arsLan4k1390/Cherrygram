@@ -211,7 +211,14 @@ target_include_directories(breakpad PUBLIC
 
 #voip
 include(${CMAKE_HOME_DIRECTORY}/voip/CMakeLists.txt)
-include(${CMAKE_HOME_DIRECTORY}/colorado/CMakeLists.txt)
+
+# Colorado is an optional local-only module and is not included in public checkouts.
+if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/colorado/CMakeLists.txt")
+    include("${CMAKE_CURRENT_SOURCE_DIR}/colorado/CMakeLists.txt")
+else()
+    add_library(colorado INTERFACE)
+    message(STATUS "Optional colorado module not found; continuing without it")
+endif()
 
 set(NATIVE_LIB "tmessages.49")
 
