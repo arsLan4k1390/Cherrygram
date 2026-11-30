@@ -295,7 +295,7 @@ public class MainTabsPreviewCell extends ViewGroup implements FactorAnimator.Tar
         tab.setPressed(false);
         tab.setScaleX(1.06f);
         tab.setScaleY(1.06f);
-        requestDisallowInterceptTouchEvent(true);
+        setParentDisallowInterceptTouchEvent(true);
         invalidate();
         return true;
     }
@@ -443,7 +443,7 @@ public class MainTabsPreviewCell extends ViewGroup implements FactorAnimator.Tar
         touchedTab = null;
         dragMoved = false;
         dragChanged = false;
-        requestDisallowInterceptTouchEvent(false);
+        setParentDisallowInterceptTouchEvent(false);
         invalidate();
 
         if (saveChanges && changed) {
@@ -451,7 +451,7 @@ public class MainTabsPreviewCell extends ViewGroup implements FactorAnimator.Tar
         }
     }
 
-    private void requestDisallowInterceptTouchEvent(boolean disallow) {
+    private void setParentDisallowInterceptTouchEvent(boolean disallow) {
         final ViewParent parent = getParent();
         if (parent != null) {
             parent.requestDisallowInterceptTouchEvent(disallow);
