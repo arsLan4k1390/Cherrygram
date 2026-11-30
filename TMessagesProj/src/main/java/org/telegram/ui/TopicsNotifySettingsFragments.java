@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
 public class TopicsNotifySettingsFragments extends BaseFragment {
 

@@ -187,9 +187,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Objects;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatActivityHelper;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
+import ru.stuffygram.messenger.chats.helpers.ChatActivityHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramPrivacyConfig;
 
 @SuppressWarnings("unchecked")
 public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, NotificationCenter.NotificationCenterDelegate, DialogCell.DialogCellDelegate, RecyclerListView.SectionContentAboveTop {

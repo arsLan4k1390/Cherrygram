@@ -2,7 +2,7 @@
 <resources>
     <!-- by t.me/arsLan-->
     <string name="CG_FollowChannelTitle">訂閱官方頻道</string>
-    <string name="CG_FollowChannelInfo">加入頻道，隨時掌握 Cherrygram 的最新資訊和功能！</string>
+    <string name="CG_FollowChannelInfo">加入頻道，隨時掌握 Stuffygram 的最新資訊和功能！</string>
     <string name="CG_DoNotRemindAgain">下次不要顯示</string>
     <!--Telegram screens-->
     <string name="CG_SwitchedToAccount">已切換至 **%1$s**</string>
@@ -15,14 +15,14 @@
     <string name="CG_RegistrationDateFailed">無法取得註冊日期。</string>
     <string name="CG_HiddenGifts">隱藏的禮物</string>
     <!--Sign in screen-->
-    <string name="CG_PrivacyAccept">我接受 **Cherrygram 隱私權政策**</string>
-    <string name="CG_PrivacyNotAccepted">請同意「Cherrygram 隱私權政策」以繼續</string>
+    <string name="CG_PrivacyAccept">我了解 Stuffygram 是非官方 Telegram 用戶端</string>
+    <string name="CG_PrivacyNotAccepted">請確認 Stuffygram 是非官方 Telegram 用戶端後繼續</string>
     <string name="CG_QRLoginTitle">掃描QR碼登入</string>
     <string name="CG_QRLoginMessage">使用另一台裝置掃描QR碼登入。</string>
     <string name="CG_OpenOfficialApp">開啟官方應用程式</string>
     <string name="CG_DidNotGetTheCode">如果您沒有在另一台裝置上收到驗證碼，或者您沒有在其他裝置上登入 Telegram，請使用官方 Telegram 應用程式接收驗證碼。\n\nTelegram **已停用在第三方應用程式使用簡訊登入**的能力。登入第三方應用程式的使用者只能透過 Telegram 接收驗證碼。\n\n我們無法協助您，如果登入有任何問題，請聯絡 Telegram 支援。</string>
     <string name="CG_ChangePhoneNumber">Telegram 已 **停用第三方應用程式中變更電話號碼的功能**。使用者只能透過官方 Telegram 應用程式變更電話號碼。</string>
-    <string name="CG_AddAccountWarning">同時使用5個或更多帳號可能會導致系統不穩定，特別是在低階裝置上（包括可能發生啟動時當機的情況）。\n\n請自行承擔風險。**Cherrygram 對您帳號的任何存取權限損失概不負責**。</string>
+    <string name="CG_AddAccountWarning">同時使用5個或更多帳號可能會導致系統不穩定，特別是在低階裝置上（包括可能發生啟動時當機的情況）。\n\n請自行承擔風險。**Stuffygram 對您帳號的任何存取權限損失概不負責**。</string>
     <!--Sign in screen-->
     <!--Last seen status-->
     <string name="CG_LastSeenNow">最后上线于刚才</string>
@@ -79,8 +79,8 @@
     <string name="CG_CopyInlineQuery">複製內嵌查詢</string>
     <string name="CG_CopyID">複製使用者 ID</string>
     <!--Location screen-->
-    <string name="CG_LocationPermission">Cherrygram 需要存取您的位置權限，以便您與朋友分享目前位置。現在我們會要求您允許使用您的位置權限（當此應用程式開啟時的情況下）。</string>
-    <string name="CG_LocationPermission_Desc">只不過，當 Cherrygram 已經退出關閉並在背景執行時，如您想分享位置給朋友，請轉用「即時位置」功能。除非您同意開啟使用「即時位置」功能，否則您的位置將無法在此應用程式於背景執行時啟用。</string>
+    <string name="CG_LocationPermission">Stuffygram 需要存取您的位置權限，以便您與朋友分享目前位置。現在我們會要求您允許使用您的位置權限（當此應用程式開啟時的情況下）。</string>
+    <string name="CG_LocationPermission_Desc">只不過，當 Stuffygram 已經退出關閉並在背景執行時，如您想分享位置給朋友，請轉用「即時位置」功能。除非您同意開啟使用「即時位置」功能，否則您的位置將無法在此應用程式於背景執行時啟用。</string>
     <string name="CG_Copy_Coordinates">座標</string>
     <!--Location screen-->
     <!--Search filter-->
@@ -104,17 +104,17 @@
     <string name="CG_SafeStars_Desc">多鏈及無 KYC（實名認證）</string>
     <string name="CG_SafeStars_BuyPremiumButton">請查閱網站</string>
     <string name="CG_SafeStars_buy_Telegram">透過 Telegram 購買星幣</string>
-    <string name="CG_Stars_TOS">繼續操作即表示您自動同意**Telegram 使用條款**及**Cherrygram 服務條款**。</string>
-    <string name="CG_SafeSurf_TOS">繼續操作即表示您自動同意**Cherrygram 服務條款**。</string>
+    <string name="CG_Stars_TOS">繼續操作即表示您同意**Telegram 使用條款**。Stuffygram 專屬條款尚未提供。</string>
+    <string name="CG_SafeSurf_TOS">Stuffygram 專屬條款尚未提供。</string>
     <string name="CG_SortByDate">Sort by message date</string>
     <string name="CG_SortByUnread">Sort by unread first</string>
-    <string name="CG_UnknownCherrySettingsOption">沒有這樣的 Cherry 設定選項</string>
+    <string name="CG_UnknownCherrySettingsOption">沒有這樣的 Stuffygram 設定選項</string>
     <string name="CG_Restart">重新啟動應用程式</string>
     <string name="CG_RestartToApply">重啟應用程式以套用變更</string>
-    <string name="CG_PushService">Cherrygram 推播服務</string>
-    <string name="CG_Kaboom">無需輸入 Cherrygram 密碼，即可透過系統設定存取此功能。 \n\n此功能會 **徹底刪除您所有的本地（Cherrygram）資料**。此功能僅適用於緊急情況。</string>
+    <string name="CG_PushService">Stuffygram 推播服務</string>
+    <string name="CG_Kaboom">無需輸入 Stuffygram 密碼，即可透過系統設定存取此功能。 \n\n此功能會 **徹底刪除您所有的本地（Stuffygram）資料**。此功能僅適用於緊急情況。</string>
     <string name="CG_AppCrashed">出現錯誤</string>
-    <string name="CG_AppCrashedDesc">Cherrygram 已停止執行。請將日誌傳送至開發者，以便他們盡快修復這個問題。</string>
+    <string name="CG_AppCrashedDesc">Stuffygram 已停止執行。請將日誌傳送至開發者，以便他們盡快修復這個問題。</string>
     <string name="CG_CopyReportDetails">複製崩潰錯誤訊息</string>
     <string name="CG_ReportDetailsCopied">崩潰錯誤訊息已複製至剪貼簿</string>
     <string name="CG_TranslationLanguage">翻譯語言</string>
@@ -131,7 +131,7 @@
     <string name="CG_ImportSettings">匯入設定</string>
     <string name="CG_ImportSettingsAlert">是否複寫設定？匯入未知來源的設定檔可能導致應用程式無法正常執行。</string>
     <string name="CG_ResetSettings">重設設定</string>
-    <string name="CG_ResetSettingsAlert">所有 Cherrygram 設定都將重設為預設值，此操作無法撤銷。</string>
+    <string name="CG_ResetSettingsAlert">所有 Stuffygram 設定都將重設為預設值，此操作無法撤銷。</string>
     <string name="CG_OpenStickerPack">按一下以取得貼圖</string>
     <string name="CG_OpenEmojiPack">按一下以取得 Emoji</string>
     <string name="CG_ReplyContainsEmojiPack">此回復包含 **%s** 表情符號</string>
@@ -142,7 +142,7 @@
     <string name="CG_Sleep">睡眠計時器</string>
     <string name="CG_Sleep_Timer">睡眠計時器已設定為 **%s**</string>
     <string name="CG_Sleep_Disabled">睡眠計時器已停用</string>
-    <string name="CG_Sleep_Permission">請允許 Cherrygram 「排定精確鬧鐘」的權限，以便睡眠計時器能夠正常執行。</string>
+    <string name="CG_Sleep_Permission">請允許 Stuffygram 「排定精確鬧鐘」的權限，以便睡眠計時器能夠正常執行。</string>
     <string name="CG_QR_Hint">這是 QR 碼的數位副本。按一下即可將其複製到剪貼簿，或長按以儲存至相簿。</string>
     <string name="CG_WifiConnect">連線</string>
     <string name="CG_WifiSuccess">已成功連線至 Wi-Fi。</string>
@@ -154,10 +154,10 @@
     <string name="CG_LowMemoryWarning_Desc">此應用程式記憶體不足。請重新啟動以確保運作穩定。</string>
     <!--Misc-->
     <!--Telegram screens-->
-    <!--Cherrygram screens-->
-    <!--Cherrygram Preferences-->
+    <!--Stuffygram screens-->
+    <!--Stuffygram Preferences-->
     <string name="CGP_AdvancedSettings">偏好設定</string>
-    <string name="CGP_Header_About">關於 Cherrygram</string>
+    <string name="CGP_Header_About">關於 Stuffygram</string>
     <string name="CGP_Header_About_Desc">更新、原始碼和更多</string>
     <string name="CGP_ToChannel">最新資訊與更新</string>
     <string name="CGP_ToBetaChannel">測試版</string>
@@ -179,7 +179,7 @@
     <string name="CGP_ADS">觀看廣告</string>
     <string name="CGP_ADS_Advertiser">廣告商：</string>
     <string name="CGP_ADS_Click">按一下廣告以取得更多資訊</string>
-    <!--Cherrygram Preferences-->
+    <!--Stuffygram Preferences-->
     <!--General Preferences-->
     <string name="AP_Header_General">一般</string>
     <string name="CG_IgnoreMentions">忽略提及我的訊息</string>
@@ -198,14 +198,6 @@
     <string name="AP_IconReplacements">圖示包</string>
     <string name="AP_Old_Notification_Icon">預設通知圖示 (Telegram)</string>
     <string name="AP_Tablet_Mode">平板模式</string>
-    <string name="AP_ChangeIcon_Cherry_NY">新年</string>
-    <string name="AP_ChangeIcon_Dark">深色</string>
-    <string name="AP_ChangeIcon_White">白色</string>
-    <string name="AP_ChangeIcon_Laguna">Laguna</string>
-    <string name="AP_ChangeIcon_Green">綠色</string>
-    <string name="AP_ChangeIcon_Lavanda">薰衣草</string>
-    <string name="AP_ChangeIcon_Sunset">日落</string>
-    <string name="AP_ChangeIcon_Sunrise">日出</string>
     <string name="AP_IconReplacement_Solar">由 @Design480 設計的 Solar 圖示</string>
     <string name="AP_OneUI_Switch_Style">OneUI 開關風格</string>
     <string name="AP_SystemEmoji">系統表情符號</string>
@@ -251,8 +243,8 @@
     <string name="CP_DisablePremStickAutoPlay_Desc">Premium 動態貼圖不會自動播放 (開啟禁止點擊 Premium 功能時，此功能為無效)</string>
     <string name="CP_Filters_Header">資料夾</string>
     <string name="AP_FoldersAtBottom">在底部顯示資料夾</string>
-    <string name="AP_FolderNameInHeader">使用資料夾名稱而非「Cherrygram」</string>
-    <string name="AP_FolderNameInHeader_Desc">這會將操作列中的「Cherrygram」變更為資料夾名稱 (開啟僅顯示圖示時效果為最佳)</string>
+    <string name="AP_FolderNameInHeader">使用資料夾名稱而非「Stuffygram」</string>
+    <string name="AP_FolderNameInHeader_Desc">這會將操作列中的「Stuffygram」變更為資料夾名稱 (開啟僅顯示圖示時效果為最佳)</string>
     <string name="CP_NewTabs_RemoveAllChats">隱藏所有對話 Tab</string>
     <string name="AP_Tab_Style">Tab 樣式</string>
     <string name="AP_Tab_Style_Stroke">新增筆畫</string>
@@ -350,7 +342,7 @@
     <string name="CP_Message_Filtering_Exclusions_Bots">排除機器人</string>
     <string name="CP_Message_Filtering_Exclusions_Groups">排除群組</string>
     <string name="CP_Message_Filtering_Exclusions_Channels">排除頻道</string>
-    <string name="CP_Message_Filtering_Exclusions_Desc">Cherrygram **不會過濾** 選定對話中的訊息。</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">Stuffygram **不會過濾** 選定對話中的訊息。</string>
     <string name="CP_Message_Filtering_Entities">連結實體過濾器</string>
     <string name="CP_Message_Filtering_EntitiesDesc">啟用此選項後，系統將把過濾範圍擴展至訊息內含的連結（實體）。系統會掃描網址中是否包含您設定的過濾關鍵字。如在連結內發現匹配內容，整則訊息將自動隱藏於劇透標籤下，無論關鍵字是否出現在可見文字中。\n\n此機制有助防範偽裝垃圾訊息、隱藏廣告或釣魚網域，避免其繞過一般文字過濾機制。</string>
     <string name="CP_Message_Filtering_FilterBlocked">篩選來自被封鎖使用者的訊息</string>
@@ -450,7 +442,7 @@
     <string name="SP_LockedChats_Lock_Destination">更新鎖定清單</string>
     <string name="SP_LockedChats_Lock_Destination_Sure">將被鎖定</string>
     <string name="SP_HideArchive">從對話清單中隱藏已封存記錄</string>
-    <string name="SP_HideArchive_Desc">已封存記錄將偽裝為 Cherrygram 頻道。 \n您可以從側邊欄或長按搜尋按鈕以開啟已封存記錄。</string>
+    <string name="SP_HideArchive_Desc">已封存記錄將偽裝為 Stuffygram 頻道。 \n您可以從側邊欄或長按搜尋按鈕以開啟已封存記錄。</string>
     <string name="CG_AccSwipeForArchive">向下滑動以檢視頻道</string>
     <string name="CG_AccReleaseForArchive">鬆開手指以檢視頻道</string>
     <string name="SP_AskPin">需要密碼</string>
@@ -458,7 +450,7 @@
     <string name="SP_AskPinBeforeDelete">需要生物辨識才能刪除對話</string>
     <string name="SP_AskPinBeforeDelete_Desc">如果您想刪除對話或清除歷史記錄，則需要進行生物辨識確認。您需要事先在手機系統設定中，啟用密碼和生物辨識功能。</string>
     <string name="SP_AllowUseSystemPasscode">允許使用系統 PIN 碼/解鎖圖案</string>
-    <string name="SP_AllowUseSystemPasscode_Desc">指紋確認對話方塊中的「取消」按鈕將被「Pin碼/解鎖圖案」按鈕取代，您將能夠使用系統密碼管理器解鎖 Cherrygram。</string>
+    <string name="SP_AllowUseSystemPasscode_Desc">指紋確認對話方塊中的「取消」按鈕將被「Pin碼/解鎖圖案」按鈕取代，您將能夠使用系統密碼管理器解鎖 Stuffygram。</string>
     <string name="SP_TestFingerprint">測試指紋</string>
     <string name="SP_TestFingerprint_Desc">如果指紋驗證功能已經啟用，但沒有成功啟用的話，請按一下「測試指紋」按鈕以解決問題。</string>
     <string name="SP_BiometricUnavailable_Test_Fixed">指紋已成功偵測！</string>
@@ -480,16 +472,16 @@
     <string name="UP_Download">下載</string>
     <!--Updates Preferences-->
     <!--Donations-->
-    <string name="DP_EnjoyingUs">喜歡使用 Cherrygram 嗎？</string>
-    <string name="DP_RateUs">評價 Cherrygram</string>
-    <string name="DP_DonatesMoreInfo">想協助 Cherrygram 發展嗎？歡迎加入 **Cherrygram Support** 聊天室。</string>
-    <string name="DP_DonatesThanks">感謝您的支持！正是您讓 Cherrygram 茁壯成長❤️</string>
+    <string name="DP_EnjoyingUs">喜歡使用 Stuffygram 嗎？</string>
+    <string name="DP_RateUs">評價 Stuffygram</string>
+    <string name="DP_DonatesMoreInfo">官方管道開放後，我們會公布支持 Stuffygram 的相關資訊。</string>
+    <string name="DP_DonatesThanks">感謝您支持 Stuffygram！</string>
     <string name="DP_DonateBadge">捐款並解鎖額外功能</string>
     <string name="DP_Donate_Desc">When you donate $3 or more, you\'ll also get some bonus gifts:</string>
-    <string name="DP_Donate_Badge_desc">1. 在使用者名稱旁顯示 **Cherrygram 徽章**。</string>
+    <string name="DP_Donate_Badge_desc">1. 在使用者名稱旁顯示 **Stuffygram 徽章**。</string>
     <string name="DP_Donate_MsgMenuCompactView_Desc">2. **訊息選單** 使用緊湊型風格。</string>
     <string name="DP_Donate_FoldersAtBottom_Desc">3. 螢幕底部的**資料夾面板**。</string>
-    <string name="DP_Donate_EpicBadge_desc">1. **史詩級 Cherrygram 徽章** 顯示於您的姓名旁。</string>
+    <string name="DP_Donate_EpicBadge_desc">1. **史詩級 Stuffygram 徽章** 顯示於您的姓名旁。</string>
     <string name="DP_Donate_GiftMarket_Desc">2. 側邊選單中的「**禮物市集**」按鈕。</string>
     <string name="DP_Donate_MessageFilter_Desc">3. 「**訊息過濾器**」功能。</string>
     <string name="DP_Donate_MessageMenu_Desc">4. 「**iOS 風格**」的訊息選單。平板電腦不支援此功能。</string>
@@ -499,12 +491,12 @@
     <string name="DP_Donate_Counter_few">已有**%1$d**人支持此專案並獲得獎勵</string>
     <string name="DP_Donate_Counter_many">已有**%1$d**人支持此專案並獲得獎勵</string>
     <string name="DP_Donate_Counter_other">已有**%1$d**人支持此專案並獲得獎勵</string>
-    <string name="DP_Donate_Bulletin">**%s** 支持了 **Cherrygram** 的開發！</string>
-    <string name="DP_Support">喜歡 Cherrygram 嗎？支持它！</string>
+    <string name="DP_Donate_Bulletin">**%s** 支持了 **Stuffygram** 的開發！</string>
+    <string name="DP_Support">喜歡 Stuffygram 嗎？支持它！</string>
     <string name="DP_SupportOptions">支持選項</string>
     <string name="DP_CameraCutoutHeader">留水印截圖</string>
-    <string name="DP_CameraCutout">顯示 Cherrygram 標誌</string>
-    <string name="DP_CameraCutoutDesc">您可以在相機下方顯示 Cherrygram 水印標誌 — 將會出現在螢幕截圖中。
+    <string name="DP_CameraCutout">顯示 Stuffygram 標誌</string>
+    <string name="DP_CameraCutoutDesc">您可以在相機下方顯示 Stuffygram 水印標誌 — 將會出現在螢幕截圖中。
     \n如果標誌**顯示正確，並保持在您的相機區域內**，請保持啟用此選項。
     \n這有助於推廣本應用程式並支持本專案 — 不勝感激！❤️</string>
     <string name="DP_Donate_Method_Int">國際支付系統</string>
@@ -520,5 +512,10 @@
     <string name="AS_UsefulServices">實用服務</string>
     <string name="AS_DigitalGoods">數位商品</string>
     <!--Alternative Support-->
-    <!--Cherrygram screens-->
+    <!--Stuffygram screens-->
+
+    <string name="AppIconStuffygramSunset">日落</string>
+    <string name="AppIconStuffygramLilac">淡紫</string>
+    <string name="AppIconStuffygramPalms">棕櫚</string>
+    <string name="AppIconStuffygramWinter">冬季</string>
 </resources>

@@ -155,16 +155,17 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.ui.CGBulletinCreator;
-import uz.unnarsx.cherrygram.donates.BadgeHelper;
-import uz.unnarsx.cherrygram.donates.DonatesManager;
-import uz.unnarsx.cherrygram.donates.StarsBadgeDrawable;
-import uz.unnarsx.cherrygram.helpers.ui.MonetHelper;
-import uz.unnarsx.cherrygram.misc.Constants;
-import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator;
-import uz.unnarsx.cherrygram.preferences.helpers.TelegramSettingsHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.ui.CGBulletinCreator;
+import ru.stuffygram.messenger.donates.BadgeHelper;
+import ru.stuffygram.messenger.donates.DonatesManager;
+import ru.stuffygram.messenger.donates.StarsBadgeDrawable;
+import ru.stuffygram.messenger.helpers.ui.MonetHelper;
+import ru.stuffygram.messenger.misc.Constants;
+import ru.stuffygram.messenger.preferences.CherrygramPreferencesNavigator;
+import ru.stuffygram.messenger.preferences.helpers.GlassSectionCards;
+import ru.stuffygram.messenger.preferences.helpers.TelegramSettingsHelper;
 
 public class SettingsActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, ImageUpdater.ImageUpdaterDelegate, MainTabsActivity.TabFragmentDelegate, FactorAnimator.Target {
 
@@ -175,6 +176,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     private SizeNotifierFrameLayout contentView;
     private UniversalRecyclerView listView;
+    private GlassSectionCards glassSectionCards;
 
     public ActionBarMenuItem searchItem, otherItem;
     private String query;
@@ -241,9 +243,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private boolean ignoreClearViews;
+
+    private void releaseGlassSectionCards() {
+        if (glassSectionCards != null) {
+            glassSectionCards.close();
+            glassSectionCards = null;
+        }
+    }
+
     @Override
     public void clearViews() {
         if (ignoreClearViews) return;
+        releaseGlassSectionCards();
         super.clearViews();
     }
 
@@ -254,6 +265,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public View createView(Context context) {
+        releaseGlassSectionCards();
         setHasOwnBackground(true);
         contentView = new SizeNotifierFrameLayout(context) {
             @Override
@@ -343,8 +355,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
-        listView.setSections();
+        listView.setSections(dp(12), dp(20), false);
         listView.setSectionsDrawBackground(true);
+        // Settings has many simultaneously attached rows; a color-backed surface avoids per-row live RenderNode blur
+        // work while retaining the translucent, rounded grouped-card appearance.
+        glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().factoryColor, getResourceProvider());
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -549,6 +564,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public void onFragmentDestroy() {
+        releaseGlassSectionCards();
         super.onFragmentDestroy();
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
@@ -1582,9 +1598,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             applyCgSettings(cgSettings);
 
             hasBackground = iconColorTop != 0 || iconColorBottom != 0;
-            final boolean monet = allowMonet && hasBackground;
-
-            if (monet) {
+            final boolean monet = allowMonet && hasBackground && !cgSettings;
+            if (cgSettings && hasBackground) {
+                iconColorTop = 0xFF67666E;
+                iconColorBottom = 0xFF323137;
+            } else if (monet) {
                 iconColorTop = MonetHelper.getSettingsIconBackgroundColor(iconColorTop);
                 iconColorBottom = MonetHelper.getSettingsIconBackgroundColor(iconColorBottom);
             }

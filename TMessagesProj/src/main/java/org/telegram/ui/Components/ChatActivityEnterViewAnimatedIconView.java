@@ -13,7 +13,7 @@ import org.telegram.messenger.R;
 import java.util.HashMap;
 import java.util.Map;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
 
 public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
     private State currentState;

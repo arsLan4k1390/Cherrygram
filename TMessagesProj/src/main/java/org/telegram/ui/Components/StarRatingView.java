@@ -19,7 +19,7 @@ import org.telegram.messenger.R;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.ActionBar.Theme;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
 public class StarRatingView extends View implements Theme.Colorable {
     private final BadgeLevelDrawable drawable;

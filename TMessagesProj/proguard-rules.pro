@@ -112,15 +112,15 @@
     <fields>;
 }
 
--keep class uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig { *; }
--keepnames class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO.* { <fields>; }
--keep class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO.** {*;}
--keep class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO$ErrorResponse {*;}
--keep class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO$ErrorDetail {*;}
--keep class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO$ErrorDetails{*;}
--keep class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO$Metadata {*;}
--keep class uz.unnarsx.cherrygram.donates.adsgram.** { *; }
--keep class uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper$** { *; }
+-keep class ru.stuffygram.messenger.core.configs.CherrygramCoreConfig { *; }
+-keepnames class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO.* { <fields>; }
+-keep class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO.** {*;}
+-keep class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO$ErrorResponse {*;}
+-keep class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO$ErrorDetail {*;}
+-keep class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO$ErrorDetails{*;}
+-keep class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO$Metadata {*;}
+-keep class ru.stuffygram.messenger.donates.adsgram.** { *; }
+-keep class ru.stuffygram.messenger.core.helpers.DeeplinkHelper$** { *; }
 
 # Keep all class member names of CameraX
 -keep class androidx.camera.extensions.** { *; }

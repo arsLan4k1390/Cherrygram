@@ -88,8 +88,8 @@ import java.lang.ref.WeakReference;
 import java.util.HashSet;
 import java.util.Objects;
 
-import uz.unnarsx.cherrygram.chats.ui.WindowBlurHelper;
-import uz.unnarsx.cherrygram.donates.BadgeHelper;
+import ru.stuffygram.messenger.chats.ui.WindowBlurHelper;
+import ru.stuffygram.messenger.donates.BadgeHelper;
 
 public class ItemOptions {
 

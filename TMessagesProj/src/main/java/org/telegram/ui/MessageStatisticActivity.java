@@ -90,7 +90,7 @@ import org.telegram.ui.Stories.StoriesUtilities;
 import java.util.ArrayList;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
 public class MessageStatisticActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 

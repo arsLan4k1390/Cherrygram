@@ -29,7 +29,7 @@ import java.util.Iterator;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-import uz.unnarsx.cherrygram.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
+import ru.stuffygram.messenger.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
 
 /**
  * Implements VideoSink by displaying the video stream on an EGL Surface. This class is intended to

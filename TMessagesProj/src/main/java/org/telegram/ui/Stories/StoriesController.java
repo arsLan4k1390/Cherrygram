@@ -89,9 +89,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
-import uz.unnarsx.cherrygram.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramPrivacyConfig;
+import ru.stuffygram.messenger.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
 
 public class StoriesController {
 

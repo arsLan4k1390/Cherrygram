@@ -71,7 +71,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
+import ru.stuffygram.messenger.core.helpers.DeeplinkHelper;
 
 public class LinkManager {
 
@@ -1252,7 +1252,8 @@ public class LinkManager {
 
         if ("send-gift".equalsIgnoreCase(first)) {
             if ("self".equalsIgnoreCase(second)) {
-                new GiftSheet(activity, currentAccount, getUserConfig().getClientUserId(), null, null).show();
+                final BaseFragment lastFragment = getLastFragment();
+                new GiftSheet(activity, currentAccount, getUserConfig().getClientUserId(), null, null, lastFragment != null ? lastFragment.getResourceProvider() : null).show();
                 return true;
             }
 

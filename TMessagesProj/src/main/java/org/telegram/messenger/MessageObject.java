@@ -132,13 +132,13 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper;
-import uz.unnarsx.cherrygram.chats.helpers.ChatsPasswordHelper;
-import uz.unnarsx.cherrygram.chats.filters.MessagesFilterHelper;
-import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
-import uz.unnarsx.cherrygram.donates.adsgram.AdsGramResponse;
+import ru.stuffygram.messenger.chats.helpers.ChatsHelper;
+import ru.stuffygram.messenger.chats.helpers.ChatsPasswordHelper;
+import ru.stuffygram.messenger.chats.filters.MessagesFilterHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramMessagesConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramPrivacyConfig;
+import ru.stuffygram.messenger.donates.adsgram.AdsGramResponse;
 
 import me.vkryl.core.BitwiseUtils;
 

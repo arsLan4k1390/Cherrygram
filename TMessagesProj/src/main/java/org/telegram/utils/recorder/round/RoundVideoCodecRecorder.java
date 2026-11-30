@@ -19,7 +19,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import uz.unnarsx.cherrygram.chats.AudioEnhance;
+import ru.stuffygram.messenger.chats.AudioEnhance;
 
 final class RoundVideoCodecRecorder implements RoundVideoGlProcessor.FrameTimingListener {
     interface ErrorListener {

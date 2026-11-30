@@ -35,8 +35,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.stream.Stream;
 
-import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper;
-import uz.unnarsx.cherrygram.core.PermissionsUtils;
+import ru.stuffygram.messenger.core.helpers.CGResourcesHelper;
+import ru.stuffygram.messenger.core.PermissionsUtils;
 
 @RequiresApi(api = Build.VERSION_CODES.R)
 public class FilesMigrationService extends Service {

@@ -55,7 +55,7 @@ import org.telegram.ui.Wallet.GramWalletStorage;
 import java.util.ArrayList;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
+import ru.stuffygram.messenger.helpers.ui.PopupHelper;
 
 public class LogoutActivity extends BaseFragment {
 

@@ -2,7 +2,7 @@
 <resources>
     <!-- by t.me/arsLan-->
     <string name="CG_FollowChannelTitle"> Abonnieren Sie den offiziellen Kanal</string>
-    <string name="CG_FollowChannelInfo">Treten Sie unserem Kanal bei, um über alle Neuigkeiten und Funktionen von Cherrygram auf dem Laufenden zu bleiben!</string>
+    <string name="CG_FollowChannelInfo">Treten Sie unserem Kanal bei, um über alle Neuigkeiten und Funktionen von Stuffygram auf dem Laufenden zu bleiben!</string>
     <string name="CG_DoNotRemindAgain">Nicht noch einmal daran erinnern</string>
     <!--Telegram screens-->
     <string name="CG_RegistrationDate">Datum der Registrierung:</string>
@@ -65,10 +65,10 @@
     <!--Misc-->
     <string name="CG_Restart">App neu starten</string>
     <string name="CG_RestartToApply">Starten Sie die App neu, um die Änderungen zu übernehmen</string>
-    <string name="CG_PushService">Cherrygram Push-Service.</string>
-    <string name="CG_Kaboom">Auf diese Funktion kann über die Systemeinstellungen ohne das Cherrygram-Passwort zugegriffen werden. Diese Funktion löscht alle Ihre lokalen (Cherrygram-)Daten vollständig. Es kann in Notsituationen eingesetzt werden.</string>
+    <string name="CG_PushService">Stuffygram Push-Service.</string>
+    <string name="CG_Kaboom">Auf diese Funktion kann über die Systemeinstellungen ohne das Stuffygram-Passwort zugegriffen werden. Diese Funktion löscht alle Ihre lokalen (Stuffygram-)Daten vollständig. Es kann in Notsituationen eingesetzt werden.</string>
     <string name="CG_AppCrashed">Es ist ein Fehler aufgetreten</string>
-    <string name="CG_AppCrashedDesc">Cherrygram ist abgestürzt. Bitte senden Sie Protokolle an die Entwickler, damit sie das Problem beheben können..</string>
+    <string name="CG_AppCrashedDesc">Stuffygram ist abgestürzt. Bitte senden Sie Protokolle an die Entwickler, damit sie das Problem beheben können..</string>
     <string name="CG_CopyReportDetails">Berichtsdetails kopieren</string>
     <string name="CG_ReportDetailsCopied">Berichtsdetails wurden in die Zwischenablage kopiert.</string>
     <string name="CG_TranslationLanguage">Übersetzungssprache</string>
@@ -90,16 +90,16 @@
     <string name="CG_MessageContainsCustomReactions_other">Reaktionen enthalten benutzerdefinierte Emoji \naus %1$d Paket.</string>
     <!--Misc-->
     <!--Telegram screens-->
-    <!--Cherrygram screens-->
-    <!--Cherrygram Preferences-->
-    <string name="CGP_AdvancedSettings">Cherrygram-Einstellungen</string>
-    <string name="CGP_Header_About">Über Cherrygram</string>
+    <!--Stuffygram screens-->
+    <!--Stuffygram Preferences-->
+    <string name="CGP_AdvancedSettings">Stuffygram-Einstellungen</string>
+    <string name="CGP_Header_About">Über Stuffygram</string>
     <string name="CGP_Header_About_Desc">Updates, Quellcode und mehr</string>
     <string name="CGP_ToChannel">Offizieller Kanal</string>
     <string name="CGP_ToChat">Offizieller Chat</string>
     <string name="CGP_Source">Quellcode</string>
     <string name="CGP_Crowdin">Hilf beim Übersetzen</string>
-    <!--Cherrygram Preferences-->
+    <!--Stuffygram Preferences-->
     <!--General Preferences-->
     <string name="AP_Header_General">Allgemein</string>
     <!--General Preferences-->
@@ -107,14 +107,6 @@
     <string name="AP_Header_Appearance">Erscheinungsbild</string>
     <string name="AP_IconReplacements">Icon-Ersetzungen</string>
     <string name="AP_Old_Notification_Icon">Standard-Benachrichtigungssymbol (Telegram)</string>
-    <string name="AP_ChangeIcon_Cherry_NY">Neujahr</string>
-    <string name="AP_ChangeIcon_Dark">Dunkel</string>
-    <string name="AP_ChangeIcon_White">Weiß</string>
-    <string name="AP_ChangeIcon_Laguna">Laguna</string>
-    <string name="AP_ChangeIcon_Green">Grün</string>
-    <string name="AP_ChangeIcon_Lavanda">Lavanda</string>
-    <string name="AP_ChangeIcon_Sunset">Sonnenuntergang</string>
-    <string name="AP_ChangeIcon_Sunrise">Sonnenaufgang</string>
     <string name="AP_IconReplacement_Solar">Solar-Icons von @Design480</string>
     <string name="AP_OneUI_Switch_Style">OneUI Switch Style</string>
     <string name="AP_SystemEmoji">System-Emojis verwenden</string>
@@ -148,8 +140,8 @@
     <string name="CP_DisablePremStickAutoPlay">Deaktiviere Premium-Sticker Auto-Play</string>
     <string name="CP_DisablePremStickAutoPlay_Desc">Premium-Aufkleber-Animation wird nicht automatisch abgespielt (Funktion funktioniert nicht, wenn du Antippen auf Premium-Aufkleber deaktiviert hast)</string>
     <string name="CP_Filters_Header">Ordner</string>
-    <string name="AP_FolderNameInHeader">Ordnername anstatt \"Cherrygram\"</string>
-    <string name="AP_FolderNameInHeader_Desc">Dies ändert \"Cherrygram\" in der Aktionsleiste auf den Namen Ihres Ordners (nützlich, wenn Sie nur Symbole statt Ordnernamen haben)</string>
+    <string name="AP_FolderNameInHeader">Ordnername anstatt \"Stuffygram\"</string>
+    <string name="AP_FolderNameInHeader_Desc">Dies ändert \"Stuffygram\" in der Aktionsleiste auf den Namen Ihres Ordners (nützlich, wenn Sie nur Symbole statt Ordnernamen haben)</string>
     <string name="CP_NewTabs_RemoveAllChats">\"Alle Chat\"-Tab ausblenden</string>
     <string name="AP_Tab_Style">Tab style</string>
     <string name="AP_Tab_Style_Stroke">Add stroke</string>
@@ -248,5 +240,10 @@
     <!--Updates Preferences-->
     <!--Donations-->
     <!--Donations-->
-    <!--Cherrygram screens-->
+    <!--Stuffygram screens-->
+
+    <string name="AppIconStuffygramSunset">Sonnenuntergang</string>
+    <string name="AppIconStuffygramLilac">Flieder</string>
+    <string name="AppIconStuffygramPalms">Palmen</string>
+    <string name="AppIconStuffygramWinter">Winter</string>
 </resources>

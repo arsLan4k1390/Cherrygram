@@ -50,7 +50,7 @@ import org.telegram.utils.glass.source.GlassSourceWrapped;
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
 /**
  * The glass: a rounded rect of a {@link GlassSource} under a tint, with a shadow and a {@link GlassRim}.

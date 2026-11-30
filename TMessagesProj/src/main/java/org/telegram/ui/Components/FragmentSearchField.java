@@ -50,7 +50,7 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2;
+import ru.stuffygram.messenger.chats.helpers.ChatsHelper2;
 
 @SuppressLint("ViewConstructor")
 public class FragmentSearchField extends FrameLayout implements FactorAnimator.Target, Theme.Colorable {

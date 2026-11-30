@@ -86,13 +86,6 @@ android {
     }
 
     signingConfigs {
-        debug {
-            storeFile file('../Your_Key.jks')
-            storePassword 'Your_Password'
-            keyAlias 'Your_Alias'
-            keyPassword 'Your_Password'
-        }
-
         release {
             storeFile file('../Your_Key.jks')
             storePassword 'Your_Password'
@@ -111,7 +104,7 @@ android {
         debug {
             debuggable true
             jniDebuggable true
-            signingConfig signingConfigs.release
+            // Use AGP's generated debug keystore; local debug builds need no release key.
             minifyEnabled false
             shrinkResources false
             multiDexEnabled true
@@ -164,7 +157,7 @@ android {
         variant.outputs.configureEach { output ->
             def abi = output.getFilter('ABI')
             if (abi == null) abi = 'universal'
-            outputFileName = "Cherrygram-Huawei-${APP_VERSION_NAME_CHERRY}-TG-${defaultConfig.versionName}-${abi}.apk"
+            outputFileName = "Stuffygram-Huawei-${APP_VERSION_NAME_STUFFYGRAM}-TG-${defaultConfig.versionName}-${abi}.apk"
             output.versionCodeOverride = defaultConfig.versionCode * 10
         }
     }
@@ -223,10 +216,20 @@ android {
 
 static def loadEnv(filePath) {
     def env = [:]
-    Files.lines(Paths.get(filePath)).each { line ->
-        if (line && !line.startsWith("#")) {
-            def (key, value) = line.split('=', 2)
-            env[key.trim()] = value?.trim()
+    def envPath = Paths.get(filePath)
+    if (!Files.exists(envPath)) {
+        return env
+    }
+    Files.readAllLines(envPath).each { line ->
+        def trimmedLine = line.trim()
+        if (trimmedLine && !trimmedLine.startsWith("#")) {
+            int separator = trimmedLine.indexOf('=')
+            if (separator > 0) {
+                def key = trimmedLine.substring(0, separator).trim()
+                if (key) {
+                    env[key] = trimmedLine.substring(separator + 1).trim()
+                }
+            }
         }
     }
     return env
@@ -235,6 +238,16 @@ static def loadEnv(filePath) {
 def env = loadEnv("${project.rootDir}/secrets_for_ci.env")
 env.each { key, value ->
     ext."$key" = value
+}
+
+ext.TG_PYTHON_BIN_WINDOWS = env.get('TG_PYTHON_BIN_WINDOWS')?.toString() ?: 'python'
+ext.TG_PYTHON_BIN_MACOS = env.get('TG_PYTHON_BIN_MACOS')?.toString() ?: 'python3'
+ext.TG_PYTHON_BIN_LINUX = env.get('TG_PYTHON_BIN_LINUX')?.toString() ?: 'python3'
+
+def systemUsername = env.get('SYSTEM_USERNAME')?.toString()?.trim()
+def hasTelegramUploadConfig = ['TG_APP_ID', 'TG_APP_HASH', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'].every { key ->
+    def value = env.get(key)
+    value != null && !value.toString().trim().isEmpty()
 }
 
 /*task printSecrets {
@@ -273,29 +286,39 @@ static def getOSName() {
 }
 
 def desktopPath
-if (isWindows()) {
-    desktopPath = "C:/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Stable"
-} else if (isMacOS()) {
-    desktopPath = "/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Stable"
+if (isWindows() && systemUsername) {
+    desktopPath = "C:/Users/${systemUsername}/Desktop/Cherry/Stable"
+} else if (isMacOS() && systemUsername) {
+    desktopPath = "/Users/${systemUsername}/Desktop/Cherry/Stable"
 }
 
 tasks.register('copyFiles', Copy) {
     from "${projectDir}/afat/release/"
     include '**/*.apk'
     exclude 'baselineProfiles/**'
-    into desktopPath
+    if (desktopPath) {
+        into desktopPath
+    } else {
+        enabled = false
+    }
 }
 
-def fileName = "Cherrygram-Huawei-${APP_VERSION_NAME_CHERRY}-TG-${APP_VERSION_NAME}-arm64-v8a.apk"
+def fileName = "Stuffygram-Huawei-${APP_VERSION_NAME_STUFFYGRAM}-TG-${APP_VERSION_NAME}-arm64-v8a.apk"
 def apkFilePath = "${projectDir}/afat/release/${fileName}"
 
-def fileName2 = "Cherrygram-Huawei-${APP_VERSION_NAME_CHERRY}-TG-${APP_VERSION_NAME}-armeabi-v7a.apk"
+def fileName2 = "Stuffygram-Huawei-${APP_VERSION_NAME_STUFFYGRAM}-TG-${APP_VERSION_NAME}-armeabi-v7a.apk"
 def apkFilePath2 = "${projectDir}/afat/release/${fileName2}"
 
-def fileName3 = "Cherrygram-Huawei-Beta-${APP_VERSION_NAME_CHERRY}-TG-${APP_VERSION_NAME}-universal.apk"
+def fileName3 = "Stuffygram-Huawei-Beta-${APP_VERSION_NAME_STUFFYGRAM}-TG-${APP_VERSION_NAME}-universal.apk"
 def apkFilePath3 = "${projectDir}/afat/release/${fileName3}"
 
 tasks.register('sendApk') {
+    onlyIf {
+        if (!hasTelegramUploadConfig) {
+            logger.lifecycle("Skipping sendApk: configure Telegram credentials in secrets_for_ci.env.")
+        }
+        hasTelegramUploadConfig
+    }
     doLast {
         def file1 = new File(apkFilePath)
         def file2 = new File(apkFilePath2)
@@ -308,7 +331,7 @@ tasks.register('sendApk') {
             return
         }
 
-        println "Sending APKs to Cherrygram Support..."
+        println "Sending APKs to the configured support channel..."
 
         try {
             sendApkGroupToTelegram(files)
@@ -330,7 +353,7 @@ static String archLabel(File file) {
 }
 
 void sendApkGroupToTelegram(List<File> files) {
-    def appVersion = "App version: <b>${APP_VERSION_NAME_CHERRY} // ${APP_VERSION_NAME} (${APP_VERSION_CODE})</b>"
+    def appVersion = "App version: <b>${APP_VERSION_NAME_STUFFYGRAM} // ${APP_VERSION_NAME} (${APP_VERSION_CODE})</b>"
 
     def currentDateAndTime = LocalDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm"))
     def buildDate = "\n \nBuild date (UTC): <b>${currentDateAndTime}</b>"
@@ -402,7 +425,7 @@ void sendApkGroupToTelegram(List<File> files) {
     manifestFile.delete()
 
     if (exitCode == 0) {
-        println "APKs successfully sent to Cherrygram Support!"
+        println "APKs sent to the configured support channel."
         println output.toString()
     } else {
         throw new RuntimeException("""
@@ -424,10 +447,14 @@ tasks.configureEach { task ->
     }
 
     if (task.name == 'assembleAfatRelease') {
-        if (isWindowsOrMacOS()) {
-            sendApk.mustRunAfter copyFiles
-            task.finalizedBy 'copyFiles', 'sendApk'
-        } else {
+        if (isWindowsOrMacOS() && desktopPath) {
+            if (hasTelegramUploadConfig) {
+                sendApk.mustRunAfter copyFiles
+                task.finalizedBy 'copyFiles', 'sendApk'
+            } else {
+                task.finalizedBy 'copyFiles'
+            }
+        } else if (hasTelegramUploadConfig) {
             task.finalizedBy 'sendApk'
         }
     }

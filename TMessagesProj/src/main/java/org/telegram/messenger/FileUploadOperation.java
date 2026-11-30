@@ -27,7 +27,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
 
 public class FileUploadOperation {
 

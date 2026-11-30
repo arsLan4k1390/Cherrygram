@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="24dp"
+        android:height="24dp"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="#FF242428" />
+        </shape>
+    </item>
+    <item
+        android:width="19dp"
+        android:height="19dp"
+        android:gravity="center"
+        android:drawable="@drawable/stuffygram_plane_mark" />
+</layer-list>

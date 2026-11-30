@@ -1429,7 +1429,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
         button2.setOnClickListener(v -> {
             if (!collections.isMine() || viewPager.getCurrentPosition() == 0) {
                 if (sendToSpecificDialog) {
-                    new GiftSheet(getContext(), currentAccount, dialogId, null, null)
+                    new GiftSheet(getContext(), currentAccount, dialogId, null, null, resourcesProvider)
                         .setBirthday(BirthdayController.getInstance(currentAccount).isToday(dialogId))
                         .show();
                 } else {

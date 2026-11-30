@@ -41,15 +41,20 @@ import java.util.List;
 @SuppressLint("ViewConstructor")
 public class ActiveGiftAuctionsHintCell extends FrameLayout implements GiftAuctionController.OnActiveAuctionsUpdateListeners, Theme.Colorable {
     private final int currentAccount;
+    private final Theme.ResourcesProvider resourcesProvider;
 
     private final AnimatedTextView titleTextView;
     private final AnimatedTextView messageTextView;
     private final CountDown timerView;
 
     public ActiveGiftAuctionsHintCell(@NonNull Context context, int currentAccount) {
+        this(context, currentAccount, null);
+    }
+
+    public ActiveGiftAuctionsHintCell(@NonNull Context context, int currentAccount, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.currentAccount = currentAccount;
-
+        this.resourcesProvider = resourcesProvider;
 
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -70,7 +75,7 @@ public class ActiveGiftAuctionsHintCell extends FrameLayout implements GiftAucti
         addView(layout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 14, 0, 90, 0));
         addView(timerView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, 11, 0));
 
-        ThemeBind.selectorBackground(this, Theme.getSelectorDrawable(false), null, ThemeBind.of(Theme.key_listSelector));
+        ThemeBind.selectorBackground(this, Theme.getSelectorDrawable(false, resourcesProvider), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
         updateColors();
 
 
@@ -84,8 +89,8 @@ public class ActiveGiftAuctionsHintCell extends FrameLayout implements GiftAucti
 
     @Override
     public void updateColors() {
-        titleTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-        messageTextView.setTextColor(Theme.getColor(isOutbid ? Theme.key_text_RedBold : Theme.key_windowBackgroundWhiteGrayText));
+        titleTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+        messageTextView.setTextColor(Theme.getColor(isOutbid ? Theme.key_text_RedBold : Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
         invalidate();
     }
 
@@ -221,9 +226,9 @@ public class ActiveGiftAuctionsHintCell extends FrameLayout implements GiftAucti
 
     private void onClick(View ignoredView) {
         if (activeAuctions.size() == 1) {
-            new AuctionBidSheet(getContext(), null, null, activeAuctions.get(0)).show();
+            new AuctionBidSheet(getContext(), resourcesProvider, null, activeAuctions.get(0)).show();
         } else {
-            new ActiveAuctionsSheet(getContext(), null).show();
+            new ActiveAuctionsSheet(getContext(), resourcesProvider).show();
         }
     }
 

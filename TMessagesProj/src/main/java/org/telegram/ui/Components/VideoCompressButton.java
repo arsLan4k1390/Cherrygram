@@ -16,7 +16,7 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
 
-import uz.unnarsx.cherrygram.helpers.ui.FontHelper;
+import ru.stuffygram.messenger.helpers.ui.FontHelper;
 
 public class VideoCompressButton extends View {
 

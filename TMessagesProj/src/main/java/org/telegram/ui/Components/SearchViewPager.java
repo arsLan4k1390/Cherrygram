@@ -78,7 +78,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Set;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatActivityHelper;
+import ru.stuffygram.messenger.chats.helpers.ChatActivityHelper;
 
 public class SearchViewPager extends ViewPagerFixed implements FilteredSearchView.UiCallback, NotificationCenter.NotificationCenterDelegate, IBlur3Capture {
 

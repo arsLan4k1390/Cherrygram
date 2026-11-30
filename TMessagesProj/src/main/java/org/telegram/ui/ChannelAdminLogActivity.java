@@ -172,10 +172,10 @@ import java.util.HashSet;
 
 import me.vkryl.core.BitwiseUtils;
 
-import uz.unnarsx.cherrygram.chats.CGMessageMenuInjector;
-import uz.unnarsx.cherrygram.chats.JsonBottomSheet;
-import uz.unnarsx.cherrygram.chats.helpers.ChatActivityHelper;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.chats.CGMessageMenuInjector;
+import ru.stuffygram.messenger.chats.JsonBottomSheet;
+import ru.stuffygram.messenger.chats.helpers.ChatActivityHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
 
 public class ChannelAdminLogActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 

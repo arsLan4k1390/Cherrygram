@@ -33,8 +33,8 @@ import org.telegram.ui.SMSSubscribeSheet;
 
 import java.io.File;
 
-import uz.unnarsx.cherrygram.core.CherrygramLogger;
-import uz.unnarsx.cherrygram.core.updater.UpdaterBottomSheet;
+import ru.stuffygram.messenger.core.CherrygramLogger;
+import ru.stuffygram.messenger.core.updater.UpdaterBottomSheet;
 
 public class ApplicationLoaderImpl extends ApplicationLoader {
     @Override

@@ -95,11 +95,11 @@ import javax.microedition.khronos.egl.EGLContext;
 import javax.microedition.khronos.egl.EGLDisplay;
 import javax.microedition.khronos.egl.EGLSurface;
 
-import uz.unnarsx.cherrygram.camera.BaseCameraView;
-import uz.unnarsx.cherrygram.camera.CameraXDualSource;
-import uz.unnarsx.cherrygram.camera.CameraXUtils;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
-import uz.unnarsx.cherrygram.misc.CherrygramExtras;
+import ru.stuffygram.messenger.camera.BaseCameraView;
+import ru.stuffygram.messenger.camera.CameraXDualSource;
+import ru.stuffygram.messenger.camera.CameraXUtils;
+import ru.stuffygram.messenger.core.configs.CherrygramCameraConfig;
+import ru.stuffygram.messenger.misc.CherrygramExtras;
 
 @SuppressLint("NewApi")
 public class CameraView extends BaseCameraView implements TextureView.SurfaceTextureListener, CameraController.ICameraView, CameraController.ErrorCallback  {

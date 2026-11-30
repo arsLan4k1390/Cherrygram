@@ -31,8 +31,8 @@ import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.IUpdateLayout;
 
-import uz.unnarsx.cherrygram.core.CherrygramLogger;
-import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper;
+import ru.stuffygram.messenger.core.CherrygramLogger;
+import ru.stuffygram.messenger.core.helpers.AppRestartHelper;
 
 public class UpdateLayout extends IUpdateLayout {
 

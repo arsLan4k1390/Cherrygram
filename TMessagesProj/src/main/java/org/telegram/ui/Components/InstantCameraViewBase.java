@@ -20,8 +20,8 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorPro
 import org.telegram.ui.Stories.recorder.FlashViews;
 import org.telegram.ui.Stories.recorder.SliderView;
 
-import uz.unnarsx.cherrygram.camera.CherryZoomSliderView;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
+import ru.stuffygram.messenger.camera.CherryZoomSliderView;
+import ru.stuffygram.messenger.core.configs.CherrygramCameraConfig;
 
 /** Common UI contract implemented by the legacy and Camera2 round-video views. */
 public abstract class InstantCameraViewBase extends FrameLayout {

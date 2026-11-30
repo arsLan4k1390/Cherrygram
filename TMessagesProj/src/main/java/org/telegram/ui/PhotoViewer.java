@@ -340,14 +340,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-import uz.unnarsx.cherrygram.chats.gemini.GeminiButtonsLayout;
-import uz.unnarsx.cherrygram.chats.gemini.GeminiResultsBottomSheet;
-import uz.unnarsx.cherrygram.chats.gemini.GeminiSDKImplementation;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
-import uz.unnarsx.cherrygram.helpers.PhotoViewerHelper;
+import ru.stuffygram.messenger.chats.gemini.GeminiButtonsLayout;
+import ru.stuffygram.messenger.chats.gemini.GeminiResultsBottomSheet;
+import ru.stuffygram.messenger.chats.gemini.GeminiSDKImplementation;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramDebugConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramMessagesConfig;
+import ru.stuffygram.messenger.helpers.PhotoViewerHelper;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;

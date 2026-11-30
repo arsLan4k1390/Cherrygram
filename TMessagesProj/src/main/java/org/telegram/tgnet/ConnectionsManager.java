@@ -74,9 +74,9 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
-import uz.unnarsx.cherrygram.core.helpers.ErrorDatabaseHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramDebugConfig;
+import ru.stuffygram.messenger.core.helpers.ErrorDatabaseHelper;
 
 import javax.net.ssl.SSLException;
 public class ConnectionsManager extends BaseController {

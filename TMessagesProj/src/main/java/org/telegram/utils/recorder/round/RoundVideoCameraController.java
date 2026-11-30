@@ -36,7 +36,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Set;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCameraConfig;
 
 final class RoundVideoCameraController extends RoundVideoCameraSource {
 

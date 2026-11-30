@@ -232,11 +232,11 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.ui.CGBulletinCreator;
-import uz.unnarsx.cherrygram.helpers.QrHelper;
-import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
-import uz.unnarsx.cherrygram.misc.Constants;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.ui.CGBulletinCreator;
+import ru.stuffygram.messenger.helpers.QrHelper;
+import ru.stuffygram.messenger.helpers.ui.PopupHelper;
+import ru.stuffygram.messenger.misc.Constants;
 
 @SuppressLint("HardwareIds")
 public class LoginActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
@@ -11098,12 +11098,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     private CheckBoxCell privacyBox;
 
     private void addPrivacyBox(ViewGroup parent, Context context) {
-        CharSequence privacyText = AndroidUtilities.replaceSingleTag(
-                getString(R.string.CG_PrivacyAccept),
-                Theme.key_windowBackgroundWhiteLinkText,
-                AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD,
-                () -> Browser.openUrl(getContext(), Constants.CG_PRIVACY_URL)
-        );
+        CharSequence privacyText = getString(R.string.CG_PrivacyAccept);
         privacyBox = new CheckBoxCell(context, 2);
         privacyBox.setText(privacyText, "", privacyAccepted, false);
         privacyBox.setOnClickListener(v -> {

@@ -101,18 +101,18 @@ import java.util.List;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
-import uz.unnarsx.cherrygram.chats.CGChatMenuInjector;
-import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2;
-import uz.unnarsx.cherrygram.chats.ui.MessageMenuHelper;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
-import uz.unnarsx.cherrygram.core.ui.CGBulletinCreator;
-import uz.unnarsx.cherrygram.core.ui.mainTabs.MainTabsManager;
-import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
-import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator;
-import uz.unnarsx.cherrygram.preferences.folders.FoldersPreferencesEntry;
-import uz.unnarsx.cherrygram.preferences.folders.helpers.FolderIconHelper;
+import ru.stuffygram.messenger.chats.CGChatMenuInjector;
+import ru.stuffygram.messenger.chats.helpers.ChatsHelper2;
+import ru.stuffygram.messenger.chats.ui.MessageMenuHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramPrivacyConfig;
+import ru.stuffygram.messenger.core.ui.CGBulletinCreator;
+import ru.stuffygram.messenger.core.ui.mainTabs.MainTabsManager;
+import ru.stuffygram.messenger.helpers.ui.PopupHelper;
+import ru.stuffygram.messenger.preferences.CherrygramPreferencesNavigator;
+import ru.stuffygram.messenger.preferences.folders.FoldersPreferencesEntry;
+import ru.stuffygram.messenger.preferences.folders.helpers.FolderIconHelper;
 
 public class MainTabsActivity extends ViewPagerActivity implements NotificationCenter.NotificationCenterDelegate, FactorAnimator.Target {
 

@@ -50,10 +50,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Objects;
 
-import uz.unnarsx.cherrygram.chats.gemini.GeminiButtonsLayout;
-import uz.unnarsx.cherrygram.chats.gemini.GeminiResultsBottomSheet;
-import uz.unnarsx.cherrygram.chats.gemini.GeminiSDKImplementation;
-import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
+import ru.stuffygram.messenger.chats.gemini.GeminiButtonsLayout;
+import ru.stuffygram.messenger.chats.gemini.GeminiResultsBottomSheet;
+import ru.stuffygram.messenger.chats.gemini.GeminiSDKImplementation;
+import ru.stuffygram.messenger.core.configs.CherrygramMessagesConfig;
 
 public class TranscribeButton {
 

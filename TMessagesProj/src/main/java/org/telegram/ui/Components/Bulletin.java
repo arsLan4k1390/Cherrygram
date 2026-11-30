@@ -89,7 +89,7 @@ import java.lang.annotation.Retention;
 import java.util.ArrayList;
 import java.util.List;
 
-import uz.unnarsx.cherrygram.core.CherrygramLogger;
+import ru.stuffygram.messenger.core.CherrygramLogger;
 
 public class Bulletin {
 

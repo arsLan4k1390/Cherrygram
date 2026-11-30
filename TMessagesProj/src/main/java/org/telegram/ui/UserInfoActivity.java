@@ -64,7 +64,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Objects;
 
-import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
+import ru.stuffygram.messenger.helpers.ui.PopupHelper;
 
 public class UserInfoActivity extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
 

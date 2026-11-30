@@ -230,12 +230,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 
-import uz.unnarsx.cherrygram.chats.gemini.GeminiButtonsLayout;
-import uz.unnarsx.cherrygram.chats.gemini.GeminiSDKImplementation;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.chats.translator.BaseTranslator;
-import uz.unnarsx.cherrygram.chats.translator.Translator;
-import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
+import ru.stuffygram.messenger.chats.gemini.GeminiButtonsLayout;
+import ru.stuffygram.messenger.chats.gemini.GeminiSDKImplementation;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.chats.translator.BaseTranslator;
+import ru.stuffygram.messenger.chats.translator.Translator;
+import ru.stuffygram.messenger.core.configs.CherrygramDebugConfig;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
@@ -4002,7 +4002,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 progressDialog.dismiss();
                 loadedOptions = BoostRepository.filterGiftOptions(loadedOptions, 1);
                 loadedOptions = BoostRepository.filterGiftOptionsByBilling(loadedOptions);
-                new GiftSheet(getContext(), currentAccount, user.id, loadedOptions, null).setBirthday(birthday).show();
+                new GiftSheet(getContext(), currentAccount, user.id, loadedOptions, null, parentFragment.getResourceProvider()).setBirthday(birthday).show();
             });
             progressDialog.setOnCancelListener(di -> {
                 parentFragment.getConnectionsManager().cancelRequest(reqId, true);

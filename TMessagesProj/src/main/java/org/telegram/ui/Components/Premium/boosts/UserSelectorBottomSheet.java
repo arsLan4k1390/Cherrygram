@@ -473,7 +473,7 @@ public class UserSelectorBottomSheet extends BottomSheetWithRecyclerListView imp
                     }
                     List<TLRPC.TL_premiumGiftCodeOption> options = BoostRepository.filterGiftOptions(paymentOptions, 1);
                     options = BoostRepository.filterGiftOptionsByBilling(options);
-                    new GiftSheet(getContext(), currentAccount, id, options, this::dismiss)
+                    new GiftSheet(getContext(), currentAccount, id, options, this::dismiss, resourcesProvider)
                         .setBirthday(birthdays != null && birthdays.contains(id))
                         .show();
                     return;
@@ -670,7 +670,7 @@ public class UserSelectorBottomSheet extends BottomSheetWithRecyclerListView imp
                 BulletinFactory.of(container, resourcesProvider).createSimpleBulletin(R.raw.error, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.UserDisallowedGifts, DialogObject.getShortName(userId)))).show();
                 return;
             }
-            new GiftSheet(getContext(), currentAccount, userId, options, this::dismiss)
+            new GiftSheet(getContext(), currentAccount, userId, options, this::dismiss, resourcesProvider)
                 .setBirthday(birthdays != null && birthdays.contains(userId))
                 .show();
         }

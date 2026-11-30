@@ -110,8 +110,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Collections;
 
-import uz.unnarsx.cherrygram.preferences.folders.helpers.FolderIconHelper;
-import uz.unnarsx.cherrygram.preferences.folders.IconSelectorAlert;
+import ru.stuffygram.messenger.preferences.folders.helpers.FolderIconHelper;
+import ru.stuffygram.messenger.preferences.folders.IconSelectorAlert;
 
 public class FilterCreateActivity extends BaseFragment {
 

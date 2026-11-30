@@ -49,7 +49,7 @@ public class ActiveAuctionsSheet extends BottomSheetWithRecyclerListView impleme
     public ActiveAuctionsSheet(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context, null, false, false, false, false, ActionBarType.SLIDING, resourcesProvider);
 
-        setBackgroundColor(lastBackgroundColor = Theme.getColor(Theme.key_windowBackgroundGray));
+        setBackgroundColor(lastBackgroundColor = Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider));
 
         GiftAuctionController.getInstance(currentAccount).subscribeToActiveAuctionsUpdates(this);
 
@@ -154,17 +154,19 @@ public class ActiveAuctionsSheet extends BottomSheetWithRecyclerListView impleme
         private final AnimatedTextView titleView;
         private final AnimatedTextView messageView;
         private final GiftAuctionController.Auction auction;
+        private final Theme.ResourcesProvider resourcesProvider;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final CountdownTimer timer = new CountdownTimer(r -> updateButton(r, true));
 
         public ActiveAuctionCell(@NonNull Context context, Theme.ResourcesProvider resourcesProvider, GiftAuctionController.Auction auction) {
             super(context);
             this.auction = auction;
+            this.resourcesProvider = resourcesProvider;
 
             setPadding(dp(14), dp(9), dp(14), dp(9));
 
             paint.setShadowLayer(dp(1), 0, 0, 0x20000000);
-            paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
 
             buttonView = new ButtonWithCounterView(context, resourcesProvider);
             buttonView.setTextHacks(false, true, true, true);
@@ -173,7 +175,7 @@ public class ActiveAuctionsSheet extends BottomSheetWithRecyclerListView impleme
             titleView = new AnimatedTextView(context);
             titleView.setTextSize(dp(14));
             titleView.setTypeface(AndroidUtilities.bold());
-            ThemeBind.textColor(titleView, Theme.key_windowBackgroundWhiteBlackText);
+            ThemeBind.textColor(titleView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
             messageView = new AnimatedTextView(context);
             messageView.setTextSize(dp(12));
 
@@ -219,12 +221,12 @@ public class ActiveAuctionsSheet extends BottomSheetWithRecyclerListView impleme
             if (bidStatus.isOutbid()) {
                 messageView.setText(StarsIntroActivity.replaceStarsWithPlain(AndroidUtilities.replaceTags(formatString(
                     R.string.Gift2ActiveAuctionsActiveBidOutbid, bid)), .66f, spanRefStars), animated);
-                ThemeBind.textColor(messageView, Theme.key_text_RedBold);
+                ThemeBind.textColor(messageView, Theme.key_text_RedBold, resourcesProvider);
             } else {
                 messageView.setText(StarsIntroActivity.replaceStarsWithPlain(AndroidUtilities.replaceTags(formatString(
                     R.string.Gift2ActiveAuctionsActiveBidActive, bid, auction.getApproximatedMyPlace()
                 )), .66f, spanRefStars), animated);
-                ThemeBind.textColor(messageView, Theme.key_windowBackgroundWhiteBlackText);
+                ThemeBind.textColor(messageView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
             }
         }
 
@@ -248,7 +250,7 @@ public class ActiveAuctionsSheet extends BottomSheetWithRecyclerListView impleme
         @Override
         public void updateColors() {
             try {
-                paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
                 invalidate();
             } catch (Exception e) {
                 FileLog.e(e);
@@ -262,7 +264,7 @@ public class ActiveAuctionsSheet extends BottomSheetWithRecyclerListView impleme
     public void onThemeColorsChanged() {
         try {
             super.onThemeColorsChanged();
-            final int color = Theme.getColor(Theme.key_windowBackgroundGray);
+            final int color = Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider);
             if (color != lastBackgroundColor) {
                 lastBackgroundColor = color;
                 setBackgroundColor(color);

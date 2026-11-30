@@ -198,7 +198,7 @@ public final class TelegramQRCodeWriter {
       centerDrawable.setBounds(imageX, imageX, imageX + imageSize, imageX + imageSize);
       centerDrawable.draw(canvas);
     } else {
-      Drawable drawable = ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.cg_logo_notch);
+      Drawable drawable = ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.stuffygram_logo_notch);
       Bitmap icon;
       if (drawable != null) {
         icon = Bitmap.createBitmap(imageSize, imageSize, Bitmap.Config.ARGB_8888);

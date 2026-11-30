@@ -180,6 +180,7 @@ android {
     // IWidgetEngine: the widget engine's isolated process (WidgetEngineService).
     buildFeatures {
         aidl true
+        buildConfig = true
     }
 
     lintOptions {
@@ -213,6 +214,16 @@ android {
 
         multiDexEnabled true
 
+        // Telegram API credentials stay in the developer's ignored local.properties.
+        // Safe defaults keep CI/debug compilation possible without publishing credentials.
+        def telegramApiId = (getProps("API_ID") ?: "0").toString().trim()
+        if (!(telegramApiId ==~ /\d+/)) {
+            throw new GradleException("API_ID in local.properties must be a non-negative integer")
+        }
+        def telegramApiHash = (getProps("API_HASH") ?: "").toString()
+        buildConfigField "int", "TELEGRAM_API_ID", telegramApiId
+        buildConfigField "String", "TELEGRAM_API_HASH", groovy.json.JsonOutput.toJson(telegramApiHash)
+
         externalNativeBuild {
             cmake {
                 version '3.22.1'
@@ -221,11 +232,11 @@ android {
             }
         }
 
-        def cherryVersion = project.getProperty("APP_VERSION_NAME_CHERRY")
+        def stuffygramVersion = project.getProperty("APP_VERSION_NAME_STUFFYGRAM")
         def sourceCodeVersion = project.getProperty("APP_VERSION_CODE_SOURCE")
         def currentCodeVersion = project.getProperty("APP_VERSION_CODE")
 
-        buildConfigField "String", "BUILD_VERSION_STRING_CHERRY", "\"${cherryVersion}\""
+        buildConfigField "String", "BUILD_VERSION_STRING_STUFFYGRAM", "\"${stuffygramVersion}\""
         buildConfigField "String", "BUILD_SOURCE_CODE_VERSION", "\"${sourceCodeVersion}\""
         buildConfigField "String", "BUILD_CODE_VERSION", "\"${currentCodeVersion}\""
         buildConfigField "String", "GIT_COMMIT_HASH", "\"${getGitHash()}\""
@@ -340,7 +351,7 @@ task checkVisibility {
     }
     doLast {
         if (project.gradle.startParameter.taskNames.find { it.contains("HA_public") }) {
-            def privateBuild = file("${projectDir}_AppHockeyApp/afat/HA_private/Telegram-Beta.apk")
+            def privateBuild = file("${projectDir}_AppHockeyApp/afat/HA_private/Stuffygram-Beta.apk")
             if (privateBuild.exists()) {
                 privateBuild.delete()
             }

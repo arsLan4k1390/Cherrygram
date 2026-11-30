@@ -64,11 +64,11 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 
-import uz.unnarsx.cherrygram.camera.CameraXController;
-import uz.unnarsx.cherrygram.camera.CameraXUtils;
-import uz.unnarsx.cherrygram.camera.CherryZoomSliderView;
-import uz.unnarsx.cherrygram.camera.roundvideo.VideoMessagesHelper;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
+import ru.stuffygram.messenger.camera.CameraXController;
+import ru.stuffygram.messenger.camera.CameraXUtils;
+import ru.stuffygram.messenger.camera.CherryZoomSliderView;
+import ru.stuffygram.messenger.camera.roundvideo.VideoMessagesHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramCameraConfig;
 
 /** Telegram UI adapter for the standalone Camera2 round-video session. */
 public final class InstantCameraView2 extends InstantCameraViewBase {

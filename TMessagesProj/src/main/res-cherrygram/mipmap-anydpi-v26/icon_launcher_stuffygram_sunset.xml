@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/stuffygram_icon_sunset" />
+    <foreground android:drawable="@drawable/stuffygram_icon_transparent" />
+    <monochrome android:drawable="@drawable/stuffygram_plane_mark" />
+</adaptive-icon>

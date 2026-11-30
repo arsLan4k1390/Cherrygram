@@ -105,7 +105,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
 
 public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implements Theme.Colorable {
 

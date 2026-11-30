@@ -65,13 +65,6 @@ android {
     }
 
     signingConfigs {
-        debug {
-            storeFile file('../Your_Key.jks')
-            storePassword 'Your_Password'
-            keyAlias 'Your_Alias'
-            keyPassword 'Your_Password'
-        }
-
         release {
             storeFile file('../Your_Key.jks')
             storePassword 'Your_Password'
@@ -90,7 +83,7 @@ android {
         debug {
             debuggable true
             jniDebuggable true
-            signingConfig signingConfigs.release
+            // Use AGP's generated debug keystore; local debug builds need no release key.
 //            applicationIdSuffix ".beta"
             minifyEnabled false
             shrinkResources false
@@ -175,7 +168,7 @@ android {
         variant.outputs.configureEach { output ->
             def abi = output.getFilter('ABI')
             if (abi == null) abi = 'universal'
-            outputFileName = "Cherrygram-PlayStore-${APP_VERSION_NAME_CHERRY}-TG-${defaultConfig.versionName}-${abi}.apk"
+            outputFileName = "Stuffygram-PlayStore-${APP_VERSION_NAME_STUFFYGRAM}-TG-${defaultConfig.versionName}-${abi}.apk"
             output.versionCodeOverride = defaultConfig.versionCode * 10
         }
     }
@@ -234,10 +227,20 @@ android {
 
 static def loadEnv(filePath) {
     def env = [:]
-    Files.lines(Paths.get(filePath)).each { line ->
-        if (line && !line.startsWith("#")) {
-            def (key, value) = line.split('=', 2)
-            env[key.trim()] = value?.trim()
+    def envPath = Paths.get(filePath)
+    if (!Files.exists(envPath)) {
+        return env
+    }
+    Files.readAllLines(envPath).each { line ->
+        def trimmedLine = line.trim()
+        if (trimmedLine && !trimmedLine.startsWith("#")) {
+            int separator = trimmedLine.indexOf('=')
+            if (separator > 0) {
+                def key = trimmedLine.substring(0, separator).trim()
+                if (key) {
+                    env[key] = trimmedLine.substring(separator + 1).trim()
+                }
+            }
         }
     }
     return env
@@ -248,6 +251,8 @@ def env = loadEnv("${project.rootDir}/secrets_for_ci.env")
 env.each { key, value ->
     ext."$key" = value
 }
+
+def systemUsername = env.get('SYSTEM_USERNAME')?.toString()?.trim()
 
 static def isWindows() {
     def osName = System.getProperty('os.name').toLowerCase()
@@ -265,16 +270,20 @@ static def isWindowsOrMacOS() {
 }
 
 def desktopPath
-if (isWindows()) {
-    desktopPath = "C:/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Stable"
-} else if (isMacOS()) {
-    desktopPath = "/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Stable"
+if (isWindows() && systemUsername) {
+    desktopPath = "C:/Users/${systemUsername}/Desktop/Cherry/Stable"
+} else if (isMacOS() && systemUsername) {
+    desktopPath = "/Users/${systemUsername}/Desktop/Cherry/Stable"
 }
 
 tasks.register('copyFiles', Copy) {
     from "${projectDir}/afat/release/"
     include '**/*.aab'
-    into desktopPath
+    if (desktopPath) {
+        into desktopPath
+    } else {
+        enabled = false
+    }
 }
 
 tasks.configureEach { task ->
@@ -284,10 +293,8 @@ tasks.configureEach { task ->
         }
     }
 
-    if (task.name == 'bundleAfatRelease') {
-        if (isWindowsOrMacOS()) {
-            task.finalizedBy 'copyFiles'
-        }
+    if (task.name == 'bundleAfatRelease' && isWindowsOrMacOS() && desktopPath) {
+        task.finalizedBy 'copyFiles'
     }
 }
 

@@ -2,7 +2,7 @@
 <resources>
     <!-- by t.me/arsLan-->
     <string name="CG_FollowChannelTitle">Падпісацца на афіцыйны канал</string>
-    <string name="CG_FollowChannelInfo">Падключыцеся да нашага канала, каб быць у курсе ўсіх навін і функцый Cherrygram!</string>
+    <string name="CG_FollowChannelInfo">Падключыцеся да нашага канала, каб быць у курсе ўсіх навін і функцый Stuffygram!</string>
     <string name="CG_DoNotRemindAgain">Больш не нагадваць</string>
     <!--Telegram screens-->
     <string name="CG_RegistrationDate">Дата рэгістрацыі:</string>
@@ -48,8 +48,8 @@
     <string name="CG_CreateCodeLanguage">Мова</string>
     <string name="CG_Without_Authorship">Без аўтарства</string>
     <!--Location screen-->
-    <string name="CG_LocationPermission">Cherrygram патрабуецца ваша месцазнаходжанне, каб вы маглі дзяліцца ёй з сябрамі. У вас запытаюць доступ да месцазнаходжання (калі вы выкарыстоўваеце праграму).</string>
-    <string name="CG_LocationPermission_Desc">Аднак, калі вы хаціце дзяліцца сваім месцазнаходжаннем, калі Cherrygram закрыты ці згорнуты, перайдзіце да \"Трансляцыя месцазнаходжання\". Пакуль вы не пагадзіцеся, па-за праграмай яно не будзе даступна.</string>
+    <string name="CG_LocationPermission">Stuffygram патрабуецца ваша месцазнаходжанне, каб вы маглі дзяліцца ёй з сябрамі. У вас запытаюць доступ да месцазнаходжання (калі вы выкарыстоўваеце праграму).</string>
+    <string name="CG_LocationPermission_Desc">Аднак, калі вы хаціце дзяліцца сваім месцазнаходжаннем, калі Stuffygram закрыты ці згорнуты, перайдзіце да \"Трансляцыя месцазнаходжання\". Пакуль вы не пагадзіцеся, па-за праграмай яно не будзе даступна.</string>
     <!--Location screen-->
     <!--Search filter-->
     <string name="CG_SearchFilter">Фільтр па выніках пошуку</string>
@@ -69,10 +69,10 @@
     <!--Misc-->
     <string name="CG_Restart">Перазапусціць прыкладанне</string>
     <string name="CG_RestartToApply">Перазапусціце дадатак, каб прымяніць змены</string>
-    <string name="CG_PushService">Сэрвіс апавяшчэнняў Cherrygram.</string>
-    <string name="CG_Kaboom">Доступ да гэтай функцыі можна атрымаць без пароля Cherrygram, праз сістэмныя наладкі. Гэтая функцыя цалкам выдаляе ўсе дадзеныя прыкладання. Яе можна выкарыстоўваць у аварыйных сітуацыях.</string>
+    <string name="CG_PushService">Сэрвіс апавяшчэнняў Stuffygram.</string>
+    <string name="CG_Kaboom">Доступ да гэтай функцыі можна атрымаць без пароля Stuffygram, праз сістэмныя наладкі. Гэтая функцыя цалкам выдаляе ўсе дадзеныя прыкладання. Яе можна выкарыстоўваць у аварыйных сітуацыях.</string>
     <string name="CG_AppCrashed">Нешта пайшло не так</string>
-    <string name="CG_AppCrashedDesc">Cherrygram перастаў працаваць.  Калі ласка, адпраўце логі распрацоўкам, каб яны маглі як мага хутчэй выправіць гэтую памылку.</string>
+    <string name="CG_AppCrashedDesc">Stuffygram перастаў працаваць.  Калі ласка, адпраўце логі распрацоўкам, каб яны маглі як мага хутчэй выправіць гэтую памылку.</string>
     <string name="CG_CopyReportDetails">Скапіяваць дэталі справаздачы</string>
     <string name="CG_ReportDetailsCopied">Дэталі справаздачы скапіяваныя ў буфер абмену.</string>
     <string name="CG_TranslationLanguage">Мова перакладу</string>
@@ -94,16 +94,16 @@
     <string name="CG_MessageContainsCustomReactions_other">Рэакцыі ўтрымліваюць кастамныя эмодзі \nиз %1$d набораў.</string>
     <!--Misc-->
     <!--Telegram screens-->
-    <!--Cherrygram screens-->
-    <!--Cherrygram Preferences-->
-    <string name="CGP_AdvancedSettings">Налады Cherrygram</string>
-    <string name="CGP_Header_About">Аб Cherrygram</string>
+    <!--Stuffygram screens-->
+    <!--Stuffygram Preferences-->
+    <string name="CGP_AdvancedSettings">Налады Stuffygram</string>
+    <string name="CGP_Header_About">Аб Stuffygram</string>
     <string name="CGP_Header_About_Desc">Абнаўлення, зыходны код і многае іншае</string>
     <string name="CGP_ToChannel">Афіцыйны канал</string>
     <string name="CGP_ToChat">Афіцыйны чат</string>
     <string name="CGP_Source">Зыходны код</string>
     <string name="CGP_Crowdin">Дапамажы нам з перакладам</string>
-    <!--Cherrygram Preferences-->
+    <!--Stuffygram Preferences-->
     <!--General Preferences-->
     <string name="AP_Header_General">Асноўныя</string>
     <!--General Preferences-->
@@ -111,14 +111,6 @@
     <string name="AP_Header_Appearance">Знешні выгляд</string>
     <string name="AP_IconReplacements">Змена іконак</string>
     <string name="AP_Old_Notification_Icon">Стандартна іконка паведамленняў (Telegram)</string>
-    <string name="AP_ChangeIcon_Cherry_NY">Навагодняя</string>
-    <string name="AP_ChangeIcon_Dark">Цёмны</string>
-    <string name="AP_ChangeIcon_White">Белая</string>
-    <string name="AP_ChangeIcon_Laguna">Лагуна</string>
-    <string name="AP_ChangeIcon_Green">Зялёная</string>
-    <string name="AP_ChangeIcon_Lavanda">Лаванда</string>
-    <string name="AP_ChangeIcon_Sunset">Заход</string>
-    <string name="AP_ChangeIcon_Sunrise">Узыход</string>
     <string name="AP_IconReplacement_Solar">Іконкі Solar ад @Design480</string>
     <string name="AP_OneUI_Switch_Style">Перамыкачы ў стылі OneUI</string>
     <string name="AP_SystemEmoji">Выкарыстоўваць сістэмныя эмодзі</string>
@@ -152,8 +144,8 @@
     <string name="CP_DisablePremStickAutoPlay">Адключыць аўтапрайграванне Premium стыкераў</string>
     <string name="CP_DisablePremStickAutoPlay_Desc">Premium анімацыя стыкераў не будзе прайграна аўтаматычна (функцыя не будзе працаваць калі Вы выключылі націскі на Premium стыкеры)</string>
     <string name="CP_Filters_Header">Папкі</string>
-    <string name="AP_FolderNameInHeader">Назва папкі заміж \"Cherrygram\"</string>
-    <string name="AP_FolderNameInHeader_Desc">Гэта зменіць \"Cherrygram\" у загалоўку зверху на назву Вашай папкі (зручна пры адлюстраванні іконкаў замест назваў папкаў)</string>
+    <string name="AP_FolderNameInHeader">Назва папкі заміж \"Stuffygram\"</string>
+    <string name="AP_FolderNameInHeader_Desc">Гэта зменіць \"Stuffygram\" у загалоўку зверху на назву Вашай папкі (зручна пры адлюстраванні іконкаў замест назваў папкаў)</string>
     <string name="CP_NewTabs_RemoveAllChats">Схаваць ўкладку \"Усе чаты\"</string>
     <string name="AP_Tab_Style">Стыль укладкі</string>
     <string name="AP_Tab_Style_Stroke">Дадаць абвядзенне</string>
@@ -233,7 +225,7 @@
     <string name="SP_AskPinBeforeDelete">Пацвярждаць выдаленне біяметрыкай.</string>
     <string name="SP_AskPinBeforeDelete_Desc">Калі вы захаціце выдаліць чат ці гісторыю, будзе патрабавацца пацверджане біяметрыяй. Код і біяметрыка ў сістэме павінны быць уключаны.</string>
     <string name="SP_AllowUseSystemPasscode">Выкарыстоўваць сістэмны Код/Узор</string>
-    <string name="SP_AllowUseSystemPasscode_Desc">Кнопка \"Скасаваць\" пры праверцы адбітка, будзе заменена на \"Код/Узор\" і дасць магчымасць разблакіраваць Cherrygram.</string>
+    <string name="SP_AllowUseSystemPasscode_Desc">Кнопка \"Скасаваць\" пры праверцы адбітка, будзе заменена на \"Код/Узор\" і дасць магчымасць разблакіраваць Stuffygram.</string>
     <string name="SP_TestFingerprint">Тэст адбітка</string>
     <string name="SP_DeleteAccount">Выдаліць Telegram акаўнт</string>
     <!--Security Preferences-->
@@ -252,7 +244,12 @@
     <string name="UP_Download">Спампаваць</string>
     <!--Updates Preferences-->
     <!--Donations-->
-    <string name="DP_RateUs">Ацаніць Cherrygram</string>
+    <string name="DP_RateUs">Ацаніць Stuffygram</string>
     <!--Donations-->
-    <!--Cherrygram screens-->
+    <!--Stuffygram screens-->
+
+    <string name="AppIconStuffygramSunset">Заход сонца</string>
+    <string name="AppIconStuffygramLilac">Бэзавая</string>
+    <string name="AppIconStuffygramPalms">Пальмы</string>
+    <string name="AppIconStuffygramWinter">Зіма</string>
 </resources>

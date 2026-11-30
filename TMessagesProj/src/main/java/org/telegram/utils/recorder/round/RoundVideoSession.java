@@ -24,10 +24,10 @@ import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import uz.unnarsx.cherrygram.camera.CameraXController;
-import uz.unnarsx.cherrygram.camera.CherryZoomSliderView;
-import uz.unnarsx.cherrygram.chats.AudioEnhance;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.camera.CameraXController;
+import ru.stuffygram.messenger.camera.CherryZoomSliderView;
+import ru.stuffygram.messenger.chats.AudioEnhance;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
 
 /**
  * Records, previews, trims and produces a Telegram-style round video.
@@ -321,7 +321,7 @@ public final class RoundVideoSession {
         private boolean useCameraX;
 
         public @NonNull Builder setUseCameraX(boolean enabled) {
-            useCameraX = enabled;
+            useCameraX = enabled && RoundVideoCameraXController.isAvailable();
             return this;
         }
         /** Cherrygram finish */

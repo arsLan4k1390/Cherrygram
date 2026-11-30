@@ -2,7 +2,7 @@
 <resources>
     <!-- by t.me/arsLan-->
     <string name="CG_FollowChannelTitle">Подписаться на официальный канал</string>
-    <string name="CG_FollowChannelInfo">Присоединяйтесь к каналу, чтобы быть в курсе всех новостей и возможностей Cherrygram!</string>
+    <string name="CG_FollowChannelInfo">Присоединяйтесь к каналу, чтобы быть в курсе всех новостей и возможностей Stuffygram!</string>
     <string name="CG_DoNotRemindAgain">Не напоминать</string>
 
     <!--Telegram screens-->
@@ -18,8 +18,8 @@
 
     <string name="CG_HiddenGifts">Скрытые</string>
     <!--Sign in screen-->
-    <string name="CG_PrivacyAccept">Я принимаю **Политику конфиденциальности Cherrygram**</string>
-    <string name="CG_PrivacyNotAccepted">Примите Политику конфиденциальности Cherrygram, чтобы продолжить</string>
+    <string name="CG_PrivacyAccept">Я понимаю, что Stuffygram — неофициальный клиент Telegram</string>
+    <string name="CG_PrivacyNotAccepted">Подтвердите, что Stuffygram — неофициальный клиент Telegram, чтобы продолжить</string>
 
     <string name="CG_QRLoginTitle">Вход по QR</string>
     <string name="CG_QRLoginMessage">Отсканируйте QR-код с помощью другого устройства для входа в систему.</string>
@@ -28,7 +28,7 @@
     <string name="CG_DidNotGetTheCode">Если вы не получили код или вы не входили в аккаунт Telegram на другом устройстве, воспользуйтесь официальным приложением Telegram, чтобы получить код.\n\nTelegram **отключил возможность авторизации через СМС** для альтернативных приложений. Согласно новым правилам, пользователи альтернативных клиентов больше не могут получить СМС-код для авторизации. Теперь для получения кода требуется использовать официальное приложение Telegram.\n\nЕсли у вас возникла проблема со входом в аккаунт, пожалуйста, обратитесь в службу поддержки Telegram.</string>
     <string name="CG_ChangePhoneNumber">Телеграм **отключил возможность изменения номера** в сторонних приложениях. Пользователи могут сменить номер только через Telegram.</string>
 
-    <string name="CG_AddAccountWarning">Использование 5 и более аккаунтов одновременно может привести к нестабильной работе приложения, особенно на слабых устройствах (вплоть до невозможности запуска).\n\nВы продолжаете на свой страх и риск. **Cherrygram не несет ответственности** за возможную потерю доступа к аккаунтам.</string>
+    <string name="CG_AddAccountWarning">Использование 5 и более аккаунтов одновременно может привести к нестабильной работе приложения, особенно на слабых устройствах (вплоть до невозможности запуска).\n\nВы продолжаете на свой страх и риск. **Stuffygram не несет ответственности** за возможную потерю доступа к аккаунтам.</string>
     <!--Sign in screen-->
 
     <!--Last seen status-->
@@ -98,8 +98,8 @@
     <string name="CG_CopyID">Скопировать ID пользователя</string>
 
     <!--Location screen-->
-    <string name="CG_LocationPermission">Cherrygram нужен доступ к вашему местоположению, дабы вы смогли поделиться им с вашими друзьями. Сейчас будет запрос на разрешение использования вашего местоположения (пока приложение открыто).</string>
-    <string name="CG_LocationPermission_Desc">Однако, если вы хотите, чтобы ваше местоположение было доступно вашим друзьям, пока Cherrygram закрыт и находится в фоновом режиме, то перейдите к функции \"Live Location\". До тех пор, пока вы не дадите свое согласие на использование функции Live Location, ваше местоположение в фоновом режиме будет недоступно.</string>
+    <string name="CG_LocationPermission">Stuffygram нужен доступ к вашему местоположению, дабы вы смогли поделиться им с вашими друзьями. Сейчас будет запрос на разрешение использования вашего местоположения (пока приложение открыто).</string>
+    <string name="CG_LocationPermission_Desc">Однако, если вы хотите, чтобы ваше местоположение было доступно вашим друзьям, пока Stuffygram закрыт и находится в фоновом режиме, то перейдите к функции \"Live Location\". До тех пор, пока вы не дадите свое согласие на использование функции Live Location, ваше местоположение в фоновом режиме будет недоступно.</string>
     <string name="CG_Copy_Coordinates">Координаты</string>
     <!--Location screen-->
 
@@ -125,19 +125,19 @@
     <string name="CG_SafeStars_Desc">Мультичейн и без KYC</string>
     <string name="CG_SafeStars_BuyPremiumButton">Проверить на сайте</string>
     <string name="CG_SafeStars_buy_Telegram">Купить звезды через Telegram</string>
-    <string name="CG_Stars_TOS">Продолжая, вы автоматически принимаете **Условия покупки Telegram** и **Пользовательское соглашение Cherrygram**.</string>
-    <string name="CG_SafeSurf_TOS">Продолжая, вы автоматически принимаете **Пользовательское соглашение Cherrygram**.</string>
+    <string name="CG_Stars_TOS">Продолжая, вы принимаете **Условия Telegram**. Условия использования Stuffygram ещё не опубликованы.</string>
+    <string name="CG_SafeSurf_TOS">Условия использования Stuffygram ещё не опубликованы.</string>
 
     <string name="CG_SortByDate">Сортировка по дате сообщения</string>
     <string name="CG_SortByUnread">Сортировка по непрочитанным</string>
 
-    <string name="CG_UnknownCherrySettingsOption">Такого параметра Cherry нет.</string>
+    <string name="CG_UnknownCherrySettingsOption">Такого параметра Stuffygram нет.</string>
     <string name="CG_Restart">Перезапустить приложение</string>
     <string name="CG_RestartToApply">Перезапустите приложение</string>
-    <string name="CG_PushService">Сервис уведомлений Cherrygram.</string>
-    <string name="CG_Kaboom">Доступ к этой функции можно получить без пароля Cherrygram, через системные настройки. \n\nЭта функция **полностью удаляет все данные приложения**. Ее можно использовать в аварийных ситуациях.</string>
+    <string name="CG_PushService">Сервис уведомлений Stuffygram.</string>
+    <string name="CG_Kaboom">Доступ к этой функции можно получить без пароля Stuffygram, через системные настройки. \n\nЭта функция **полностью удаляет все данные приложения**. Ее можно использовать в аварийных ситуациях.</string>
     <string name="CG_AppCrashed">Что-то пошло не так</string>
-    <string name="CG_AppCrashedDesc">Cherrygram перестал работать. Пожалуйста, отправьте логи разработчикам, чтобы они как можно скорее исправили эту ошибку.</string>
+    <string name="CG_AppCrashedDesc">Stuffygram перестал работать. Пожалуйста, отправьте логи разработчикам, чтобы они как можно скорее исправили эту ошибку.</string>
     <string name="CG_CopyReportDetails">Скопировать детали отчёта</string>
     <string name="CG_ReportDetailsCopied">Детали отчёта скопированы в буфер обмена.</string>
     <string name="CG_TranslationLanguage">Язык перевода</string>
@@ -154,7 +154,7 @@
     <string name="CG_ImportSettings">Импорт настроек</string>
     <string name="CG_ImportSettingsAlert">Перезаписать настройки приложения\? Импорт настроек из ненадежных источников может привести к неработоспособности приложения.</string>
     <string name="CG_ResetSettings">Сбросить настройки</string>
-    <string name="CG_ResetSettingsAlert">Все настройки Cherrygram будут сброшены до значений по умолчанию. Это действие нельзя отменить.</string>
+    <string name="CG_ResetSettingsAlert">Все настройки Stuffygram будут сброшены до значений по умолчанию. Это действие нельзя отменить.</string>
     <string name="CG_OpenStickerPack">Нажмите для открытия стикера</string>
     <string name="CG_OpenEmojiPack">Нажмите для открытия эмодзи</string>
 
@@ -167,7 +167,7 @@
     <string name="CG_Sleep">Таймер сна</string>
     <string name="CG_Sleep_Timer">Таймер сна установлен на **%s**</string>
     <string name="CG_Sleep_Disabled">Таймер сна отключен</string>
-    <string name="CG_Sleep_Permission">Разрешите Cherrygram устанавливать точные будильники, чтобы таймер сна работал корректно.</string>
+    <string name="CG_Sleep_Permission">Разрешите Stuffygram устанавливать точные будильники, чтобы таймер сна работал корректно.</string>
 
     <string name="CG_QR_Hint">Это цифровая копия QR-кода. Нажмите, чтобы скопировать его в буфер обмена, или удерживайте, чтобы сохранить в галерею.</string>
     <string name="CG_WifiConnect">Подключиться</string>
@@ -182,10 +182,10 @@
     <!--Misc-->
     <!--Telegram screens-->
 
-    <!--Cherrygram screens-->
+    <!--Stuffygram screens-->
 
-    <!--Cherrygram Preferences-->
-    <string name="CGP_AdvancedSettings">Настройки Cherrygram</string>
+    <!--Stuffygram Preferences-->
+    <string name="CGP_AdvancedSettings">Настройки Stuffygram</string>
     <string name="CGP_Header_About">О приложении</string>
     <string name="CGP_Header_About_Desc">Обновления, исходный код и другое</string>
     <string name="CGP_ToChannel">Новости и обновления</string>
@@ -194,7 +194,7 @@
     <string name="CGP_ToOfftopicChat">Чат для флуда</string>
     <string name="CGP_About_Project">Проект</string>
     <string name="CGP_About_Website">Сайт</string>
-    <string name="CGP_About_Credits">Основано на Telegram для Android. Спасибо авторам форков, чей код используется в Cherrygram.</string>
+    <string name="CGP_About_Credits">Основано на Telegram для Android. Спасибо авторам форков, чей код используется в Stuffygram.</string>
     <string name="CGP_About_Community">Сообщество</string>
     <string name="CGP_Source">Исходный код</string>
     <string name="CGP_Crowdin">Помогите нам с переводом</string>
@@ -214,7 +214,7 @@
     <string name="CGP_ADS">Посмотреть рекламу</string>
     <string name="CGP_ADS_Advertiser">Рекламодатель:</string>
     <string name="CGP_ADS_Click">Кликните на рекламу для получения информации</string>
-    <!--Cherrygram Preferences-->
+    <!--Stuffygram Preferences-->
 
     <!--General Preferences-->
     <string name="AP_Header_General">Основные</string>
@@ -237,15 +237,6 @@
     <string name="AP_IconReplacements">Пакет иконок</string>
     <string name="AP_Old_Notification_Icon">Стандартная иконка уведомлений (Telegram)</string>
     <string name="AP_Tablet_Mode">Режим планшета</string>
-    <string name="AP_ChangeIcon_Cherry_NY">Новогодняя</string>
-    <string name="AP_ChangeIcon_Dark">Тёмная</string>
-    <string name="AP_ChangeIcon_White">Белая</string>
-    <string name="AP_ChangeIcon_Laguna">Лагуна</string>
-    <string name="AP_ChangeIcon_Green">Зеленая</string>
-    <string name="AP_ChangeIcon_Lavanda">Лаванда</string>
-    <string name="AP_ChangeIcon_Sunset">Закат</string>
-    <string name="AP_ChangeIcon_Sunrise">Восход</string>
-    <string name="AP_ChangeIcon_Palms">Пальмы</string>
     <string name="AP_AppIcon_Hint">Нажмите на иконку, чтобы посмотреть превью. Иконка сменится только после нажатия «Применить».</string>
     <string name="AP_AppIcon_Current_Desc">Эта иконка уже используется.</string>
     <string name="AP_IconReplacement_Solar">Иконки Solar от @Design480</string>
@@ -298,8 +289,8 @@
 
     <string name="CP_Filters_Header">Папки</string>
     <string name="AP_FoldersAtBottom">Показывать папки снизу</string>
-    <string name="AP_FolderNameInHeader">Название папки вместо \"Cherrygram\"</string>
-    <string name="AP_FolderNameInHeader_Desc">Это изменит \"Cherrygram\" в заголовке сверху на название Вашей папки (удобно при отображении иконок вместо названий папок)</string>
+    <string name="AP_FolderNameInHeader">Название папки вместо \"Stuffygram\"</string>
+    <string name="AP_FolderNameInHeader_Desc">Это изменит \"Stuffygram\" в заголовке сверху на название Вашей папки (удобно при отображении иконок вместо названий папок)</string>
     <string name="CP_NewTabs_RemoveAllChats">Скрыть папку \"Все чаты\"</string>
     <string name="AP_Tab_Style">Стиль папок</string>
     <string name="AP_Tab_Style_Stroke">Добавить обводку</string>
@@ -406,7 +397,7 @@
     <string name="CP_Message_Filtering_Exclusions_Bots">Исключить ботов</string>
     <string name="CP_Message_Filtering_Exclusions_Groups">Исключить группы</string>
     <string name="CP_Message_Filtering_Exclusions_Channels">Исключить каналы</string>
-    <string name="CP_Message_Filtering_Exclusions_Desc">Cherrygram **не будет фильтровать** сообщения в выбранных чатах.</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">Stuffygram **не будет фильтровать** сообщения в выбранных чатах.</string>
     <string name="CP_Message_Filtering_Entities">Фильтр по ссылкам</string>
     <string name="CP_Message_Filtering_EntitiesDesc">При включении эта опция расширяет фильтрацию и на ссылки (entities) внутри сообщений. Система проверяет адреса URL на наличие заданных ключевых слов. Если совпадение найдено в ссылке, под спойлер будет скрыто всё сообщение, даже если само слово отсутствует в тексте.\n\nЭто позволяет защититься от замаскированной рекламы, скрытых спам-ссылок и фишинговых доменов, которые могли бы обойти обычный фильтр по тексту.</string>
     <string name="CP_Message_Filtering_FilterBlocked">Фильтровать сообщения от заблокированных пользователей</string>
@@ -516,7 +507,7 @@
     <string name="SP_LockedChats_Lock_Destination">для добавления в список заблокированных</string>
     <string name="SP_LockedChats_Lock_Destination_Sure">будет заблокирован(о)</string>
     <string name="SP_HideArchive">Скрыть архив из списка чатов</string>
-    <string name="SP_HideArchive_Desc">Архив будет замаскирован под канал Cherrygram. \nВы сможете открыть архив из бокового меню или долгим нажатием на кнопку поиска.</string>
+    <string name="SP_HideArchive_Desc">Архив будет замаскирован под канал Stuffygram. \nВы сможете открыть архив из бокового меню или долгим нажатием на кнопку поиска.</string>
     <string name="CG_AccSwipeForArchive">Потяните вниз, чтобы открыть канал</string>
     <string name="CG_AccReleaseForArchive">Отпустите, чтобы открыть канал</string>
 
@@ -527,7 +518,7 @@
     <string name="SP_AskPinBeforeDelete_Desc">Если вы хотите удалить чат или очистить историю, потребуется биометрическое подтверждение. Пароль и биометрическое подтверждение в системе должны быть включены.</string>
 
     <string name="SP_AllowUseSystemPasscode">Использовать системный PIN/Граф. ключ</string>
-    <string name="SP_AllowUseSystemPasscode_Desc">Кнопка \"Отмена\" в диалоге проверки отпечатка пальцев будет заменена на \"PIN/Граф. ключ\" и вы сможете разблокировать Cherrygram при помощи системного PIN/Графического ключа.</string>
+    <string name="SP_AllowUseSystemPasscode_Desc">Кнопка \"Отмена\" в диалоге проверки отпечатка пальцев будет заменена на \"PIN/Граф. ключ\" и вы сможете разблокировать Stuffygram при помощи системного PIN/Графического ключа.</string>
     <string name="SP_TestFingerprint">Протестировать отпечаток</string>
     <string name="SP_TestFingerprint_Desc">Если аутентификация по отпечатку пальца уже включена, но вы не видите соответствующие функции, попробуйте нажать кнопку \"Протестировать отпечаток\", чтобы решить проблему.</string>
     <string name="SP_BiometricUnavailable_Test_Fixed">Отпечаток обнаружен успешно!</string>
@@ -552,19 +543,19 @@
     <!--Updates Preferences-->
 
     <!--Donations-->
-    <string name="DP_EnjoyingUs">Нравится Cherrygram?</string>
+    <string name="DP_EnjoyingUs">Нравится Stuffygram?</string>
     <string name="DP_RateUs">Оставьте отзыв в Google Play!</string>
 
-    <string name="DP_DonatesMoreInfo">Хотите помочь развитию Cherrygram? Загляните в чат **Cherrygram Support**.</string>
-    <string name="DP_DonatesThanks">Спасибо за поддержку! Вишенка счастлива благодаря вам ❤️️</string>
+    <string name="DP_DonatesMoreInfo">Информация о поддержке Stuffygram появится после настройки официальных каналов.</string>
+    <string name="DP_DonatesThanks">Спасибо за поддержку Stuffygram!</string>
 
     <string name="DP_DonateBadge">Поддержите проект и получите бонусы</string>
     <string name="DP_Donate_Desc">При поддержке от 3$ вы также получите небольшие бонусы:</string>
 
-    <string name="DP_Donate_Badge_desc">1. **Значок Cherrygram** рядом с вашим ником.</string>
+    <string name="DP_Donate_Badge_desc">1. **Значок Stuffygram** рядом с вашим ником.</string>
     <string name="DP_Donate_MsgMenuCompactView_Desc">2. Компактный вид элементов **меню сообщения**.</string>
     <string name="DP_Donate_FoldersAtBottom_Desc">3. **Панель папок** внизу экрана.</string>
-    <string name="DP_Donate_EpicBadge_desc">1. **Эпический значок Cherrygram** рядом с вашим ником.</string>
+    <string name="DP_Donate_EpicBadge_desc">1. **Эпический значок Stuffygram** рядом с вашим ником.</string>
     <string name="DP_Donate_GiftMarket_Desc">2. Кнопку \"**Маркетплейс подарков**\" в боковом меню.</string>
     <string name="DP_Donate_MessageFilter_Desc">3. Функцию \"**Фильтр сообщений**\"</string>
     <string name="DP_Donate_MessageMenu_Desc">4. Меню сообщения \"**в стиле Telegram iOS**\". Не поддерживается на планшетах.</string>
@@ -576,14 +567,14 @@
     <string name="DP_Donate_Counter_many">**%1$d** человек уже поддержали проект и получили бонусы</string>
     <string name="DP_Donate_Counter_other">**%1$d** человек уже поддержали проект и получили бонусы</string>
 
-    <string name="DP_Donate_Bulletin">**%s** поддержал(а) разработку **Cherrygram**!</string>
+    <string name="DP_Donate_Bulletin">**%s** поддержал(а) разработку **Stuffygram**!</string>
 
-    <string name="DP_Support">Нравится Cherrygram? Поддержите!</string>
+    <string name="DP_Support">Нравится Stuffygram? Поддержите!</string>
     <string name="DP_SupportOptions">Варианты поддержки</string>
 
     <string name="DP_CameraCutoutHeader">Фирменные скриншоты</string>
-    <string name="DP_CameraCutout">Показывать логотип Cherrygram</string>
-    <string name="DP_CameraCutoutDesc">Логотип Cherrygram можно показывать под камерой — он будет виден на скриншотах.
+    <string name="DP_CameraCutout">Показывать логотип Stuffygram</string>
+    <string name="DP_CameraCutoutDesc">Логотип Stuffygram можно показывать под камерой — он будет виден на скриншотах.
     \nЕсли логотип **отображается корректно и остается в пределах области камеры**, пожалуйста, оставьте эту функцию включённой.
     \Это поможет продвигать приложение и поддержать проект — мне будет очень приятно! ❤️</string>
 
@@ -602,6 +593,11 @@
     <string name="AS_UsefulServices">Полезные сервисы</string>
     <string name="AS_DigitalGoods">Цифровые товары</string>
     <!--Alternative Support-->
-    <!--Cherrygram screens-->
+    <!--Stuffygram screens-->
 
+
+    <string name="AppIconStuffygramSunset">Закат</string>
+    <string name="AppIconStuffygramLilac">Сиреневая</string>
+    <string name="AppIconStuffygramPalms">Пальмы</string>
+    <string name="AppIconStuffygramWinter">Зима</string>
 </resources>

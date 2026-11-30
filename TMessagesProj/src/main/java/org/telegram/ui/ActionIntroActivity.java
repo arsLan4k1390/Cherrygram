@@ -62,7 +62,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
+import ru.stuffygram.messenger.helpers.ui.PopupHelper;
 
 public class ActionIntroActivity extends BaseFragment implements LocationController.LocationFetchCallback {
 
