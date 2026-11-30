@@ -93,7 +93,9 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
         listView.setSectionsDrawingMode(RecyclerListView.SectionsDrawingMode.OPTIMIZED_BACKGROUND);
         listView.setSectionsDrawBackground(true);
         listView.setClipToPadding(false);
-        glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().factory, getResourceProvider());
+        // Preference screens can show many rows at once. Use the lightweight color-backed glass surface here instead of
+        // creating a live RenderNode/liquid-glass pipeline for every visible row.
+        glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().factoryColor, getResourceProvider());
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
