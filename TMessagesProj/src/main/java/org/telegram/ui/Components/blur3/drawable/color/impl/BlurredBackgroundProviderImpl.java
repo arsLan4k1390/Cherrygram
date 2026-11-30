@@ -64,7 +64,7 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider preferenceSectionCard(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) ->
-                Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r), isDark ? 0.66f : 0.60f))
+                Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r), isDark ? 0.54f : 0.46f))
             .setStrokeColorTop(0, 0)
             .setStrokeColorBottom(0, 0)
             .setShadowColor(0, 0)

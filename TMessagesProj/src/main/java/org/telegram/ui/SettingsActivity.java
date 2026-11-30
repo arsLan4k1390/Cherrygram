@@ -355,10 +355,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
-        listView.setSections();
+        listView.setSections(dp(12), dp(20), false);
         listView.setSectionsDrawBackground(true);
-        // Match the reference's grouped cards with a restrained blur and a translucent theme tint.
-        glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().frostedFactory, getResourceProvider());
+        // Settings has many simultaneously attached rows; a color-backed surface avoids per-row live RenderNode blur
+        // work while retaining the translucent, rounded grouped-card appearance.
+        glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().factoryColor, getResourceProvider());
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {

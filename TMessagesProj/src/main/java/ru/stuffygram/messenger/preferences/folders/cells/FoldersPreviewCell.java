@@ -112,7 +112,7 @@ public class FoldersPreviewCell extends FrameLayout {
                 float startX = frameLeft + contentInset;
 
                 rect.set(frameLeft, frameTop, frameRight, frameBottom);
-                Theme.dialogs_onlineCirclePaint.setColor(Color.argb(20, r, g, b));
+                Theme.dialogs_onlineCirclePaint.setColor(Color.argb(14, r, g, b));
                 canvas.drawRoundRect(rect, dp(50), dp(50), Theme.dialogs_onlineCirclePaint);
 
                 float stroke = outlinePaint.getStrokeWidth() / 2;

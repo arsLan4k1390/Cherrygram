@@ -88,13 +88,14 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
         // Keep a consistent grouped-card rhythm across the Stuffygram preference screens.
-        listView.setSections(dp(12), dp(16), false);
+        listView.setSections(dp(12), dp(20), false);
         listView.setBitmapSectionsBackgroundColorKey(Theme.key_windowBackgroundGray);
         listView.setSectionsDrawingMode(RecyclerListView.SectionsDrawingMode.OPTIMIZED_BACKGROUND);
         listView.setSectionsDrawBackground(true);
         listView.setClipToPadding(false);
-        // Use the downsampled frosted source for a strong blur without a separate liquid-lens shader per row.
-        glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().frostedFactory, getResourceProvider());
+        // A settings list can have many attached rows. Keep their glass surfaces color-backed so each row does not
+        // allocate/register its own live RenderNode blur pipeline on the RenderThread.
+        glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().factoryColor, getResourceProvider());
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {

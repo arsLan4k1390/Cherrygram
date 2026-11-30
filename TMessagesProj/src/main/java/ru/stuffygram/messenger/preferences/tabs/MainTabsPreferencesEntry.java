@@ -77,6 +77,7 @@ public class MainTabsPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        tabsView = null;
         items.add(UItem.asHeader(getString(R.string.CP_MainTabs_Layout)));
         if (CherrygramAppearanceConfig.INSTANCE.getShowMainTabs()) {
             UItem enableTabs = SettingsHelper.asSwitchCG(
@@ -96,16 +97,16 @@ public class MainTabsPreferencesEntry extends BaseCGPreferencesEntry {
             );
         }
 
-        PreviewCell previewContainer = new PreviewCell(getContext());
-
-        tabsView = new MainTabsPreviewCell(getContext());
-        tabsView.setEditMode(true);
-        tabsView.setOnTabsChangedListener(this::onTabsChanged);
-        tabsView.setTabs(tabs, getContext(), getResourceProvider(), currentAccount, true, true);
-
-        previewContainer.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER, dp(5), 0, dp(5), 0));
-
         if (CherrygramAppearanceConfig.INSTANCE.getShowMainTabs()) {
+            // These animated tab views are only needed when the preview is visible. Avoid constructing detached
+            // RLottie/avatar views while the feature is disabled (including repeated settings-row rebuilds).
+            PreviewCell previewContainer = new PreviewCell(getContext());
+            tabsView = new MainTabsPreviewCell(getContext());
+            tabsView.setEditMode(true);
+            tabsView.setOnTabsChangedListener(this::onTabsChanged);
+            tabsView.setTabs(tabs, getContext(), getResourceProvider(), currentAccount, true, true);
+            previewContainer.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER, dp(5), 0, dp(5), 0));
+
             items.add(UItem.asShadow(null));
             items.add(UItem.asHeader(getString(R.string.AP_Header_Appearance)));
             UItem space = SettingsHelper.asSpaceCG(dp(8));
@@ -137,7 +138,7 @@ public class MainTabsPreferencesEntry extends BaseCGPreferencesEntry {
             setWillNotDraw(false);
 
             int color = Theme.getColor(Theme.key_switchTrack);
-            backgroundPaint.setColor(ColorUtils.setAlphaComponent(color, 20));
+            backgroundPaint.setColor(ColorUtils.setAlphaComponent(color, 14));
 
             outlinePaint.setStyle(Paint.Style.STROKE);
             outlinePaint.setStrokeWidth(Math.max(2, dp(1f)));
@@ -205,10 +206,10 @@ public class MainTabsPreferencesEntry extends BaseCGPreferencesEntry {
     }
 
     private void onTabsChanged() {
+        // The preview already updates its own views. Rebuilding the whole navigation stack here would
+        // discard the underlying Settings view on every tap/reorder; notify the main tab host once when
+        // this editor closes instead.
         tabsChanged = true;
-        if (getParentLayout() != null) {
-            getParentLayout().rebuildAllFragmentViews(false, false);
-        }
     }
 
 }
