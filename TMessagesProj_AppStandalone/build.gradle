@@ -79,13 +79,6 @@ android {
     }
 
     signingConfigs {
-        debug {
-            storeFile file('../Your_Key.jks')
-            storePassword 'Your_Password'
-            keyAlias 'Your_Alias'
-            keyPassword 'Your_Password'
-        }
-
         release {
             storeFile file('../Your_Key.jks')
             storePassword 'Your_Password'
@@ -104,7 +97,7 @@ android {
         debug {
             debuggable true
             jniDebuggable true
-            signingConfig signingConfigs.release
+            // Use AGP's generated debug keystore; local debug builds need no release key.
 //            applicationIdSuffix ".web"
             minifyEnabled false
             multiDexEnabled true
