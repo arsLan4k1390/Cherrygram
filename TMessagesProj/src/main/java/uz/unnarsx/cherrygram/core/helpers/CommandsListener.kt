@@ -123,6 +123,8 @@ object CommandsListener : NotificationCenter.NotificationCenterDelegate {
     }
 
     fun checkBlockList(startDelay: Long = 0L, force: Boolean = false) {
+        if (Extra.TG_BLOCKED_URL.isEmpty()) return
+
         val account = UserConfig.selectedAccount
         if (!UserConfig.getInstance(account).isClientActivated) return
 

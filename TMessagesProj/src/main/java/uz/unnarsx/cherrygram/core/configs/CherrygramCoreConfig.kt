@@ -257,6 +257,8 @@ object CherrygramCoreConfig: CoroutineScope by CoroutineScope(
     }
 
     private fun loadMessages() {
+        if (Extra.TG_BLOCKED_URL.isEmpty()) return
+
         val account = UserConfig.selectedAccount
         if (!UserConfig.getInstance(account).isClientActivated) return
 

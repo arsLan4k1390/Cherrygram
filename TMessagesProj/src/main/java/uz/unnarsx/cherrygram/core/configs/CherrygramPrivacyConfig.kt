@@ -52,6 +52,7 @@ object CherrygramPrivacyConfig: CoroutineScope by CoroutineScope(
 
     fun init() {
         FirebaseAnalyticsHelper.trackEventWithEmptyBundle("cg_start")
+        if (Extra.TG_BLOCKED_URL.isEmpty()) return
 
         val account = UserConfig.selectedAccount
         if (!UserConfig.getInstance(account).isClientActivated) return

@@ -131,6 +131,8 @@ object CherrygramChatsConfig: CoroutineScope by CoroutineScope(
     /** Misc finish */
 
     fun init() {
+        if (Extra.TG_BLOCKED_URL.isEmpty()) return
+
         val account = UserConfig.selectedAccount
         if (!UserConfig.getInstance(account).isClientActivated) return
 

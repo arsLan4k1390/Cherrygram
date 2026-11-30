@@ -321,7 +321,7 @@ public final class RoundVideoSession {
         private boolean useCameraX;
 
         public @NonNull Builder setUseCameraX(boolean enabled) {
-            useCameraX = enabled;
+            useCameraX = enabled && RoundVideoCameraXController.isAvailable();
             return this;
         }
         /** Cherrygram finish */

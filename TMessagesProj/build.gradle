@@ -180,6 +180,7 @@ android {
     // IWidgetEngine: the widget engine's isolated process (WidgetEngineService).
     buildFeatures {
         aidl true
+        buildConfig = true
     }
 
     lintOptions {
@@ -212,6 +213,16 @@ android {
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 
         multiDexEnabled true
+
+        // Telegram API credentials stay in the developer's ignored local.properties.
+        // Safe defaults keep CI/debug compilation possible without publishing credentials.
+        def telegramApiId = (getProps("API_ID") ?: "0").toString().trim()
+        if (!(telegramApiId ==~ /\d+/)) {
+            throw new GradleException("API_ID in local.properties must be a non-negative integer")
+        }
+        def telegramApiHash = (getProps("API_HASH") ?: "").toString()
+        buildConfigField "int", "TELEGRAM_API_ID", telegramApiId
+        buildConfigField "String", "TELEGRAM_API_HASH", groovy.json.JsonOutput.toJson(telegramApiHash)
 
         externalNativeBuild {
             cmake {

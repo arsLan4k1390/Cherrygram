@@ -55,7 +55,9 @@ public class CameraXUtils {
     private static final ExecutorService CAMERA_EXECUTOR = Executors.newSingleThreadExecutor();
 
     public static boolean isCameraXSupported() {
-        return SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE;
+        // CameraXController is a compile-safe no-op fallback in this checkout. Do not expose it
+        // as a working camera backend; callers will use Telegram's built-in camera instead.
+        return false;
     }
 
     public static boolean isCurrentCameraCameraX() {
@@ -63,7 +65,8 @@ public class CameraXUtils {
     }
 
     public static boolean isCurrentCameraCamera2() {
-        return isCameraXSupported() && CherrygramCameraConfig.INSTANCE.getCameraType() == CherrygramCameraConfig.CAMERA_2;
+        return SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE
+                && CherrygramCameraConfig.INSTANCE.getCameraType() == CherrygramCameraConfig.CAMERA_2;
     }
 
     public static boolean isCurrentCameraNotCameraX() {
