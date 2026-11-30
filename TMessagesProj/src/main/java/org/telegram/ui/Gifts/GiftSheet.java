@@ -196,11 +196,15 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
     private @Nullable LinkSpanDrawable.LinksTextView subtitleStarsView2;
 
     public GiftSheet(Context context, int currentAccount, long userId, Utilities.Callback<Boolean> closeParentSheet) {
-        this(context, currentAccount, userId, null, closeParentSheet);
+        this(context, currentAccount, userId, null, closeParentSheet, null);
     }
 
     public GiftSheet(Context context, int currentAccount, long dialogId, List<TLRPC.TL_premiumGiftCodeOption> options, Utilities.Callback<Boolean> closeParentSheet) {
-        super(context, null, false, false, false, null);
+        this(context, currentAccount, dialogId, options, closeParentSheet, null);
+    }
+
+    public GiftSheet(Context context, int currentAccount, long dialogId, List<TLRPC.TL_premiumGiftCodeOption> options, Utilities.Callback<Boolean> closeParentSheet, @Nullable Theme.ResourcesProvider resourcesProvider) {
+        super(context, null, false, false, false, resourcesProvider);
 
         this.currentAccount = currentAccount;
         this.dialogId = dialogId;
@@ -491,7 +495,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                             closeParentSheet.run(false);
                         }
                         dismiss();
-                    }) {
+                    }, resourcesProvider) {
                         @Override
                         protected BulletinFactory getParentBulletinFactory() {
                             return BulletinFactory.of(GiftSheet.this.container, GiftSheet.this.resourcesProvider);
@@ -596,7 +600,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                                 closeParentSheet.run(false);
                             }
                             dismiss();
-                        }, gift.limited && userSettings != null && userSettings.disallow_limited_stargifts, gift.limited && userSettings != null && userSettings.disallow_unique_stargifts) {
+                        }, gift.limited && userSettings != null && userSettings.disallow_limited_stargifts, gift.limited && userSettings != null && userSettings.disallow_unique_stargifts, resourcesProvider) {
                             @Override
                             protected BulletinFactory getParentBulletinFactory() {
                                 return BulletinFactory.of(GiftSheet.this.container, GiftSheet.this.resourcesProvider);
@@ -1137,6 +1141,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
 
             this.currentAccount = currentAccount;
             this.resourcesProvider = resourcesProvider;
+            goldPriceDark = isDarkTheme();
 
             ScaleStateListAnimator.apply(this, .04f, 1.5f);
             this.shaker = new Shaker(this);
@@ -1193,20 +1198,19 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             priceView.setPadding(dp(10), 0, dp(10), 0);
             priceView.setGravity(Gravity.CENTER);
 
-            priceView.setTextColor(0xFF3391D4);
+            ThemeBind.textColor(priceView, Theme.key_windowBackgroundWhiteBlueText2, resourcesProvider);
             card.addView(priceLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, 0, 0, 11));
 
             priceBackground = new StarsBackgroundView(context);
-            priceBackground.setBackgroundColor(0xFF0000FF);
             priceLayout.addView(priceBackground, LayoutHelper.createFrame(0, 0));
             priceLayout.addView(priceView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 26, Gravity.CENTER));
 
-            priceBackground.setBackground(new StarsBackground(Theme.isCurrentThemeDark() ? 0x1EEBA52D : 0x40E8AB02));
+            priceBackground.setBackground(new StarsBackground(isDarkTheme() ? 0x1EEBA52D : 0x40E8AB02));
 
             starsPriceView = new TextView(context);
             starsPriceView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.66f);
             starsPriceView.setGravity(Gravity.CENTER);
-            starsPriceView.setTextColor(Theme.isCurrentThemeDark() ? 0xFFEBA52D : 0xFFD67722);
+            starsPriceView.setTextColor(isDarkTheme() ? 0xFFEBA52D : 0xFFD67722);
             starsPriceView.setVisibility(View.GONE);
             card.addView(starsPriceView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 161, 0, 8));
 
@@ -1621,7 +1625,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             avatarView.setVisibility(View.GONE);
             lockView.setVisibility(View.GONE);
             if (tier.isStarsPaymentAvailable()) {
-                starsPriceView.setTextColor(Theme.isCurrentThemeDark() ? 0xFFEBA52D : 0xFFD67722);
+                starsPriceView.setTextColor(isDarkTheme() ? 0xFFEBA52D : 0xFFD67722);
                 starsPriceView.setVisibility(View.VISIBLE);
                 final SpannableStringBuilder starsPrice = new SpannableStringBuilder("" + LocaleController.formatNumber(tier.getStarsPrice(), ','));
                 starsPrice.setSpan(new TypefaceSpan(AndroidUtilities.bold()), 0, starsPrice.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -1639,8 +1643,10 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             priceView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             priceView.setText(tier.getFormattedPrice());
             goldPriceStyle = 0;
-            priceBackground.setBackground(Theme.createRoundRectDrawable(dp(13), 0x193391D4));
-            priceView.setTextColor(0xFF3391D4);
+            ThemeBind.fillBackground(priceBackground,
+                Theme.createRoundRectDrawable(dp(13), Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText2, resourcesProvider), 0.1f)),
+                ThemeBind.multAlpha(Theme.key_windowBackgroundWhiteBlueText2, 0.1f), resourcesProvider);
+            ThemeBind.textColor(priceView, Theme.key_windowBackgroundWhiteBlueText2, resourcesProvider);
             ((MarginLayoutParams) priceLayout.getLayoutParams()).topMargin = dp(130);
             ((FrameLayout.LayoutParams) priceLayout.getLayoutParams()).gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
 
@@ -2135,13 +2141,17 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         private boolean ribbonStrokeThemed, avatarLockThemed;
         private int avatarLockColor;
         private int[] soldOutStrokeColors;
-        // price colors that depend on Theme.isCurrentThemeDark(): 0 = none, 1 = star gift price, 2 = saved gift price
+        // price colors that depend on isDarkTheme(): 0 = none, 1 = star gift price, 2 = saved gift price
         private int goldPriceStyle;
         private boolean goldPriceUniqueBackground;
-        private boolean goldPriceDark = Theme.isCurrentThemeDark();
+        private boolean goldPriceDark;
+
+        private boolean isDarkTheme() {
+            return resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        }
 
         private void applyGoldPriceColors() {
-            final boolean dark = goldPriceDark = Theme.isCurrentThemeDark();
+            final boolean dark = goldPriceDark = isDarkTheme();
             final int backgroundColor = goldPriceUniqueBackground ? 0x40FFFFFF : (dark ? 0x1EEBA52D : 0x40E8AB02);
             final int textColor = dark ? 0xFFEBA52D : (goldPriceStyle == 2 ? 0xFFBF7600 : 0xFFD67722);
             priceBackground.setBackground(new StarsBackground(backgroundColor));
@@ -2158,7 +2168,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         @Override
         public void updateColors() {
             try {
-                final boolean dark = Theme.isCurrentThemeDark();
+                final boolean dark = isDarkTheme();
                 if (dark != goldPriceDark) {
                     // day/night switch: re-apply the price colors chosen by the last set(...) (once per switch)
                     goldPriceDark = dark;
@@ -2976,6 +2986,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
 
             final int shadowColor = Theme.getColor(Theme.key_dialogCardShadow, resourcesProvider);
             final int filledColor = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+            // Shared nine-patches use the global palette; custom themed sheets draw their provider colors directly.
             final boolean canUseShared = r == dp(11)
                 && shadowColor == Theme.getColor(Theme.key_dialogCardShadow)
                 && filledColor == Theme.getColor(Theme.key_windowBackgroundWhite);
@@ -3221,7 +3232,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             layout = new LinearLayout(context) {
                 @Override
                 protected void dispatchDraw(@NonNull Canvas canvas) {
-                    selectedPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_dialogGiftsTabText), .1f));
+                    selectedPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_dialogGiftsTabText, resourcesProvider), .1f));
                     final float selected = animatedSelected.set(Tabs.this.selected);
 
                     int flooredIndex = Utilities.clamp((int) Math.floor(selected), tabs.size() - 1, 0);
@@ -3308,7 +3319,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                     tab.setGravity(Gravity.CENTER);
                     tab.setText(tabs.get(a));
                     tab.setTypeface(AndroidUtilities.bold());
-                    ThemeBind.textColor(tab, ThemeBind.blendOver(Theme.key_dialogGiftsBackground, Theme.key_dialogGiftsTabText));
+                    ThemeBind.textColor(tab, ThemeBind.blendOver(Theme.key_dialogGiftsBackground, Theme.key_dialogGiftsTabText), resourcesProvider);
                     tab.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
                     tab.setPadding(dp(12), 0, dp(12), 0);
                     tab.setEllipsize(TextUtils.TruncateAt.END);
@@ -3351,7 +3362,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         public void updateColors() {
             for (int i = 0; i < this.tabs.size(); ++i) {
                 final TextView textView = this.tabs.get(i);
-                textView.setTextColor(Theme.blendOver(Theme.getColor(Theme.key_dialogGiftsBackground), Theme.getColor(Theme.key_dialogGiftsTabText)));
+                textView.setTextColor(Theme.blendOver(Theme.getColor(Theme.key_dialogGiftsBackground, resourcesProvider), Theme.getColor(Theme.key_dialogGiftsTabText, resourcesProvider)));
             }
             layout.invalidate();
         }

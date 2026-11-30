@@ -6178,7 +6178,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             dialogsHintCellVisible = true;
             dialogsHintCell.setOnClickListener(v -> {
                 if (state != null && state.today.size() == 1) {
-                    showDialog(new GiftSheet(getContext(), currentAccount, state.today.get(0).id, null, null).setBirthday());
+                    showDialog(new GiftSheet(getContext(), currentAccount, state.today.get(0).id, null, null, getResourceProvider()).setBirthday());
                     return;
                 }
                 UserSelectorBottomSheet.open(0, state);
@@ -6464,7 +6464,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             && !animatorSearchVisible.getValue();
 
         if (isVisible && activeGiftAuctionsHintCell == null) {
-            activeGiftAuctionsHintCell = new ActiveGiftAuctionsHintCell(getContext(), currentAccount);
+            activeGiftAuctionsHintCell = new ActiveGiftAuctionsHintCell(getContext(), currentAccount, getResourceProvider());
             topPanelLayout.addView(activeGiftAuctionsHintCell);
         }
         if (activeGiftAuctionsHintCell != null) {

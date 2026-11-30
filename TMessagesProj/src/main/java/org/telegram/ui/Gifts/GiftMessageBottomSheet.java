@@ -95,7 +95,7 @@ public class GiftMessageBottomSheet extends BottomSheet {
     private final long toDialogId;
 
     public GiftMessageBottomSheet(Context context, Theme.ResourcesProvider resourcesProvider, TL_stars.TL_starGiftUnique gift, long toDialogId) {
-        super(context, true, true, null);
+        super(context, true, true, resourcesProvider);
         AndroidUtilities.enableEdgeToEdge(getWindow());
 
         this.gift = gift;
@@ -157,7 +157,8 @@ public class GiftMessageBottomSheet extends BottomSheet {
         rootAnimatedInsetsListener = new WindowAnimatedInsetsProvider(container);
         windowInsetsStateHolder.setupAnimatedInsetsProvider(rootAnimatedInsetsListener, containerView);
 
-        backgroundDrawable = PreviewView.getBackgroundDrawable(null, currentAccount, toDialogId, Theme.isCurrentThemeDark());
+        final boolean isDarkTheme = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        backgroundDrawable = PreviewView.getBackgroundDrawable(null, currentAccount, toDialogId, isDarkTheme);
         sizeNotifierFrameLayout.setBackgroundImage(backgroundDrawable, false);
 
         starGiftUniqueActionView = new StarGiftUniqueActionView(context, currentAccount, resourcesProvider);

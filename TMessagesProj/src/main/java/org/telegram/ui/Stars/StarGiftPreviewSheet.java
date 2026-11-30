@@ -653,7 +653,7 @@ public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
             lastDocument = document;
 
             TLRPC.PhotoSize photoSize = FileLoader.getClosestPhotoSizeWithSize(document.thumbs, dp(100));
-            SvgHelper.SvgDrawable svgThumb = DocumentObject.getSvgThumb(document, Theme.key_windowBackgroundGray, 0.3f);
+            SvgHelper.SvgDrawable svgThumb = DocumentObject.getSvgThumb(document, Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider), 0.3f);
 
             final String filter = sizeInDp + "_" + sizeInDp + (isBig ? "_nolimit_pcache" : "");
             final int padding = (80 - sizeInDp) / 2;
@@ -695,19 +695,19 @@ public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
 
             cardBackground.selectedColor = null;
             if (rarityColor != null) {
-                color = Theme.blendOver(Theme.getColor(Theme.key_windowBackgroundWhite), Theme.multAlpha(rarityColor, lerp(0.15f, 1.0f, isSelected.getFloatValue())));
+                color = Theme.blendOver(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), Theme.multAlpha(rarityColor, lerp(0.15f, 1.0f, isSelected.getFloatValue())));
                 cardBackground.selectedColor = rarityColor;
                 cardBackgroundView.invalidate();
                 percentageView.setTextColor(ColorUtils.blendARGB(rarityColor, 0xFFFFFFFF, isSelected.getFloatValue()));
             } else if (noPercentageBackground) {
                 color = ColorUtils.blendARGB(ColorUtils.blendARGB(
-                    Theme.getColor(Theme.key_windowBackgroundWhite),
-                    Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), 0.05f),
-                    Theme.getColor(Theme.key_featuredStickers_addButton), isSelected.getFloatValue());
+                    Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider),
+                    Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), 0.05f),
+                    Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), isSelected.getFloatValue());
 
                 percentageView.setTextColor(ColorUtils.blendARGB(ColorUtils.blendARGB(
-                        Theme.getColor(Theme.key_windowBackgroundWhite),
-                        Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), 0.5f), Color.WHITE, isSelected.getFloatValue()));
+                        Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider),
+                        Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), 0.5f), Color.WHITE, isSelected.getFloatValue()));
             } else {
                 color = ColorUtils.blendARGB(
                     ColorUtils.setAlphaComponent(attributes.backdrop.center_color, 255),

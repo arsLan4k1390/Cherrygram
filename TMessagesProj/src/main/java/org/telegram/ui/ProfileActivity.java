@@ -6409,7 +6409,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (currentChat != null) {
             HintsController.Hint.ChannelGiftHint.doNotShowAgain();
         }
-        showDialog(new GiftSheet(getContext(), currentAccount, getDialogId(), null, null));
+        showDialog(new GiftSheet(getContext(), currentAccount, getDialogId(), null, null, getResourceProvider()));
     }
 
     private void onCallClicked(boolean isVideoCall) {

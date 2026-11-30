@@ -267,7 +267,7 @@ public class AuctionJoinSheet extends BottomSheetWithRecyclerListView implements
                 if ((dialogId == 0 || dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) && auction.previewAttributes != null) {
                     new AuctionWearingSheet(context, resourcesProvider, dialogId, auction.gift, auction.previewAttributes, closeParentSheet, false).show();
                 } else {
-                    new SendGiftSheet(context, currentAccount, auction.gift, dialogId, closeParentSheet, false, false) {
+                    new SendGiftSheet(context, currentAccount, auction.gift, dialogId, closeParentSheet, false, false, resourcesProvider) {
                         @Override
                         protected BulletinFactory getParentBulletinFactory() {
                             return BulletinFactory.of(this.container, this.resourcesProvider);
@@ -648,7 +648,7 @@ public class AuctionJoinSheet extends BottomSheetWithRecyclerListView implements
         final long bidPeer = DialogObject.getPeerDialogId(auction.auctionUserState.peer);
         if (dialogId != bidPeer && dialogId != 0 && bidPeer != 0) {
             openAuctionTransferAlert(context, resourcesProvider, currentAccount, bidPeer, dialogId, () -> {
-                new SendGiftSheet(context, currentAccount, auction.gift, dialogId, closeParentSheet, false, false)
+                new SendGiftSheet(context, currentAccount, auction.gift, dialogId, closeParentSheet, false, false, resourcesProvider)
                     .show();
             });
             return;

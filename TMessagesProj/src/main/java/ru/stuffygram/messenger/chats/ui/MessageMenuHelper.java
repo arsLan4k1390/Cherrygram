@@ -2,6 +2,7 @@ package ru.stuffygram.messenger.chats.ui;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Build;
 import android.graphics.Canvas;
 import android.view.MotionEvent;
 import android.view.View;
@@ -12,6 +13,8 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
+
+import ru.stuffygram.messenger.core.configs.CherrygramMessagesConfig;
 
 /**
  * Compile-safe fallback for Cherrygram's optional custom message-menu implementation.
@@ -49,7 +52,11 @@ public class MessageMenuHelper extends BaseController {
     }
 
     public boolean openMenuByLongPress() {
-        return false;
+        // The optional iOS-style menu implementation is not present in this checkout,
+        // but the stock Telegram menu can still honor its long-press preference.
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                && CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground()
+                && CherrygramMessagesConfig.INSTANCE.getMsgMenuOpenByLongPress();
     }
 
     public long getLongPressDuration() {

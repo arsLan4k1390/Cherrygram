@@ -1252,7 +1252,8 @@ public class LinkManager {
 
         if ("send-gift".equalsIgnoreCase(first)) {
             if ("self".equalsIgnoreCase(second)) {
-                new GiftSheet(activity, currentAccount, getUserConfig().getClientUserId(), null, null).show();
+                final BaseFragment lastFragment = getLastFragment();
+                new GiftSheet(activity, currentAccount, getUserConfig().getClientUserId(), null, null, lastFragment != null ? lastFragment.getResourceProvider() : null).show();
                 return true;
             }
 

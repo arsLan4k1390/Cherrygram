@@ -357,7 +357,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.adapter.setApplyBackground(false);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
-        // Match the reference's grouped cards using a strong blur without a liquid-lens shader per row.
+        // Match the reference's grouped cards with a restrained blur and a translucent theme tint.
         glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().frostedFactory, getResourceProvider());
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
         listView.setClipToPadding(false);

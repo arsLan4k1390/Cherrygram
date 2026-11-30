@@ -44,6 +44,7 @@ import org.telegram.messenger.BillingController;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.GiftAuctionController;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
@@ -149,15 +150,23 @@ public class SendGiftSheet extends BottomSheetWithRecyclerListView implements No
     public final AnimationNotificationsLocker animationsLock = new AnimationNotificationsLocker();
 
     public SendGiftSheet(Context context, int currentAccount, TL_stars.StarGift gift, long dialogId, Runnable closeParentSheet, boolean forceUpgrade, boolean forceNotUpgrade) {
-        this(context, currentAccount, gift, null, dialogId, closeParentSheet, forceUpgrade, forceNotUpgrade);
+        this(context, currentAccount, gift, dialogId, closeParentSheet, forceUpgrade, forceNotUpgrade, null);
+    }
+
+    public SendGiftSheet(Context context, int currentAccount, TL_stars.StarGift gift, long dialogId, Runnable closeParentSheet, boolean forceUpgrade, boolean forceNotUpgrade, @Nullable Theme.ResourcesProvider resourcesProvider) {
+        this(context, currentAccount, gift, null, dialogId, closeParentSheet, forceUpgrade, forceNotUpgrade, resourcesProvider);
     }
 
     public SendGiftSheet(Context context, int currentAccount, GiftPremiumBottomSheet.GiftTier premiumTier, long dialogId, Runnable closeParentSheet) {
-        this(context, currentAccount, null, premiumTier, dialogId, closeParentSheet, false, false);
+        this(context, currentAccount, premiumTier, dialogId, closeParentSheet, null);
     }
 
-    private SendGiftSheet(Context context, int currentAccount, TL_stars.StarGift starGift, GiftPremiumBottomSheet.GiftTier premiumTier, long dialogId, Runnable closeParentSheet, boolean forceUpgrade, boolean forceNotUpgrade) {
-        super(context, null, true, false, false, false, ActionBarType.SLIDING, null);
+    public SendGiftSheet(Context context, int currentAccount, GiftPremiumBottomSheet.GiftTier premiumTier, long dialogId, Runnable closeParentSheet, @Nullable Theme.ResourcesProvider resourcesProvider) {
+        this(context, currentAccount, null, premiumTier, dialogId, closeParentSheet, false, false, resourcesProvider);
+    }
+
+    private SendGiftSheet(Context context, int currentAccount, TL_stars.StarGift starGift, GiftPremiumBottomSheet.GiftTier premiumTier, long dialogId, Runnable closeParentSheet, boolean forceUpgrade, boolean forceNotUpgrade, @Nullable Theme.ResourcesProvider resourcesProvider) {
+        super(context, null, true, false, false, false, ActionBarType.SLIDING, resourcesProvider);
 
         self = dialogId == UserConfig.getInstance(currentAccount).getClientUserId();
         setImageReceiverNumLevel(0, 4);
@@ -248,7 +257,8 @@ public class SendGiftSheet extends BottomSheetWithRecyclerListView implements No
             }
         };
 
-        final Drawable drawable = PreviewView.getBackgroundDrawable(null, currentAccount, dialogId, Theme.isCurrentThemeDark());
+        final boolean isDarkTheme = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        final Drawable drawable = PreviewView.getBackgroundDrawable(null, currentAccount, dialogId, isDarkTheme);
         chatView.setBackgroundImage(drawable, false);
         Integer color = null;
         GlassSourceColor sourceColor = new GlassSourceColor();
@@ -267,7 +277,7 @@ public class SendGiftSheet extends BottomSheetWithRecyclerListView implements No
         sourceColor.setColor(color != null ? color : getThemedColor(Theme.key_dialogBackground));
         themedBlurSourceColor = color == null ? sourceColor : null;
         BlurredBackgroundDrawable msgDrawable = new BlurredBackgroundDrawable(sourceColor);
-        msgDrawable.setColorProvider(new BlurredBackgroundColorProviderThemed(resourcesProvider, Theme.key_dialogBackground));
+        msgDrawable.setColorProvider(new BlurredBackgroundColorProviderThemed(resourcesProvider, Theme.key_dialogBackground, LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.72f : 0.64f));
         msgDrawable.setRadius(dp(20));
         msgDrawable.setPadding(dp(4));
 

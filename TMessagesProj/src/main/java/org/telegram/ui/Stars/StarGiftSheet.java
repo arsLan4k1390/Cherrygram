@@ -5120,7 +5120,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             if (selfId != fromId || isForChannel) {
                 final TLRPC.User fromUser = MessagesController.getInstance(currentAccount).getUser(fromId);
                 tableView.addRowUser(getString(R.string.Gift2From), currentAccount, fromId, () -> openProfile(fromId), fromId != selfId && fromId != UserObject.ANONYMOUS && !fromBot && !UserObject.isDeleted(fromUser) && !isForChannel ? getString(R.string.Gift2ButtonSendGift) : null, () -> {
-                    new GiftSheet(getContext(), currentAccount, fromId, this::dismiss).show();
+                    new GiftSheet(getContext(), currentAccount, fromId, null, this::dismiss, resourcesProvider).show();
                 });
             }
             tableView.addRow(getString(R.string.StarsTransactionDate), LocaleController.formatString(R.string.formatDateAtTime, LocaleController.getInstance().getFormatterGiveawayCard().format(new Date(savedStarGift.date * 1000L)), LocaleController.getInstance().getFormatterDay().format(new Date(savedStarGift.date * 1000L))));
@@ -5464,17 +5464,17 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             if (auctionPeer != null) {
                 long auctionToDid = DialogObject.getPeerDialogId(auctionPeer);
                 tableView.addRowUser(getString(R.string.Gift2To), currentAccount, auctionToDid, () -> openProfile(auctionToDid), null, isForChannel ? null : () -> {
-                    new GiftSheet(getContext(), currentAccount, auctionToDid, this::dismiss).show();
+                    new GiftSheet(getContext(), currentAccount, auctionToDid, null, this::dismiss, resourcesProvider).show();
                 });
             } else {
                 if (fromId != selfId || prepaid_upgrade || isForChannel) {
                     tableView.addRowUser(getString(R.string.Gift2From), currentAccount, fromId, () -> openProfile(fromId), fromId != selfId && fromId != UserObject.ANONYMOUS && !UserObject.isDeleted(fromUser) && !fromBot && !isForChannel ? getString(R.string.Gift2ButtonSendGift) : null, isForChannel ? null : () -> {
-                        new GiftSheet(getContext(), currentAccount, fromId, this::dismiss).show();
+                        new GiftSheet(getContext(), currentAccount, fromId, null, this::dismiss, resourcesProvider).show();
                     });
                 }
                 if (toId != selfId || isForChannel) {
                     tableView.addRowUser(getString(R.string.Gift2To), currentAccount, toId, () -> openProfile(toId), null, isForChannel ? null : () -> {
-                        new GiftSheet(getContext(), currentAccount, toId, this::dismiss).show();
+                        new GiftSheet(getContext(), currentAccount, toId, null, this::dismiss, resourcesProvider).show();
                     });
                 }
             }
@@ -6979,7 +6979,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 } else {
                     final LinearLayout topView = new LinearLayout(getContext());
                     topView.setOrientation(LinearLayout.VERTICAL);
-                    topView.addView(new GiftTransferTopView(getContext(), gift), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, -4, 0, 0));
+                    topView.addView(new GiftTransferTopView(getContext(), gift, resourcesProvider), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, -4, 0, 0));
                     final TextView titleView = new TextView(getContext());
                     ThemeBind.textColor(titleView, Theme.key_dialogTextBlack, resourcesProvider);
                     titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
@@ -7479,7 +7479,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         }
         final LinearLayout topView = new LinearLayout(getContext());
         topView.setOrientation(LinearLayout.VERTICAL);
-        topView.addView(new GiftTransferTopView(getContext(), gift, obj), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, -4, 0, 0));
+        topView.addView(new GiftTransferTopView(getContext(), gift, obj, resourcesProvider), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, -4, 0, 0));
         final TextView textView = new TextView(getContext());
         ThemeBind.textColor(textView, Theme.key_dialogTextBlack, resourcesProvider);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
@@ -8170,12 +8170,18 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
 
         private final StarGiftDrawableIcon giftDrawable;
         private final ImageReceiver userImageReceiver;
+        private final Theme.ResourcesProvider resourcesProvider;
 
         private final Path arrowPath = new Path();
         private final Paint arrowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         public GiftTransferTopView(Context context, TL_stars.StarGift gift, TLObject obj) {
+            this(context, gift, obj, null);
+        }
+
+        public GiftTransferTopView(Context context, TL_stars.StarGift gift, TLObject obj, Theme.ResourcesProvider resourcesProvider) {
             super(context);
+            this.resourcesProvider = resourcesProvider;
 
             giftDrawable = new StarGiftDrawableIcon(this, gift, 60, .27f);
             giftDrawable.setPatternsType(StarGiftPatterns.TYPE_LINK_PREVIEW);
@@ -8185,7 +8191,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             userImageReceiver.setRoundRadius(dp(30));
             userImageReceiver.setForUserOrChat(obj, avatarDrawable);
 
-            arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7));
+            arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7, resourcesProvider));
             arrowPaint.setStyle(Paint.Style.STROKE);
             arrowPaint.setStrokeCap(Paint.Cap.ROUND);
             arrowPaint.setStrokeJoin(Paint.Join.ROUND);
@@ -8198,7 +8204,12 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         }
 
         public GiftTransferTopView(Context context, TL_stars.StarGift gift) {
+            this(context, gift, (Theme.ResourcesProvider) null);
+        }
+
+        public GiftTransferTopView(Context context, TL_stars.StarGift gift, Theme.ResourcesProvider resourcesProvider) {
             super(context);
+            this.resourcesProvider = resourcesProvider;
 
             giftDrawable = new StarGiftDrawableIcon(this, gift, 60, .27f);
             giftDrawable.setPatternsType(StarGiftPatterns.TYPE_LINK_PREVIEW);
@@ -8206,7 +8217,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             userImageReceiver.setRoundRadius(dp(30));
             userImageReceiver.setImageBitmap(SessionCell.createDrawable(60, "fragment"));
 
-            arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7));
+            arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7, resourcesProvider));
             arrowPaint.setStyle(Paint.Style.STROKE);
             arrowPaint.setStrokeCap(Paint.Cap.ROUND);
             arrowPaint.setStrokeJoin(Paint.Join.ROUND);
@@ -8259,8 +8270,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         @Override
         public void updateColors() {
             try {
-                arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7));
-                arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7));
+                arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7, resourcesProvider));
                 invalidate();
         
             } catch (Exception e) {
@@ -8273,12 +8283,18 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
 
         private final ImageReceiver fromUserImageReceiver;
         private final ImageReceiver toUserImageReceiver;
+        private final Theme.ResourcesProvider resourcesProvider;
 
         private final Path arrowPath = new Path();
         private final Paint arrowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         public UserToUserTransferTopView(Context context, TLObject fromObj, TLObject toObj) {
+            this(context, fromObj, toObj, null);
+        }
+
+        public UserToUserTransferTopView(Context context, TLObject fromObj, TLObject toObj, Theme.ResourcesProvider resourcesProvider) {
             super(context);
+            this.resourcesProvider = resourcesProvider;
 
             AvatarDrawable avatarDrawable = new AvatarDrawable();
             avatarDrawable.setInfo(fromObj);
@@ -8292,7 +8308,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             toUserImageReceiver.setRoundRadius(dp(30));
             toUserImageReceiver.setForUserOrChat(toObj, avatarDrawable2);
 
-            arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7));
+            arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7, resourcesProvider));
             arrowPaint.setStyle(Paint.Style.STROKE);
             arrowPaint.setStrokeCap(Paint.Cap.ROUND);
             arrowPaint.setStrokeJoin(Paint.Join.ROUND);
@@ -8347,7 +8363,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         @Override
         public void updateColors() {
             try {
-                arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7));
+                arrowPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7, resourcesProvider));
                 invalidate();
         
             } catch (Exception e) {
@@ -8937,7 +8953,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 textTonOnlyView.setGravity(Gravity.CENTER);
                 topView.addView(textTonOnlyView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 24, 4, 24, 4));
             }
-            topView.addView(new GiftTransferTopView(context, gift, obj), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, -4, 0, 0));
+            topView.addView(new GiftTransferTopView(context, gift, obj, resourcesProvider), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, -4, 0, 0));
 
             textInfoView = new TextView(context);
             ThemeBind.textColor(textInfoView, Theme.key_dialogTextBlack, resourcesProvider);
@@ -10560,7 +10576,9 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 layout = new FrameLayout(context);
                 addView(layout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 6, 6, 6, 6));
 
-                layout.setBackground(Theme.createRoundRectDrawable(dp(18), Theme.multAlpha(0xFFBADFFF, .12f)));
+                ThemeBind.fillBackground(layout,
+                    Theme.createRoundRectDrawable(dp(18), Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), .12f)),
+                    ThemeBind.multAlpha(Theme.key_featuredStickers_addButton, .12f), resourcesProvider);
                 layout.setForeground(new RoundRectStrokeDrawable(dp(18), 0));
 
                 plus = new ImageView(context);
@@ -10570,7 +10588,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 layout.addView(plus, LayoutHelper.createFrame(24, 24, Gravity.CENTER));
 
                 giftLayout = new FrameLayout(context);
-                giftLayout.setBackground(giftBackground = new GiftSheet.CardBackground(giftLayout, null, false));
+                giftLayout.setBackground(giftBackground = new GiftSheet.CardBackground(giftLayout, resourcesProvider, false));
                 giftBackground.setRoundRadius(dp(18));
                 giftBackground.setPadding(false);
                 layout.addView(giftLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));

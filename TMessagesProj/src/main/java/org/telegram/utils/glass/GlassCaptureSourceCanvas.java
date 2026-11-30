@@ -48,6 +48,9 @@ public class GlassCaptureSourceCanvas {
             GlassFadeBlurredDrawable.GlassFadeDownsampledSource {
     }
 
+    // Keep chat glass crisp enough for the content beneath it to remain recognizable.
+    private static final float GLASS_BLUR_RADIUS_DP = 6f;
+    private static final float FROSTED_GLASS_BLUR_RADIUS_DP = 24f;
     private static final int GLASS_DOWNSAMPLE = 5;
     private static final ColorFilter IDENTITY_FILTER = new ColorMatrixColorFilter(new ColorMatrix());
     private static final int FROSTED_GLASS_DOWNSAMPLE = 10;
@@ -422,14 +425,14 @@ public class GlassCaptureSourceCanvas {
         ) {
             if (this.glassDownsample != glassDownsample) {
                 this.glassDownsample = glassDownsample;
-                glassRadius = blurRadiusForDownsample(dpf2(GLASS_BLUR_RADIUS_DP), glassDownsample);
+                glassRadius = blurRadiusForDownsample(dpf2(GlassCaptureSourceCanvas.GLASS_BLUR_RADIUS_DP), glassDownsample);
                 renderNode.setRenderEffect(RenderEffect.createBlurEffect(
                         glassRadius, glassRadius, Shader.TileMode.CLAMP));
             }
             if (this.frostedGlassDownsample != frostedGlassDownsample) {
                 this.frostedGlassDownsample = frostedGlassDownsample;
                 frostedGlassRadius = blurRadiusForDownsample(
-                        dpf2(36), frostedGlassDownsample);
+                        dpf2(GlassCaptureSourceCanvas.FROSTED_GLASS_BLUR_RADIUS_DP), frostedGlassDownsample);
                 renderNodeGlassFrosted.setRenderEffect(RenderEffect.createBlurEffect(
                         frostedGlassRadius, frostedGlassRadius, Shader.TileMode.CLAMP));
                 renderNodeFrostedFiltered.setRenderEffect(RenderEffect.createBlurEffect(
