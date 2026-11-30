@@ -68,8 +68,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.TimeZone;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
 
 public class LocaleController {
 

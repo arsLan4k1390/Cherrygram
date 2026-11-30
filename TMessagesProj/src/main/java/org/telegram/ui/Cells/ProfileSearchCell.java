@@ -72,8 +72,8 @@ import org.telegram.ui.NotificationsSettingsActivity;
 import org.telegram.ui.Stories.StoriesUtilities;
 import org.telegram.ui.community.CommunityUtils;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.donates.BadgeHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.donates.BadgeHelper;
 
 import java.util.Locale;
 import java.util.HashSet;

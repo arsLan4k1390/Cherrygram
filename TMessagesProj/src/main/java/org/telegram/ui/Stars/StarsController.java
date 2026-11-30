@@ -88,8 +88,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
-import uz.unnarsx.cherrygram.core.helpers.DeletedGiftsManager;
+import ru.stuffygram.messenger.core.configs.CherrygramFirebaseConfig;
+import ru.stuffygram.messenger.core.helpers.DeletedGiftsManager;
 
 public class StarsController {
 

@@ -177,8 +177,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import uz.unnarsx.cherrygram.core.CGBiometricPrompt;
-import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
+import ru.stuffygram.messenger.core.CGBiometricPrompt;
+import ru.stuffygram.messenger.core.configs.CherrygramMessagesConfig;
 
 public class AlertsCreator {
 

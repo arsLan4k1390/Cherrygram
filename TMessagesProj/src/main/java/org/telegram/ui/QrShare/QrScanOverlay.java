@@ -77,8 +77,8 @@ import org.telegram.ui.PhotoAlbumPickerActivity;
 
 import java.util.ArrayList;
 
-import uz.unnarsx.cherrygram.camera.CameraXUtils;
-import uz.unnarsx.cherrygram.camera.CameraXView;
+import ru.stuffygram.messenger.camera.CameraXUtils;
+import ru.stuffygram.messenger.camera.CameraXView;
 
 /**
  * The QR scanner of the QR screen, opened like the story camera: the scan button swells a little, then stretches over

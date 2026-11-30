@@ -281,20 +281,20 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 import me.vkryl.android.util.ClickHelper;
-import uz.unnarsx.cherrygram.chats.CGChatMenuInjector;
-import uz.unnarsx.cherrygram.chats.ui.MessageMenuHelper;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.CGBiometricPrompt;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
-import uz.unnarsx.cherrygram.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
-import uz.unnarsx.cherrygram.core.ui.folders.FoldersHelper;
-import uz.unnarsx.cherrygram.core.ui.mainTabs.MainTabsManager;
-import uz.unnarsx.cherrygram.misc.Constants;
-import uz.unnarsx.cherrygram.core.firebase.crashlytics.CrashReportBottomSheet;
-import uz.unnarsx.cherrygram.core.firebase.crashlytics.Crashlytics;
+import ru.stuffygram.messenger.chats.CGChatMenuInjector;
+import ru.stuffygram.messenger.chats.ui.MessageMenuHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.CGBiometricPrompt;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramMessagesConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramPrivacyConfig;
+import ru.stuffygram.messenger.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
+import ru.stuffygram.messenger.core.ui.folders.FoldersHelper;
+import ru.stuffygram.messenger.core.ui.mainTabs.MainTabsManager;
+import ru.stuffygram.messenger.misc.Constants;
+import ru.stuffygram.messenger.core.firebase.crashlytics.CrashReportBottomSheet;
+import ru.stuffygram.messenger.core.firebase.crashlytics.Crashlytics;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
@@ -8004,7 +8004,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 folderId = dialog.folder_id;
                 if (dialog instanceof TLRPC.TL_dialogFolder) {
                     if (CherrygramPrivacyConfig.INSTANCE.getHideArchiveFromChatsList()) {
-                        getMessagesController().openByUserName(Constants.CG_CHANNEL_USERNAME, this, 1);
+                        if (!Constants.CG_CHANNEL_USERNAME.isEmpty()) {
+                            getMessagesController().openByUserName(Constants.CG_CHANNEL_USERNAME, this, 1);
+                        }
                     } else {
                         if (actionBar.isActionModeShowed(null)) {
                             return;

@@ -86,7 +86,7 @@ import org.telegram.utils.glass.GlassEngine;
 import java.util.ArrayList;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.camera.CameraXView;
+import ru.stuffygram.messenger.camera.CameraXView;
 
 public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     private final static boolean AVOID_SYSTEM_CUTOUT_FULLSCREEN = false;

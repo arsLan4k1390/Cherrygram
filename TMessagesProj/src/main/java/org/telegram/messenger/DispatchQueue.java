@@ -16,7 +16,7 @@ import android.os.SystemClock;
 
 import java.util.concurrent.CountDownLatch;
 
-import uz.unnarsx.cherrygram.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
+import ru.stuffygram.messenger.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
 
 public class DispatchQueue extends Thread {
 

@@ -12,7 +12,7 @@ import static org.telegram.ui.Stars.StarsController.findAttribute;
 import static org.telegram.ui.Stars.StarsIntroActivity.StarsTransactionView.getPlatformDrawable;
 import static org.telegram.ui.bots.AffiliateProgramFragment.percents;
 
-import static uz.unnarsx.cherrygram.preferences.StarsIntroActivityCG.allowSafeStars;
+import static ru.stuffygram.messenger.preferences.StarsIntroActivityCG.allowSafeStars;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -175,7 +175,7 @@ import java.util.Locale;
 
 import me.vkryl.android.animator.BoolAnimator;
 
-import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator;
+import ru.stuffygram.messenger.preferences.CherrygramPreferencesNavigator;
 
 public class StarsIntroActivity extends GradientHeaderActivity implements NotificationCenter.NotificationCenterDelegate {
 

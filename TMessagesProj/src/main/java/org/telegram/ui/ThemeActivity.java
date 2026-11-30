@@ -127,8 +127,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
-import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator;
-import uz.unnarsx.cherrygram.preferences.cells.LauncherIconDrawable;
+import ru.stuffygram.messenger.preferences.CherrygramPreferencesNavigator;
+import ru.stuffygram.messenger.preferences.cells.LauncherIconDrawable;
 
 public class ThemeActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 

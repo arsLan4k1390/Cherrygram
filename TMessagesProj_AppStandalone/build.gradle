@@ -148,7 +148,7 @@ android {
         variant.outputs.configureEach { output ->
             def abi = output.getFilter('ABI')
             if (abi == null) abi = 'universal'
-            outputFileName = "Cherrygram-${APP_VERSION_NAME_CHERRY}-TG-${defaultConfig.versionName}-${abi}.apk"
+            outputFileName = "Stuffygram-${APP_VERSION_NAME_STUFFYGRAM}-TG-${defaultConfig.versionName}-${abi}.apk"
             output.versionCodeOverride = defaultConfig.versionCode * 10
         }
     }
@@ -294,13 +294,13 @@ tasks.register('copyFiles', Copy) {
     }
 }
 
-def fileName = "Cherrygram-${APP_VERSION_NAME_CHERRY}-TG-${APP_VERSION_NAME}-arm64-v8a.apk"
+def fileName = "Stuffygram-${APP_VERSION_NAME_STUFFYGRAM}-TG-${APP_VERSION_NAME}-arm64-v8a.apk"
 def apkFilePath = "${projectDir}/afat/standalone/${fileName}"
 
-def fileName2 = "Cherrygram-${APP_VERSION_NAME_CHERRY}-TG-${APP_VERSION_NAME}-armeabi-v7a.apk"
+def fileName2 = "Stuffygram-${APP_VERSION_NAME_STUFFYGRAM}-TG-${APP_VERSION_NAME}-armeabi-v7a.apk"
 def apkFilePath2 = "${projectDir}/afat/standalone/${fileName2}"
 
-def fileName3 = "Cherrygram-${APP_VERSION_NAME_CHERRY}-TG-${APP_VERSION_NAME}-universal.apk"
+def fileName3 = "Stuffygram-${APP_VERSION_NAME_STUFFYGRAM}-TG-${APP_VERSION_NAME}-universal.apk"
 def apkFilePath3 = "${projectDir}/afat/standalone/${fileName3}"
 
 tasks.register('sendApk') {
@@ -322,7 +322,7 @@ tasks.register('sendApk') {
             return
         }
 
-        println "Sending APKs to Cherrygram Support..."
+        println "Sending APKs to the configured support channel..."
 
         try {
             sendApkGroupToTelegram(files)
@@ -344,7 +344,7 @@ static String archLabel(File file) {
 }
 
 void sendApkGroupToTelegram(List<File> files) {
-    def appVersion = "App version: <b>${APP_VERSION_NAME_CHERRY} // ${APP_VERSION_NAME} (${APP_VERSION_CODE})</b>"
+    def appVersion = "App version: <b>${APP_VERSION_NAME_STUFFYGRAM} // ${APP_VERSION_NAME} (${APP_VERSION_CODE})</b>"
 
     def currentDateAndTime = LocalDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm"))
     def buildDate = "\n \nBuild date (UTC): <b>${currentDateAndTime}</b>"
@@ -416,7 +416,7 @@ void sendApkGroupToTelegram(List<File> files) {
     manifestFile.delete()
 
     if (exitCode == 0) {
-        println "APKs successfully sent to Cherrygram Support!"
+        println "APKs sent to the configured support channel."
         println output.toString()
     } else {
         throw new RuntimeException("""

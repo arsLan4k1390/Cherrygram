@@ -358,20 +358,20 @@ import me.vkryl.android.animator.FactorAnimator;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.core.reference.ReferenceList;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2;
-import uz.unnarsx.cherrygram.core.CGBiometricPrompt;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.profile.CGProfileAvatarEffectsLayout;
-import uz.unnarsx.cherrygram.profile.CGProfileGiftsView;
-import uz.unnarsx.cherrygram.Extra;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper;
-import uz.unnarsx.cherrygram.core.ui.mainTabs.MainTabsManager;
-import uz.unnarsx.cherrygram.helpers.ProfileActivityHelper;
-import uz.unnarsx.cherrygram.donates.BadgeHelper;
-import uz.unnarsx.cherrygram.misc.Constants;
-import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator;
+import ru.stuffygram.messenger.chats.helpers.ChatsHelper2;
+import ru.stuffygram.messenger.core.CGBiometricPrompt;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.profile.CGProfileAvatarEffectsLayout;
+import ru.stuffygram.messenger.profile.CGProfileGiftsView;
+import ru.stuffygram.messenger.Extra;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.helpers.AppRestartHelper;
+import ru.stuffygram.messenger.core.ui.mainTabs.MainTabsManager;
+import ru.stuffygram.messenger.helpers.ProfileActivityHelper;
+import ru.stuffygram.messenger.donates.BadgeHelper;
+import ru.stuffygram.messenger.misc.Constants;
+import ru.stuffygram.messenger.preferences.CherrygramPreferencesNavigator;
 
 public class ProfileActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, DialogsActivity.DialogsActivityDelegate, SharedMediaLayout.SharedMediaPreloaderDelegate, ImageUpdater.ImageUpdaterDelegate, SharedMediaLayout.Delegate, MainTabsActivity.TabFragmentDelegate {
     private RecyclerListView listView;

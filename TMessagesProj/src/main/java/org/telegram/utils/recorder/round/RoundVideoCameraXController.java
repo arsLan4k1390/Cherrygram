@@ -6,8 +6,8 @@ import android.view.TextureView;
 
 import androidx.annotation.NonNull;
 
-import uz.unnarsx.cherrygram.camera.CameraXController;
-import uz.unnarsx.cherrygram.camera.CherryZoomSliderView;
+import ru.stuffygram.messenger.camera.CameraXController;
+import ru.stuffygram.messenger.camera.CherryZoomSliderView;
 
 /**
  * Compile-safe fallback for the optional CameraX round-video adapter. This checkout does not

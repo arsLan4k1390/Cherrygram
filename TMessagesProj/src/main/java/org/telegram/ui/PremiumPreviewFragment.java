@@ -4,7 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getCurrencyExpDivider;
 import static org.telegram.messenger.LocaleController.getString;
 
-import static uz.unnarsx.cherrygram.preferences.StarsIntroActivityCG.allowSafeStars;
+import static ru.stuffygram.messenger.preferences.StarsIntroActivityCG.allowSafeStars;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -152,10 +152,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2;
-import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
-import uz.unnarsx.cherrygram.misc.Constants;
-import uz.unnarsx.cherrygram.preferences.StarsIntroActivityCG;
+import ru.stuffygram.messenger.chats.helpers.ChatsHelper2;
+import ru.stuffygram.messenger.core.configs.CherrygramFirebaseConfig;
+import ru.stuffygram.messenger.misc.Constants;
+import ru.stuffygram.messenger.preferences.StarsIntroActivityCG;
 
 public class PremiumPreviewFragment extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     public final static String TRANSACTION_PATTERN = "^(.*?)(?:\\.\\.\\d*|)$";
@@ -2712,7 +2712,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         SpannableStringBuilder text = AndroidUtilities.replaceTags(getString(R.string.CG_Stars_TOS), AndroidUtilities.FLAG_TAG_BOLD);
 
         Object[] spans = text.getSpans(0, text.length(), TypefaceSpan.class);
-        if (spans != null && spans.length >= 2) {
+        if (spans != null && spans.length >= 1) {
             int start1 = text.getSpanStart(spans[0]);
             int end1 = text.getSpanEnd(spans[0]);
             text.setSpan(new ClickableSpan() {
@@ -2728,20 +2728,22 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                 }
             }, start1, end1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
-            int start2 = text.getSpanStart(spans[1]);
-            int end2 = text.getSpanEnd(spans[1]);
-            text.setSpan(new ClickableSpan() {
-                @Override
-                public void onClick(@NonNull View widget) {
-                    Browser.openUrl(getContext(), Constants.CG_DONATIONS_AND_TERMS_URL);
-                }
+            if (spans.length >= 2 && !Constants.CG_DONATIONS_AND_TERMS_URL.isEmpty()) {
+                int start2 = text.getSpanStart(spans[1]);
+                int end2 = text.getSpanEnd(spans[1]);
+                text.setSpan(new ClickableSpan() {
+                    @Override
+                    public void onClick(@NonNull View widget) {
+                        Browser.openUrl(getContext(), Constants.CG_DONATIONS_AND_TERMS_URL);
+                    }
 
-                @Override
-                public void updateDrawState(@NonNull TextPaint ds) {
-                    super.updateDrawState(ds);
-                    ds.setUnderlineText(false);
-                }
-            }, start2, end2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    @Override
+                    public void updateDrawState(@NonNull TextPaint ds) {
+                        super.updateDrawState(ds);
+                        ds.setUnderlineText(false);
+                    }
+                }, start2, end2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
         }
 
         return text;

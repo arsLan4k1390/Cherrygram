@@ -29,7 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramDebugConfig;
 
 public class EditTextEffects extends EditText {
     private final static int SPOILER_TIMEOUT = 10000;

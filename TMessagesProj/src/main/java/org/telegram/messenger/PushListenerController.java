@@ -31,7 +31,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 
-import uz.unnarsx.cherrygram.core.CherrygramLogger;
+import ru.stuffygram.messenger.core.CherrygramLogger;
 
 @Keep
 public class PushListenerController {

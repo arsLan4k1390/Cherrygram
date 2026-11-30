@@ -107,7 +107,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
 
 public class RichEditor extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 

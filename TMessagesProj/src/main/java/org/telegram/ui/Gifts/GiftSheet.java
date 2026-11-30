@@ -11,7 +11,7 @@ import static org.telegram.ui.Stars.StarsController.findAttribute;
 import static org.telegram.ui.Stars.StarsIntroActivity.StarsTransactionView.getPlatformDrawable;
 import static org.telegram.ui.bots.AffiliateProgramFragment.percents;
 
-import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyNewSpan;
+import static ru.stuffygram.messenger.preferences.helpers.SettingsHelper.applyNewSpan;
 
 import org.telegram.messenger.FileLog;
 import android.content.Context;
@@ -151,8 +151,8 @@ import java.util.Locale;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
-import uz.unnarsx.cherrygram.core.helpers.DeletedGiftsManager;
+import ru.stuffygram.messenger.core.configs.CherrygramFirebaseConfig;
+import ru.stuffygram.messenger.core.helpers.DeletedGiftsManager;
 
 public class GiftSheet extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate {
 

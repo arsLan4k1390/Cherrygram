@@ -10,7 +10,7 @@
 
 package org.telegram.messenger
 
-import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper
+import ru.stuffygram.messenger.core.helpers.AppRestartHelper
 
 object KotlinFragmentsManager {
 

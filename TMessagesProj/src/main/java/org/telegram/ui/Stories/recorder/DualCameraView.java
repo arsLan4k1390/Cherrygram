@@ -40,7 +40,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import java.util.Arrays;
 import java.util.Locale;
 
-import uz.unnarsx.cherrygram.camera.CameraXDualSource;
+import ru.stuffygram.messenger.camera.CameraXDualSource;
 
 public class DualCameraView extends CameraView {
 

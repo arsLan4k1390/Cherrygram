@@ -85,7 +85,7 @@ import java.util.Comparator;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import me.vkryl.core.BitwiseUtils;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
 public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
     private static final int TAB_MODELS = 0;

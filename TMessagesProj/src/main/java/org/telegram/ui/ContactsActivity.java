@@ -106,9 +106,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 
 import me.vkryl.android.animator.FactorAnimator;
-import uz.unnarsx.cherrygram.core.CGBiometricPrompt;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.helpers.ContactsVcfExporter;
+import ru.stuffygram.messenger.core.CGBiometricPrompt;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.helpers.ContactsVcfExporter;
 
 public class ContactsActivity extends BaseFragment implements FactorAnimator.Target, NotificationCenter.NotificationCenterDelegate, MainTabsActivity.TabFragmentDelegate, WindowAnimatedInsetsProvider.Listener {
     private static final int ANIMATOR_ID_SECTION_LETTERS = 0;

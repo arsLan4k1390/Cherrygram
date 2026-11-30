@@ -146,15 +146,15 @@ import java.util.stream.Collectors;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Response;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
-import uz.unnarsx.cherrygram.donates.adsgram.AdsGramApi;
-import uz.unnarsx.cherrygram.donates.adsgram.AdsGramCell;
-import uz.unnarsx.cherrygram.donates.adsgram.AdsGramResponse;
-import uz.unnarsx.cherrygram.donates.adsgram.AdsScreen;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCameraConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramFirebaseConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramPrivacyConfig;
+import ru.stuffygram.messenger.donates.adsgram.AdsGramApi;
+import ru.stuffygram.messenger.donates.adsgram.AdsGramCell;
+import ru.stuffygram.messenger.donates.adsgram.AdsGramResponse;
+import ru.stuffygram.messenger.donates.adsgram.AdsScreen;
 
 import me.vkryl.core.BitwiseUtils;
 

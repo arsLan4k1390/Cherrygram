@@ -34,8 +34,8 @@
 <!--    <uses-permission android:name="android.permission.SEND_SMS" />-->
 
     <application
-        android:icon="@mipmap/icon_launcher_cherry"
-        android:roundIcon="@mipmap/icon_launcher_cherry"
+        android:icon="@mipmap/icon_launcher_stuffygram"
+        android:roundIcon="@mipmap/icon_launcher_stuffygram"
         android:label="@string/CG_AppName"
         android:theme="@style/Theme.TMessages.Start"
         android:hardwareAccelerated="true"

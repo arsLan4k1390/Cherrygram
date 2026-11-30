@@ -33,8 +33,8 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-import uz.unnarsx.cherrygram.camera.BaseCameraView;
-import uz.unnarsx.cherrygram.camera.CameraXView;
+import ru.stuffygram.messenger.camera.BaseCameraView;
+import ru.stuffygram.messenger.camera.CameraXView;
 
 public class QRScanner {
 

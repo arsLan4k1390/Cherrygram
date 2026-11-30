@@ -101,8 +101,8 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramDebugConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramFirebaseConfig;
 
 public class SendGiftSheet extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate, GiftAuctionController.OnAuctionUpdateListener {
 

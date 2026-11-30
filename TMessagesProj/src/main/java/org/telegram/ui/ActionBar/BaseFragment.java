@@ -80,16 +80,16 @@ import org.telegram.utils.glass.GlassEngine;
 import java.util.ArrayList;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatsNotificationsHelper;
-import uz.unnarsx.cherrygram.chats.ui.MessageMenuHelper;
-import uz.unnarsx.cherrygram.chats.helpers.ChatActivityHelper;
-import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper;
-import uz.unnarsx.cherrygram.chats.helpers.ChatsPasswordHelper;
-import uz.unnarsx.cherrygram.chats.helpers.MessageHelper;
-import uz.unnarsx.cherrygram.core.VibrateUtil;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.helpers.ProfileActivityHelper;
+import ru.stuffygram.messenger.chats.helpers.ChatsNotificationsHelper;
+import ru.stuffygram.messenger.chats.ui.MessageMenuHelper;
+import ru.stuffygram.messenger.chats.helpers.ChatActivityHelper;
+import ru.stuffygram.messenger.chats.helpers.ChatsHelper;
+import ru.stuffygram.messenger.chats.helpers.ChatsPasswordHelper;
+import ru.stuffygram.messenger.chats.helpers.MessageHelper;
+import ru.stuffygram.messenger.core.VibrateUtil;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.helpers.ProfileActivityHelper;
 
 public abstract class BaseFragment {
 

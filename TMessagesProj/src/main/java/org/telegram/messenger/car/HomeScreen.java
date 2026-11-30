@@ -55,8 +55,8 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatsPasswordHelper;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.chats.helpers.ChatsPasswordHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
 
 import java.io.File;
 import java.util.ArrayList;

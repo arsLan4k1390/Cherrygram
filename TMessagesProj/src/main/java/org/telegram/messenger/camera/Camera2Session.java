@@ -39,8 +39,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-import uz.unnarsx.cherrygram.camera.roundvideo.VideoMessagesHelper;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
+import ru.stuffygram.messenger.camera.roundvideo.VideoMessagesHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramCameraConfig;
 
 @TargetApi(Build.VERSION_CODES.LOLLIPOP)
 public class Camera2Session {

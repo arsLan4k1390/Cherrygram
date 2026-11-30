@@ -51,7 +51,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
 @SuppressLint("ViewConstructor")
 public class ProfileActionsView extends View {

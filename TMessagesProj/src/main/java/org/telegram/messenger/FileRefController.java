@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 
-import uz.unnarsx.cherrygram.core.updater.UpdateHelper;
+import ru.stuffygram.messenger.core.updater.UpdateHelper;
 
 public class FileRefController extends BaseController {
 

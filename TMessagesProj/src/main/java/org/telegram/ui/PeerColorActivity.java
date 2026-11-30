@@ -150,7 +150,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import me.vkryl.core.reference.ReferenceList;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
 public class PeerColorActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 

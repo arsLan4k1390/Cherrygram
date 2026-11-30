@@ -109,7 +109,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import uz.unnarsx.cherrygram.profile.CGProfileMusicBeat;
+import ru.stuffygram.messenger.profile.CGProfileMusicBeat;
 
 @SuppressLint("NewApi")
 @OptIn(markerClass = UnstableApi.class)

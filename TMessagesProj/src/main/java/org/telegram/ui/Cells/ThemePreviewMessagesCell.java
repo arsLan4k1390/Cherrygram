@@ -46,7 +46,7 @@ import org.telegram.ui.Components.Reactions.ReactionsEffectOverlay;
 import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
 import org.telegram.ui.Stories.recorder.StoryEntry;
 
-import uz.unnarsx.cherrygram.misc.Constants;
+import ru.stuffygram.messenger.misc.Constants;
 
 public class ThemePreviewMessagesCell extends LinearLayout {
 

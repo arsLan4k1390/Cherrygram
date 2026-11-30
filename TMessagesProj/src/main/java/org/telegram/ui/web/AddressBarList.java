@@ -76,7 +76,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2;
+import ru.stuffygram.messenger.chats.helpers.ChatsHelper2;
 
 public class AddressBarList extends FrameLayout {
 

@@ -267,21 +267,21 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.camera.CameraXUtils;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.CGBiometricPrompt;
-import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
-import uz.unnarsx.cherrygram.core.helpers.CommandsListener;
-import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper;
-import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
-import uz.unnarsx.cherrygram.core.updater.UpdateHelper;
-import uz.unnarsx.cherrygram.misc.CherrygramExtras;
-import uz.unnarsx.cherrygram.misc.LogoOverlayView;
-import uz.unnarsx.cherrygram.helpers.ui.MonetHelper;
-import uz.unnarsx.cherrygram.core.icons.CGUIResources;
-import uz.unnarsx.cherrygram.core.firebase.crashlytics.Crashlytics;
+import ru.stuffygram.messenger.camera.CameraXUtils;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.CGBiometricPrompt;
+import ru.stuffygram.messenger.core.configs.CherrygramFirebaseConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramPrivacyConfig;
+import ru.stuffygram.messenger.core.helpers.CommandsListener;
+import ru.stuffygram.messenger.core.helpers.CGResourcesHelper;
+import ru.stuffygram.messenger.core.helpers.DeeplinkHelper;
+import ru.stuffygram.messenger.core.updater.UpdateHelper;
+import ru.stuffygram.messenger.misc.CherrygramExtras;
+import ru.stuffygram.messenger.misc.LogoOverlayView;
+import ru.stuffygram.messenger.helpers.ui.MonetHelper;
+import ru.stuffygram.messenger.core.icons.CGUIResources;
+import ru.stuffygram.messenger.core.firebase.crashlytics.Crashlytics;
 
 public class LaunchActivity extends BasePermissionsActivity implements INavigationLayout.INavigationLayoutDelegate, NotificationCenter.NotificationCenterDelegate, DialogsActivity.DialogsActivityDelegate {
     public final static String EXTRA_FORCE_NOT_INTERNAL_APPS = "force_not_internal_apps";
@@ -3010,9 +3010,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                             NotificationCenter.getInstance(intentAccount[0]).postNotificationName(NotificationCenter.closeChats);
                                             push_user_id = userId;
                                             String mimeType = cursor.getString(cursor.getColumnIndex(ContactsContract.Data.MIMETYPE));
-                                            if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.uz.unnarsx.cherrygram.android.call")) {
+                                            if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.ru.stuffygram.messenger.android.call")) {
                                                 audioCallUser = true;
-                                            } else if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.uz.unnarsx.cherrygram.android.call.video")) {
+                                            } else if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.ru.stuffygram.messenger.android.call.video")) {
                                                 videoCallUser = true;
                                             }
                                         }
@@ -6296,8 +6296,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }*/
 
         if (
-                UpdateHelper.isNew(CGResourcesHelper.getCherryVersion(), CherrygramCoreConfig.INSTANCE.getMinCherryVersion())
-                || UpdateHelper.isNew(CGResourcesHelper.getCherryVersion(), CherrygramCoreConfig.INSTANCE.getMinCherryVersionGP())
+                UpdateHelper.isNew(CGResourcesHelper.getStuffygramVersion(), CherrygramCoreConfig.INSTANCE.getMinCherryVersion())
+                || UpdateHelper.isNew(CGResourcesHelper.getStuffygramVersion(), CherrygramCoreConfig.INSTANCE.getMinCherryVersionGP())
         ) {
             CherrygramCoreConfig.INSTANCE.setForceFound(true);
             CherrygramCoreConfig.INSTANCE.setAutoOTA(true);

@@ -220,8 +220,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 
-import uz.unnarsx.cherrygram.camera.CameraXUtils;
-import uz.unnarsx.cherrygram.misc.Constants;
+import ru.stuffygram.messenger.camera.CameraXUtils;
+import ru.stuffygram.messenger.misc.Constants;
 
 public class PeerStoriesView extends SizeNotifierFrameLayout implements NotificationCenter.NotificationCenterDelegate {
 

@@ -28,7 +28,7 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.utils.recorder.round.RoundVideoSession;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
 
 /** Configures the Camera2 round-video implementation. */
 public class RoundVideoSettingsActivity extends BaseFragment {

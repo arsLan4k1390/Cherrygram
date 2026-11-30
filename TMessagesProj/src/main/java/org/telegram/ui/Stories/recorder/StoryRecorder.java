@@ -184,16 +184,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import uz.unnarsx.cherrygram.camera.BaseCameraView;
-import uz.unnarsx.cherrygram.camera.CameraXController;
-import uz.unnarsx.cherrygram.camera.CameraXDualSource;
-import uz.unnarsx.cherrygram.camera.CameraXUtils;
-import uz.unnarsx.cherrygram.camera.CameraXView;
-import uz.unnarsx.cherrygram.camera.CherryZoomSliderView;
-import uz.unnarsx.cherrygram.camera.SlideControlView;
-import uz.unnarsx.cherrygram.core.PermissionsUtils;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
-import uz.unnarsx.cherrygram.preferences.CameraPreferencesEntry;
+import ru.stuffygram.messenger.camera.BaseCameraView;
+import ru.stuffygram.messenger.camera.CameraXController;
+import ru.stuffygram.messenger.camera.CameraXDualSource;
+import ru.stuffygram.messenger.camera.CameraXUtils;
+import ru.stuffygram.messenger.camera.CameraXView;
+import ru.stuffygram.messenger.camera.CherryZoomSliderView;
+import ru.stuffygram.messenger.camera.SlideControlView;
+import ru.stuffygram.messenger.core.PermissionsUtils;
+import ru.stuffygram.messenger.core.configs.CherrygramCameraConfig;
+import ru.stuffygram.messenger.preferences.CameraPreferencesEntry;
 
 public class StoryRecorder implements NotificationCenter.NotificationCenterDelegate {
 

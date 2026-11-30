@@ -12,9 +12,9 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.UpdateLayout;
 import org.telegram.ui.IUpdateLayout;
 
-import uz.unnarsx.cherrygram.core.CherrygramLogger;
-import uz.unnarsx.cherrygram.core.updater.AppUpdateWatcher;
-import uz.unnarsx.cherrygram.core.updater.UpdaterBottomSheet;
+import ru.stuffygram.messenger.core.CherrygramLogger;
+import ru.stuffygram.messenger.core.updater.AppUpdateWatcher;
+import ru.stuffygram.messenger.core.updater.UpdaterBottomSheet;
 
 public class ApplicationLoaderImpl extends ApplicationLoader {
     @Override

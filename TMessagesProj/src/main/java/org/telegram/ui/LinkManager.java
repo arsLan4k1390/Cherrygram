@@ -71,7 +71,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
+import ru.stuffygram.messenger.core.helpers.DeeplinkHelper;
 
 public class LinkManager {
 

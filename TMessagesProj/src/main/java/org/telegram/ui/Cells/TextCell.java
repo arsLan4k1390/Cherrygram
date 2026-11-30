@@ -55,7 +55,7 @@ import org.telegram.ui.Stories.recorder.HintView2;
 
 import java.util.ArrayList;
 
-import uz.unnarsx.cherrygram.helpers.ui.MonetHelper;
+import ru.stuffygram.messenger.helpers.ui.MonetHelper;
 
 public class TextCell extends FrameLayout implements Theme.Colorable {
 

@@ -128,16 +128,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import uz.unnarsx.cherrygram.camera.BaseCameraView;
-import uz.unnarsx.cherrygram.camera.CameraXController;
-import uz.unnarsx.cherrygram.camera.CameraXUtils;
-import uz.unnarsx.cherrygram.camera.CameraXView;
-import uz.unnarsx.cherrygram.camera.CherryZoomSliderView;
-import uz.unnarsx.cherrygram.camera.EffectSelectorView;
-import uz.unnarsx.cherrygram.camera.LockAnimationView;
-import uz.unnarsx.cherrygram.camera.SlideControlView;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
+import ru.stuffygram.messenger.camera.BaseCameraView;
+import ru.stuffygram.messenger.camera.CameraXController;
+import ru.stuffygram.messenger.camera.CameraXUtils;
+import ru.stuffygram.messenger.camera.CameraXView;
+import ru.stuffygram.messenger.camera.CherryZoomSliderView;
+import ru.stuffygram.messenger.camera.EffectSelectorView;
+import ru.stuffygram.messenger.camera.LockAnimationView;
+import ru.stuffygram.messenger.camera.SlideControlView;
+import ru.stuffygram.messenger.core.configs.CherrygramCameraConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramMessagesConfig;
 
 @SuppressLint("ViewConstructor")
 public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayout implements NotificationCenter.NotificationCenterDelegate {

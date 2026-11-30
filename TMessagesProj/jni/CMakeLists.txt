@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(EclipseGramNative LANGUAGES C CXX)
+project(StuffygramNative LANGUAGES C CXX)
 
 # This integrity module is local-only and intentionally excluded from public checkouts.
 set(SECURE_VALIDATOR_AVAILABLE FALSE)
@@ -140,7 +140,7 @@ add_library(tgnet STATIC
         tgnet/Config.cpp)
 if (SECURE_VALIDATOR_AVAILABLE)
     target_sources(tgnet PRIVATE security/secure_validator.cpp)
-    target_compile_definitions(tgnet PUBLIC ECLIPSEGRAM_HAS_SECURE_VALIDATOR)
+    target_compile_definitions(tgnet PUBLIC STUFFYGRAM_HAS_SECURE_VALIDATOR)
 endif()
 target_compile_options(tgnet PUBLIC
         -Wall -frtti -finline-functions -ffast-math -Oz)
@@ -258,7 +258,7 @@ add_library(${NATIVE_LIB} SHARED
 )
 if (SECURE_VALIDATOR_AVAILABLE)
     target_sources(${NATIVE_LIB} PRIVATE security/secure_validator.cpp)
-    target_compile_definitions(${NATIVE_LIB} PRIVATE ECLIPSEGRAM_HAS_SECURE_VALIDATOR)
+    target_compile_definitions(${NATIVE_LIB} PRIVATE STUFFYGRAM_HAS_SECURE_VALIDATOR)
 endif()
 
 # HTML widgets are libtwidget.so, apart from the client library: the isolated engine process loads only it
