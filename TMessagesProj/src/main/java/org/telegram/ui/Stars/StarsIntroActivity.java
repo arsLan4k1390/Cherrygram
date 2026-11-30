@@ -4524,7 +4524,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
                                 }
                             }
                         }, didUser != null && !UserObject.isDeleted(didUser) && !UserObject.areGiftsDisabled(did) ? getString(R.string.Gift2ButtonSendGift) : null, () -> {
-                            new GiftSheet(context, currentAccount, did, null, sheet[0]::dismiss, getResourceProvider()).show();
+                            new GiftSheet(context, currentAccount, did, null, sheet[0]::dismiss, resourcesProvider).show();
                         });
                     }
                     tableView.addRowUser(getString(R.string.StarGiveawayPrizeTo), currentAccount, selfId, () -> {
@@ -4563,7 +4563,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
                             }
                         }
                     }, didUser != null && !UserObject.isDeleted(didUser) && !UserObject.areGiftsDisabled(did) ? getString(R.string.Gift2ButtonSendGift) : null, () -> {
-                        new GiftSheet(context, currentAccount, did, null, sheet[0]::dismiss, getResourceProvider()).show();
+                        new GiftSheet(context, currentAccount, did, null, sheet[0]::dismiss, resourcesProvider).show();
                     });
                 }
             }
