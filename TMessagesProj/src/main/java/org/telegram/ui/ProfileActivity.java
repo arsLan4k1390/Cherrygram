@@ -2391,14 +2391,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void showProfileMenuFromActions() {
         // the items added lazily would stay in the lazy list for good: the ⋮ is never laid out
         otherItem.layoutLazyItems();
-        ActionBar.ActionBarMenuOnItemClick listener = actionBar == null ? null : actionBar.getActionBarMenuOnItemClick();
-        if (listener == null && simpleActionBar != null) {
-            listener = simpleActionBar.getActionBarMenuOnItemClick();
+        ActionBar.ActionBarMenuOnItemClick profileListener = actionBar == null ? null : actionBar.getActionBarMenuOnItemClick();
+        if (profileListener == null && simpleActionBar != null) {
+            profileListener = simpleActionBar.getActionBarMenuOnItemClick();
         }
-        if (actionsView == null || listener == null) {
+        if (actionsView == null || profileListener == null) {
             otherItem.toggleSubMenu();
             return;
         }
+        final ActionBar.ActionBarMenuOnItemClick listener = profileListener;
         final ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout = otherItem.getPopupLayout();
         final int red = getThemedColor(Theme.key_text_RedRegular);
         final int redBold = getThemedColor(Theme.key_text_RedBold);
