@@ -366,6 +366,21 @@ public class BlurredBackgroundProviderImpl {
             .build();
     }
 
+    /** Stuffygram: the "Hide my name" pill of the gift sheet: dark glass with white text, like a service bubble, over the sheet's wallpaper. */
+    public static BlurredBackgroundProvider hideNamePill(Theme.ResourcesProvider resourcesProvider) {
+        return new BlurredBackgroundProviderBuilder(resourcesProvider)
+            .setBackgroundColor((r, isDark) -> {
+                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.72f : 0.80f;
+                return Theme.multAlpha(Theme.getColor(Theme.key_chat_serviceBackground, r), alpha);
+            })
+            .setStrokeColorTop(0x33FFFFFF, 0x2EFFFFFF)
+            .setStrokeColorBottom(0x14000000, 0x1F000000)
+            .setShadowColor(0x30000000, 0x26000000)
+            .setShadowLayer(dpf2(4f), 0, dpf2(0.85f))
+            .setStrokeWidth(dpf2(0.6f), dpf2(0.6f))
+            .build();
+    }
+
     public static BlurredBackgroundProvider inputFieldDialogActivity(Theme.ResourcesProvider resourcesProvider) {
         return topPanel(resourcesProvider);
     }

@@ -2389,7 +2389,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * growing from the bottom row. The ⋮ itself is never laid out, so its own popup can't be anchored to it.
      */
     private void showProfileMenuFromActions() {
-        final ActionBar.ActionBarMenuOnItemClick listener = actionBar == null ? null : actionBar.getActionBarMenuOnItemClick();
+        // the items added lazily would stay in the lazy list for good: the ⋮ is never laid out
+        otherItem.layoutLazyItems();
+        ActionBar.ActionBarMenuOnItemClick listener = actionBar == null ? null : actionBar.getActionBarMenuOnItemClick();
+        if (listener == null && simpleActionBar != null) {
+            listener = simpleActionBar.getActionBarMenuOnItemClick();
+        }
         if (actionsView == null || listener == null) {
             otherItem.toggleSubMenu();
             return;
@@ -2412,7 +2417,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (TextUtils.isEmpty(text)) {
                 continue;
             }
-            final int id = (Integer) item.getTag();
+            final Object tag = item.getTag();
+            if (!(tag instanceof Integer)) {
+                continue;
+            }
+            final int id = (Integer) tag;
             final int textColor = item.getTextView().getCurrentTextColor();
             final boolean isRed = textColor == red || textColor == redBold;
             options.add(item.getIconResId(), text, isRed, () -> listener.onItemClick(id));
@@ -2420,6 +2429,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         if (hasItems) {
             options.show();
+        } else {
+            // nothing to build the bubble from: the menu of the ⋮ itself, out of the header's pill
+            otherItem.toggleSubMenu();
         }
     }
 

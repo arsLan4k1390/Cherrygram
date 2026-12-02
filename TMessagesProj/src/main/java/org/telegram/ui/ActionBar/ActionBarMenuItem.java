@@ -2885,7 +2885,11 @@ public class ActionBarMenuItem extends FrameLayout {
         return lazyMap.get(id);
     }
 
-    void layoutLazyItems() {
+    /**
+     * Cherrygram: the sub items added lazily are put into the popup now. The popup of an item that is never laid out
+     * (a hidden one, whose items a menu of another place is built from) keeps them lazy otherwise.
+     */
+    public void layoutLazyItems() {
         if (lazyList == null) {
             return;
         }

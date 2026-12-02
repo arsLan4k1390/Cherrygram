@@ -3562,6 +3562,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.setCastShadows(false);
             actionBar.setClipContent(true);
         //}
+        // Stuffygram: the archive: the back button and the ⋮ are glass pills (the title stays plain), the search is off
+        if (isArchive() && !onlySelect) {
+            actionBar.setupGlass(iBlur3FactoryLiquidGlass, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
+            actionBar.setDrawGlassTitle(false);
+        }
         actionBar.setTitleActionRunnable(() -> {
             if (initialDialogsType != DIALOGS_TYPE_WIDGET) {
                 hideFloatingButton(false);
@@ -5225,6 +5230,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (fragmentSearchField != null) {
             fragmentSearchField.setupBlurredBackground(iBlur3FactoryLiquidGlass.create(fragmentSearchField, BlurredBackgroundProviderImpl.topPanel(resourceProvider)));
+            // Stuffygram: the close button of the search is a glass pill of its own
+            fragmentSearchField.setupCloseButtonGlass(iBlur3FactoryLiquidGlass.create(fragmentSearchField, BlurredBackgroundProviderImpl.topPanel(resourceProvider)));
         }
 
         dialogStoriesCell = new DialogStoriesCell(context, this, currentAccount, isArchive() ? DialogStoriesCell.TYPE_ARCHIVE : DialogStoriesCell.TYPE_DIALOGS) {
@@ -7615,6 +7622,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             if (searchTabsView == null && searchViewPager != null && !onlyDialogsAdapter && communityId == 0) {
                 searchTabsView = searchViewPager.createTabsView(false, ViewPagerFixed.SELECTOR_TYPE_BUBBLE_STYLE);
+                // Stuffygram: every tab of the search (Chats / Channels / Apps...) is a glass pill of its own
+                searchTabsView.setGlassFactory(iBlur3FactoryLiquidGlass, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
                 searchTabsAndFiltersLayout.addView(searchTabsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
             } else if (searchTabsAndFiltersLayout != null && onlyDialogsAdapter && communityId == 0) {
                 AndroidUtilities.removeFromParent(searchTabsView);
@@ -14131,7 +14140,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private boolean isSupportSearch() {
-        return initialDialogsType != DIALOGS_TYPE_ADD_USERS_TO;
+        // Stuffygram: the archive has no search field
+        return initialDialogsType != DIALOGS_TYPE_ADD_USERS_TO && !isArchive();
     }
 
     public long getCommunityId() {
@@ -14520,7 +14530,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int getSearchFieldReservedHeight() {
-        return shouldHideHomeSearchField() ? 0 : dp(SEARCH_FIELD_HEIGHT);
+        // Stuffygram: the archive has no search field: no height is reserved for it either
+        return shouldHideHomeSearchField() || !isSupportSearch() ? 0 : dp(SEARCH_FIELD_HEIGHT);
     }
 
     @Override

@@ -442,7 +442,11 @@ public class GiftMessageBottomSheet extends BottomSheet {
         // starGiftUniqueActionView.getLayout().getMessageDrawable().setAvatarVisible(!hideMyName, false);
         publicCheckboxView.setDrawBackgroundAsArc(10);
         publicCheckboxButton.addView(publicCheckboxView, LayoutHelper.createFrame(18, 18, Gravity.CENTER_VERTICAL | Gravity.LEFT, 10, 0, 0, 0));
-        publicCheckboxButton.setBackground(Theme.createServiceDrawable(AndroidUtilities.dp(16), publicCheckboxButton, containerView, getThemedPaint(Theme.key_paint_chatActionBackground)));
+        // Stuffygram: "Hide my name" is on glass: the wallpaper of the sheet under the pill, with the lens when Liquid Glass is on
+        publicCheckboxButton.setBackground(navbarContentDrawableFactory
+            .create(publicCheckboxButton, BlurredBackgroundProviderImpl.hideNamePill(resourcesProvider))
+            .setRadius(dp(16))
+            .setPadding(dp(4)));
         publicCheckboxButton.setOnClickListener(v -> {
             hideMyName = !hideMyName;
             publicCheckboxView.setChecked(!hideMyName, true);

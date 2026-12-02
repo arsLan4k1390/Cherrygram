@@ -73,6 +73,8 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     private boolean closeButtonForcedVisible;
     public final EditTextBoldCursor editText;
     private BlurredBackgroundDrawable blurredBackgroundDrawable;
+    /** Stuffygram: the glass pill of the close (or the menu) button, see {@link #setupCloseButtonGlass}. */
+    private BlurredBackgroundDrawable closeButtonGlass;
 
     public FragmentSearchField(Context context, Theme.ResourcesProvider resourcesProvider) {
         this(context, false, null, resourcesProvider);
@@ -239,6 +241,23 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
                     (getHeight() - getPaddingBottom()) + dp(4));
             blurredBackgroundDrawable.draw(canvas);
         }
+        // Stuffygram: the close (or the menu) button is a glass pill of its own
+        if (closeButtonGlass != null) {
+            final boolean close = closeIcon.getAlpha() >= menuIconImageView.getAlpha();
+            final View anchor = close ? closeIcon : menuIconImageView;
+            final float alpha = anchor.getAlpha();
+            if (alpha > 0 && anchor.getVisibility() == VISIBLE) {
+                final int r = dp(16);
+                final int cx = anchor.getLeft() + anchor.getMeasuredWidth() / 2;
+                final int cy = anchor.getTop() + anchor.getMeasuredHeight() / 2;
+                closeButtonGlass.setBounds(cx - r, cy - r, cx + r, cy + r);
+                closeButtonGlass.setAlpha((int) (0xFF * alpha));
+                closeButtonGlass.draw(canvas);
+            } else if (!closeButtonGlass.getBounds().isEmpty()) {
+                // out of the capture while hidden
+                closeButtonGlass.setBounds(0, 0, 0, 0);
+            }
+        }
         super.dispatchDraw(canvas);
         canvas.restore();
     }
@@ -247,6 +266,14 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         drawable.setRadius(dp(20));
         drawable.setPadding(dp(4));
         blurredBackgroundDrawable = drawable;
+    }
+
+    /** Stuffygram: the glass of the close (or the menu) button: a round pill of its own, apart from the field's one. */
+    public void setupCloseButtonGlass(BlurredBackgroundDrawable drawable) {
+        drawable.setRadius(dp(16));
+        drawable.setPadding(dp(4));
+        closeButtonGlass = drawable;
+        invalidate();
     }
 
     public void setBlurredBackgroundVisibility(float visibility) {
@@ -322,6 +349,9 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         editText.setCursorColor(getThemedColor(Theme.key_groupcreate_cursor));
         if (blurredBackgroundDrawable != null) {
             blurredBackgroundDrawable.updateColors();
+        }
+        if (closeButtonGlass != null) {
+            closeButtonGlass.updateColors();
         }
 
         for (int i = 0, N = additionalIconsLayout.getChildCount(); i < N; i++) {
