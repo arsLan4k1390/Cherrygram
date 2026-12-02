@@ -32,7 +32,9 @@ import org.telegram.messenger.utils.RadiiUtils;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.Blur3HashImpl;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
+import org.telegram.ui.Components.blur3.LiquidGlassConfig;
 import org.telegram.ui.Components.blur3.LiquidGlassEffect;
+import org.telegram.ui.Components.blur3.LiquidGlassTouch;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
@@ -740,7 +742,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     private boolean isLiquidGlassEffectEnabled() {
-        return liquidGlassEffectAllowed && getGlassSettings().isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33;
+        // Cherrygram: линза на любом стекле, если так задано в LiquidGlassConfig (не только где разрешил экран)
+        return (liquidGlassEffectAllowed || LiquidGlassConfig.lensEverywhere) && getGlassSettings().isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33;
     }
 
     private GlassSource pickSource() {
@@ -1262,9 +1265,23 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
             if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
                 final RectF body = boundProps.body;
-                final int thickness = Math.max(Math.min(
-                    boundProps.liquidThickness <= 0 ? dp(11) : boundProps.liquidThickness,
-                    (int) (Math.min(body.width(), body.height()) / 5)), 1);
+                // Cherrygram: толщина, сила и коэффициент преломления — из LiquidGlassConfig
+                final float thicknessDp = LiquidGlassConfig.thicknessDp;
+                final int wantedThickness = thicknessDp > 0 ? dp(thicknessDp)
+                    : boundProps.liquidThickness <= 0 ? dp(11) : boundProps.liquidThickness;
+                final int thickness = Math.max(Math.min(wantedThickness, (int) (Math.min(body.width(), body.height()) / 5)), 1);
+                final float intensity = boundProps.liquidIntensity * LiquidGlassConfig.refraction;
+                final float index = LiquidGlassConfig.refractionIndex > 0 ? LiquidGlassConfig.refractionIndex : boundProps.liquidIndex;
+                // Cherrygram: рябь от касания — точка касания в пикселях узла линзы (узел уменьшен в downsample раз)
+                final float touchX, touchY, touchTime;
+                if (rippleFor(cgTouch) && downsample > 0) {
+                    touchX = (cgTouch[0] - b.left - (originX - sL)) / downsample;
+                    touchY = (cgTouch[1] - b.top - (originY - sT)) / downsample;
+                    touchTime = cgTouch[2];
+                } else {
+                    touchX = touchY = 0;
+                    touchTime = -1;
+                }
 
                 if (boundProps.hasArrow()) {
                     // the stripe the arrow changes, with the lens' band past its fillets, but clear of the corners
@@ -1283,11 +1300,12 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                     body.left - b.left, body.top - b.top,
                     boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6],
                     thickness,
-                    boundProps.liquidIntensity,
-                    boundProps.liquidIndex,
+                    intensity,
+                    index,
                     backgroundColor,
                     originX - sL, originY - sT,
-                    downsample
+                    downsample,
+                    touchX, touchY, touchTime
                 );
             }
 
@@ -1352,6 +1370,37 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     /** Cherrygram start */
+    /** Рябь от касания (LiquidGlassTouch): view, на котором лежит стекло, и точка касания на экране. */
+    @Nullable private View cgGlassView;
+    private final float[] cgTouch = new float[3];
+    private final int[] cgLocation = new int[2];
+
+    /** Запоминает view стекла: по нему приходит рябь от касания. */
+    public void setGlassView(@Nullable View view) {
+        if (cgGlassView != view) {
+            cgGlassView = view;
+            LiquidGlassTouch.register(view, this);
+        }
+    }
+
+    /** Кадр ряби: стекло перерисовывается с новым ходом волны. */
+    void onRippleFrame() {
+        if (impl != null) {
+            impl.invalidate();
+        }
+        invalidateSelf();
+    }
+
+    /** Точка касания для этого стекла в координатах самого drawable (относительно его bounds), см. record(). */
+    private boolean rippleFor(float[] out) {
+        if (cgGlassView == null) return false;
+        if (!LiquidGlassTouch.rippleFor(cgGlassView, out)) return false;
+        cgGlassView.getLocationOnScreen(cgLocation);
+        out[0] -= cgLocation[0] + getBounds().left;
+        out[1] -= cgLocation[1] + getBounds().top;
+        return true;
+    }
+
     @Nullable private GlassRim cgRim;
     @Nullable private GlassRim cgRimFrom;
     private int cgRimType = -1;

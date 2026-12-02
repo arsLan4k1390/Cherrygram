@@ -157,6 +157,8 @@ public class GlassEngine {
         scrollGenerationId++;
         scrollOffsetX += dx;
         scrollOffsetY += dy;
+        // Cherrygram: блик на стекле, едущий при скролле (LiquidGlassTouch.scrollPhase)
+        org.telegram.ui.Components.blur3.LiquidGlassTouch.onScroll(dx, dy);
     }
 
     private final ReferenceList<RecyclerListView> recyclerListViews = new ReferenceList<>();
@@ -603,7 +605,10 @@ public class GlassEngine {
 
     private static void checkGlassSettings() {
         final boolean isBlurEnabled = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
-        final boolean isLiquidGlassEnabled = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+        // Cherrygram: «Liquid Glass» включён всегда, если так задано в LiquidGlassConfig (иначе его выключает
+        // LiteMode на средних/слабых устройствах и при обновлении со старых версий), сама линза — Android 13+
+        final boolean isLiquidGlassEnabled = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)
+            || org.telegram.ui.Components.blur3.LiquidGlassConfig.forceLiquidGlass;
 
         final boolean glassSettingsInvalidated = glassSettings == null
             || glassSettings.isBlurEnabled != isBlurEnabled

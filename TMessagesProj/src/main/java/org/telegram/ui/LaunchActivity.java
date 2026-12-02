@@ -420,6 +420,15 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     // private RefreshRateController refreshRateController;
 
     @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        // Cherrygram: рябь на стекле от касания (Liquid Glass, см. LiquidGlassTouch)
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            org.telegram.ui.Components.blur3.LiquidGlassTouch.onTouch(ev);
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         isActive = true;
         activeInstanceCount++;

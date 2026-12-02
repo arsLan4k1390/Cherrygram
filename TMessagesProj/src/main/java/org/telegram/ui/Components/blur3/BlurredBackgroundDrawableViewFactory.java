@@ -158,10 +158,11 @@ public class BlurredBackgroundDrawableViewFactory {
 
     public BlurredBackgroundDrawable create(View view, BlurredBackgroundColorProvider provider, boolean multiwindow) {
         final BlurredBackgroundDrawable drawable = createDrawable();
-        if (isLiquidGlassEffectAllowed) {
-            // drawn while the glass settings have it on
+        if (isLiquidGlassEffectAllowed || LiquidGlassConfig.lensEverywhere) {
+            // drawn while the glass settings have it on; Cherrygram: LiquidGlassConfig.lensEverywhere — на любом стекле
             drawable.setLiquidGlassEffectAllowed();
         }
+        drawable.setGlassView(view); // Cherrygram: рябь от касания, см. LiquidGlassTouch
 
         drawable.setColorProvider(provider);
         drawable.setOutset(outsetX, outsetY);
