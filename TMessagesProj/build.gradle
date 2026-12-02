@@ -106,6 +106,9 @@ dependencies {
 
     // Cherrygram
     implementation 'com.squareup.okhttp3:okhttp:5.4.0'
+    // Stuffygram: бесплатная офлайн-расшифровка голосовых и кружков (Vosk + JNA)
+    implementation 'net.java.dev.jna:jna:5.13.0@aar'
+    implementation 'com.alphacephei:vosk-android:0.3.47'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.22.4'

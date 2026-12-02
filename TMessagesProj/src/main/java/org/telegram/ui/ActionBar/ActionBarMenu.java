@@ -66,7 +66,12 @@ public class ActionBarMenu extends LinearLayout {
         for (int a = 0; a < count; a++) {
             View view = getChildAt(a);
             if (view instanceof ActionBarMenuItem) {
-                ((ActionBarMenuItem) view).setIconColor(isActionMode ? parentActionBar.itemsActionModeColor : parentActionBar.itemsColor);
+                final ActionBarMenuItem item = (ActionBarMenuItem) view;
+                if (item.isRed()) { // Stuffygram: красный пункт остаётся красным при смене темы
+                    item.setIconColor(Theme.getColor(Theme.key_text_RedRegular));
+                } else {
+                    item.setIconColor(isActionMode ? parentActionBar.itemsActionModeColor : parentActionBar.itemsColor);
+                }
             }
         }
     }

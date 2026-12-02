@@ -1903,7 +1903,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 }
             }
         }
-        if (send) {
+        if (send && !ru.stuffygram.messenger.core.configs.StuffyConfig.ghostBlockScreenshots()) { // Stuffygram: режим призрака — без уведомлений о скриншотах
             if (lastSecretChat != null) {
                 SecretChatHelper.getInstance(lastChatAccount).sendScreenshotMessage(lastSecretChat, lastChatVisibleMessages, null);
             } else {

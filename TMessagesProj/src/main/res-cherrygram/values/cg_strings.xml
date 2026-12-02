@@ -610,4 +610,48 @@
     <!--Alternative Support-->
     <!--Stuffygram screens-->
 
+    <!--Stuffygram: ghost mode &amp; history-->
+    <string name="ST_Ghost">Ghost mode</string>
+    <string name="ST_Ghost_Desc">Hide your activity from other people</string>
+    <string name="ST_Ghost_Enable">Enable ghost mode</string>
+    <string name="ST_GhostOnline">Hide online status</string>
+    <string name="ST_GhostTyping">Hide “typing…”</string>
+    <string name="ST_GhostNoRead">Don’t mark messages as read</string>
+    <string name="ST_GhostStories">Hide story views</string>
+    <string name="ST_GhostReadOnSend">Mark as read when I reply</string>
+    <string name="ST_GhostInstantOffline">Instant offline</string>
+    <string name="ST_GhostScreenshots">No screenshot alerts in secret chats</string>
+    <string name="ST_GhostExceptions">Exceptions</string>
+    <string name="ST_GhostExceptions_Desc">Ghost mode is disabled in these chats</string>
+    <string name="ST_History">Message history</string>
+    <string name="ST_SaveDeleted">Keep deleted messages</string>
+    <string name="ST_SaveDeleted_Desc">Messages deleted by the other side stay in the chat, marked as deleted</string>
+    <string name="ST_SaveEdited">Keep edit history</string>
+    <string name="ST_SaveEdited_Desc">Previous versions of edited messages are stored on this device</string>
+    <string name="ST_ViewOnceMulti">Re-open view-once media</string>
+    <string name="ST_ViewOnceMulti_Desc">Photos and videos sent for a single view can be opened again</string>
+    <string name="ST_ClearHistory">Clear saved history</string>
+    <string name="ST_EditHistory">Edit history</string>
+    <string name="ST_EditHistory_Empty">No earlier versions of this message</string>
+    <string name="ST_EditVersion">Version %1$s</string>
+    <string name="ST_EditCurrent">Current version</string>
+    <string name="ST_OriginalText">Original</string>
+    <string name="ST_DeletedMessage">Deleted message</string>
+    <string name="ST_DeletedBy">Deleted by %1$s</string>
+    <string name="ST_LiquidGlass">Liquid Glass</string>
+    <string name="ST_LiquidGlass_Desc">Glass effect across the whole interface</string>
+    <string name="ST_DeletedCount">%1$s deleted</string>
+    <string name="ST_Transcription">Voice transcription</string>
+    <string name="ST_Transcription_Desc">Free on-device voice messages and video messages transcription</string>
+    <string name="ST_Transcription_Free">Free transcription</string>
+    <string name="ST_Transcription_Free_Desc">Voice messages and video messages are transcribed on this device, no Premium needed</string>
+    <string name="ST_Transcription_Lang">Recognition language</string>
+    <string name="ST_Transcription_Lang_Ru">Russian</string>
+    <string name="ST_Transcription_Lang_En">English</string>
+    <string name="ST_Transcription_Downloading">Downloading the recognition model (%1$s MB)…</string>
+    <string name="ST_Transcription_Recognizing">Transcribing…</string>
+    <string name="ST_Transcription_DownloadFirst">Download the voice message first</string>
+    <string name="ST_Transcription_Failed">Couldn\'t transcribe</string>
+    <string name="ST_Transcription_Empty">Speech not recognized</string>
+
 </resources>

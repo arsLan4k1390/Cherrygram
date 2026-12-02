@@ -61,6 +61,12 @@ object CherrygramPreferencesNavigator {
     fun createPrivacy(fragment: BaseFragment): BaseFragment =
         PrivacyPreferencesEntry().also(fragment::presentFragment)
 
+    fun createGhost(fragment: BaseFragment): BaseFragment =
+        GhostPreferencesEntry().also(fragment::presentFragment)
+
+    fun createTranscription(fragment: BaseFragment): BaseFragment =
+        TranscriptionPreferencesEntry().also(fragment::presentFragment)
+
     @JvmOverloads
     fun createDonate(fragment: BaseFragment, force: Boolean = false): BaseFragment =
         DonatesPreferencesEntry().forceShowDonates(force).also(fragment::presentFragment)

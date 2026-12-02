@@ -491,6 +491,10 @@ public class SecretChatHelper extends BaseController {
         if (!(encryptedChat instanceof TLRPC.TL_encryptedChat)) {
             return;
         }
+        // Stuffygram: режим призрака — без уведомления о скриншоте в секретном чате
+        if (ru.stuffygram.messenger.core.configs.StuffyConfig.ghostBlockScreenshots()) {
+            return;
+        }
 
         TLRPC.TL_decryptedMessageService reqSend = new TLRPC.TL_decryptedMessageService();
 

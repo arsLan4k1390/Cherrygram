@@ -925,6 +925,19 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         return title;
     }
 
+    @Override
+    public void onViewCreated(FrameLayout containerView) {
+        super.onViewCreated(containerView);
+        // Stuffygram: шапка экрана подарка — стеклянные пилюли («назад» и заголовок), как в чате
+        if (actionBar != null) {
+            final org.telegram.utils.glass.source.GlassSourceColor source = new org.telegram.utils.glass.source.GlassSourceColor();
+            source.setColor(Theme.getColor(Theme.key_dialogBackground, resourcesProvider));
+            final org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory glassFactory =
+                    new org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory(source);
+            actionBar.setupGlass(glassFactory, org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.simpleActionBar(resourcesProvider));
+        }
+    }
+
     public static boolean isMine(int currentAccount, long dialogId) {
         if (dialogId >= 0) {
             return UserConfig.getInstance(currentAccount).getClientUserId() == dialogId;

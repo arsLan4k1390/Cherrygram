@@ -147,6 +147,8 @@ import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Response;
 import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.StuffyConfig;
+import ru.stuffygram.messenger.core.helpers.StuffyHistoryStorage;
 import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
 import ru.stuffygram.messenger.core.configs.CherrygramCameraConfig;
 import ru.stuffygram.messenger.core.configs.CherrygramFirebaseConfig;
@@ -1270,6 +1272,8 @@ public class MessagesController extends BaseController implements NotificationCe
         public int maxId;
         public int maxDate;
         public long sendRequestTime;
+        /** Stuffygram: прочтение по собственной отправке — идёт на сервер, даже если режим призрака скрывает прочтение. */
+        public boolean force;
     }
 
     public static class PrintingUser {
@@ -10571,7 +10575,8 @@ public class MessagesController extends BaseController implements NotificationCe
         checkReadTasks();
 
         if (getUserConfig().isClientActivated()) {
-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+            // Stuffygram: режим призрака — не сообщать серверу, что мы в онлайне
+            if (!ignoreSetOnline && !StuffyConfig.ghostHideOnline(null) && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
@@ -10596,7 +10601,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         });
                     }
                 }
-            } else if (statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
+            } else if (statusSettingState != 2 && !offlineSent && (StuffyConfig.ghostHideOnline(null) || Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000)) {
                 statusSettingState = 2;
                 if (statusRequest != 0) {
                     getConnectionsManager().cancelRequest(statusRequest, true);
@@ -11455,6 +11460,10 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
+            return false;
+        }
+        // Stuffygram: «скрывать „печатает“» — режим призрака
+        if (StuffyConfig.ghostHideTyping(dialogId)) {
             return false;
         }
         final long selfId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
@@ -14618,6 +14627,10 @@ public class MessagesController extends BaseController implements NotificationCe
         if (randomId == 0 || dialogId == 0 || ttl <= 0 && ttl != Integer.MIN_VALUE) {
             return;
         }
+        // Stuffygram: «не читать сообщения» — и для одиночных медиа в секретных чатах
+        if (StuffyConfig.ghostNoRead(dialogId)) {
+            return;
+        }
         if (!DialogObject.isEncryptedDialog(dialogId)) {
             return;
         }
@@ -14635,6 +14648,10 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
+        // Stuffygram: «не читать сообщения» — сервер не узнаёт о прочтении, пока сам не ответишь (task.force)
+        if (!task.force && StuffyConfig.ghostNoRead(task.dialogId)) {
+            return;
+        }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
             TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
             req.msg_id = (int) task.replyId;
@@ -14710,6 +14727,67 @@ public class MessagesController extends BaseController implements NotificationCe
             threadsReadTasksMap.remove(task.dialogId + "_" + task.replyId);
             a--;
             size--;
+        }
+    }
+
+    /** Stuffygram: режим призрака — немедленно уйти в оффлайн (после получения сообщений). */
+    public void setOfflineNow() {
+        if (offlineSent && statusSettingState == 2) {
+            return;
+        }
+        if (statusRequest != 0) {
+            getConnectionsManager().cancelRequest(statusRequest, true);
+            statusRequest = 0;
+        }
+        statusSettingState = 2;
+        TL_account.updateStatus req = new TL_account.updateStatus();
+        req.offline = true;
+        statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
+            if (error == null) {
+                offlineSent = true;
+            }
+            statusRequest = 0;
+        });
+    }
+
+    /** Stuffygram: «прочитать при отправке» — галочки прочтения уходят, когда сам отправил ответ или реакцию в чат. */
+    public void ghostReadNow(long dialogId) {
+        if (dialogId == 0 || DialogObject.isEncryptedDialog(dialogId)) {
+            return;
+        }
+        Utilities.stageQueue.postRunnable(() -> {
+            final ReadTask task = readTasksMap.get(dialogId);
+            if (task != null) {
+                task.force = true;
+                completeReadTask(task);
+                readTasks.remove(task);
+                readTasksMap.remove(dialogId);
+                return;
+            }
+            final Integer maxId = dialogs_read_inbox_max.get(dialogId);
+            if (maxId == null || maxId <= 0) {
+                return;
+            }
+            final ReadTask fresh = new ReadTask();
+            fresh.dialogId = dialogId;
+            fresh.maxId = maxId;
+            fresh.force = true;
+            completeReadTask(fresh);
+        });
+    }
+
+    /** Stuffygram: «удалённые сообщения» — пока сообщение ещё есть в памяти, сохраняем, что удалил собеседник. */
+    private void saveDeletedToHistory(ArrayList<Integer> messageIds) {
+        if (!StuffyConfig.isSaveDeleted()) {
+            return;
+        }
+        for (int i = 0, N = messageIds.size(); i < N; i++) {
+            final int mid = messageIds.get(i);
+            final MessageObject obj = dialogMessagesByIds.get(mid);
+            if (obj == null || obj.isOutOwner() || obj.messageOwner == null || obj.messageOwner.action != null || obj.scheduled || obj.isSponsored()) {
+                continue;
+            }
+            StuffyHistoryStorage.saveDeleted(obj.getDialogId(), mid, obj.messageOwner.date, obj.getFromChatId(), StuffyHistoryStorage.describe(obj));
         }
     }
 
@@ -18531,6 +18609,24 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean processUpdateArray(ArrayList<TLRPC.Update> updates, ArrayList<TLRPC.User> usersArr, ArrayList<TLRPC.Chat> chatsArr, boolean fromGetDifference, int date) {
+        // Stuffygram: режим призрака — мгновенный уход в оффлайн, как только пришло чужое сообщение
+        if (StuffyConfig.ghostInstantOffline()) {
+            for (int i = 0, N = updates.size(); i < N; i++) {
+                final TLRPC.Update update = updates.get(i);
+                final TLRPC.Message message;
+                if (update instanceof TL_update.TL_updateNewMessage) {
+                    message = ((TL_update.TL_updateNewMessage) update).message;
+                } else if (update instanceof TL_update.TL_updateNewChannelMessage) {
+                    message = ((TL_update.TL_updateNewChannelMessage) update).message;
+                } else {
+                    continue;
+                }
+                if (message != null && !message.out) {
+                    setOfflineNow();
+                    break;
+                }
+            }
+        }
         if (updates.isEmpty()) {
             if (usersArr != null || chatsArr != null) {
                 AndroidUtilities.runOnUIThread(() -> {
@@ -18962,6 +19058,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     deletedMessages.put(0, arrayList);
                 }
                 arrayList.addAll(update.messages);
+                saveDeletedToHistory(update.messages); // Stuffygram: удалённые сообщения
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteQuickReplyMessages) {
                 TL_update.TL_updateDeleteQuickReplyMessages update = (TL_update.TL_updateDeleteQuickReplyMessages) baseUpdate;
                 if (deletedQuickReplyMessages == null) {
@@ -19492,6 +19589,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     deletedMessages.put(dialogId, arrayList);
                 }
                 arrayList.addAll(update.messages);
+                saveDeletedToHistory(update.messages); // Stuffygram: удалённые сообщения
             } else if (baseUpdate instanceof TL_update.TL_updateChannel) {
                 if (BuildVars.LOGS_ENABLED) {
                     TL_update.TL_updateChannel update = (TL_update.TL_updateChannel) baseUpdate;
@@ -19570,6 +19668,13 @@ public class MessagesController extends BaseController implements NotificationCe
                         message.unread = false;
                         message.media_unread = false;
                         message.out = true;
+                    }
+                }
+                // Stuffygram: «изменённые сообщения» — прошлая версия, пока она ещё в памяти
+                if (StuffyConfig.isSaveEdited()) {
+                    final MessageObject previous = dialogMessagesByIds.get(message.id);
+                    if (previous != null && previous.messageText != null && !TextUtils.equals(previous.messageText, message.message)) {
+                        StuffyHistoryStorage.saveEdit(MessageObject.getDialogId(message), message.id, message.edit_date, StuffyHistoryStorage.describe(previous));
                     }
                 }
                 if (!message.out) {

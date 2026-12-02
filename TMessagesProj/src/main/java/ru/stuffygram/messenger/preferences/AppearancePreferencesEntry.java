@@ -36,6 +36,7 @@ import java.util.Set;
 import kotlin.Pair;
 import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.StuffyConfig;
 import ru.stuffygram.messenger.core.firebase.FirebaseAnalyticsHelper;
 import ru.stuffygram.messenger.core.helpers.DeeplinkHelper;
 import ru.stuffygram.messenger.helpers.ui.PopupHelper;
@@ -59,6 +60,7 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
     private final int foldersRow = 8;
     private final int bottomTabsRow = 9;
     private final int messagesAndProfilesRow = 10;
+    private final int liquidGlassRow = 14;
 
     private final int glareEffectsSectionRow = 11;
     private final int glareEffectsStyleRow = 12;
@@ -94,6 +96,10 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
         items.add(SettingsHelper.asSwitchCG(snowflakesRow, getString(R.string.CP_Snowflakes_Header))
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getDrawSnowInActionBar())
                 .slug("snowflakes")
+        );
+        items.add(SettingsHelper.asSwitchCG(liquidGlassRow, getString(R.string.ST_LiquidGlass), getString(R.string.ST_LiquidGlass_Desc))
+                .setChecked(StuffyConfig.isLiquidGlass())
+                .slug("liquidGlass")
         );
         items.add(UItem.asShadow(null));
 
@@ -235,6 +241,11 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == centerTitleRow) {
             CherrygramAppearanceConfig.INSTANCE.setCenterTitle(!CherrygramAppearanceConfig.INSTANCE.getCenterTitle());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getCenterTitle());
+
+            getParentLayout().rebuildAllFragmentViews(false, false);
+        } else if (item.id == liquidGlassRow) {
+            StuffyConfig.setLiquidGlass(!StuffyConfig.isLiquidGlass());
+            SettingsHelper.updateCheckState(view, StuffyConfig.isLiquidGlass());
 
             getParentLayout().rebuildAllFragmentViews(false, false);
         } else  if (item.id == hideSearchBar) {

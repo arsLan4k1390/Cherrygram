@@ -376,6 +376,9 @@ import java.util.stream.Collectors;
 
 import ru.stuffygram.messenger.chats.CGChatMenuInjector;
 import ru.stuffygram.messenger.chats.CGMessageMenuInjector;
+import ru.stuffygram.messenger.core.configs.StuffyConfig;
+import ru.stuffygram.messenger.core.helpers.StuffyHistoryStorage;
+import ru.stuffygram.messenger.helpers.StuffyEditHistorySheet;
 import ru.stuffygram.messenger.chats.gemini.GeminiButtonsLayout;
 import ru.stuffygram.messenger.chats.helpers.ChatActivityHelper;
 import ru.stuffygram.messenger.chats.ui.MessageMenuCompactView;
@@ -1323,6 +1326,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_WELCOME_REVERT = 116;
     public final static int OPTION_SEND_MONEY = 117;
     public final static int OPTION_STOP_LIVE_LOCATION = 118;
+    public final static int OPTION_STUFFY_EDIT_HISTORY = 2100;
 
     private final static int[] allowedNotificationsDuringChatListAnimations = new int[]{
             NotificationCenter.cgUnreadCounterChanged,
@@ -11299,12 +11303,16 @@ public class ChatActivity extends BaseFragment implements
                 actionModeViews.add(actionMode.addItemWithWidth(forward, R.drawable.msg_forward, dp(48), LocaleController.getString(R.string.Forward)));
             }
             actionModeViews.add(actionMode.addItemWithWidth(share, R.drawable.msg_shareout, dp(48), LocaleController.getString(R.string.ShareFile)));
-            actionModeViews.add(actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete)));
+            final ActionBarMenuItem deleteActionItem = actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete));
+            deleteActionItem.setRed(true); // Stuffygram: «Удалить» красным
+            actionModeViews.add(deleteActionItem);
         } else {
             actionModeViews.add(actionMode.addItemWithWidth(edit, R.drawable.msg_edit, dp(48), LocaleController.getString(R.string.Edit)));
             actionModeViews.add(actionMode.addItemWithWidth(star, R.drawable.msg_fave, dp(48), LocaleController.getString(R.string.AddToFavorites)));
             actionModeViews.add(actionMode.addItemWithWidth(copy, R.drawable.msg_copy, dp(48), LocaleController.getString(R.string.Copy)));
-            actionModeViews.add(actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete)));
+            final ActionBarMenuItem deleteActionItem = actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete));
+            deleteActionItem.setRed(true); // Stuffygram: «Удалить» красным
+            actionModeViews.add(deleteActionItem);
         }
         getChatsHelper().updateMultipleSelection(actionMode, this);
         actionMode.setItemVisibility(edit, canEditMessagesCount == 1 && selectedMessagesIds[0].size() + selectedMessagesIds[1].size() == 1 ? View.VISIBLE : View.GONE);
@@ -16770,6 +16778,10 @@ public class ChatActivity extends BaseFragment implements
         if (readNow) {
             final boolean delete = messageObject.messageOwner.ttl != 0x7FFFFFFF;
             final int ttl = messageObject.messageOwner.ttl == 0x7FFFFFFF ? 0 : messageObject.messageOwner.ttl;
+            // Stuffygram: «повторно открывать медиа на один просмотр» — сервер не узнаёт о просмотре
+            if (!delete && StuffyConfig.isViewOnceMulti()) {
+                return null;
+            }
             messageObject.messageOwner.destroyTime = ttl + getConnectionsManager().getCurrentTime();
             if (currentEncryptedChat != null) {
                 getMessagesController().markMessageAsRead(dialog_id, messageObject.messageOwner.random_id, ttl);
@@ -16780,6 +16792,9 @@ public class ChatActivity extends BaseFragment implements
         } else {
             return () -> {
                 final boolean delete = messageObject.messageOwner.ttl != 0x7FFFFFFF;
+                if (!delete && StuffyConfig.isViewOnceMulti()) {
+                    return;
+                }
                 final int ttl = messageObject.messageOwner.ttl == 0x7FFFFFFF ? 0 : messageObject.messageOwner.ttl;
                 messageObject.messageOwner.destroyTime = ttl + getConnectionsManager().getCurrentTime();
                 messageObject.messageOwner.destroyTimeMillis = ttl * 1000L + getConnectionsManager().getCurrentTimeMillis();
@@ -16796,6 +16811,10 @@ public class ChatActivity extends BaseFragment implements
         if (messageObject == null || messageObject.isOut() || !messageObject.isSecretMedia() || messageObject.messageOwner.ttl != 0x7FFFFFFF) {
             return null;
         }
+        // Stuffygram: «повторно открывать медиа на один просмотр» — медиа не удаляется после просмотра
+        if (StuffyConfig.isViewOnceMulti()) {
+            return null;
+        }
         final long taskId = getMessagesController().createDeleteShowOnceTask(dialog_id, messageObject.getId());
         messageObject.forceExpired = true;
         if (messageObject.isOutOwner() || !messageObject.isRoundOnce() && !messageObject.isVoiceOnce()) {
@@ -16804,6 +16823,25 @@ public class ChatActivity extends BaseFragment implements
             updateMessages(msgs, true);
         }
         return () -> getMessagesController().doDeleteShowOnceTask(taskId, dialog_id, messageObject.getId());
+    }
+
+    /** Stuffygram: заглушка для удалённого собеседником сообщения — тип «текст», без медиа. */
+    private MessageObject createDeletedStub(MessageObject obj) {
+        final TLRPC.Message m = new TLRPC.TL_message();
+        m.id = obj.messageOwner.id;
+        m.dialog_id = obj.getDialogId();
+        m.from_id = obj.messageOwner.from_id;
+        m.peer_id = obj.messageOwner.peer_id;
+        m.date = obj.messageOwner.date;
+        m.out = obj.isOutOwner();
+        m.post = obj.messageOwner.post;
+        m.flags = (m.out ? 1 : 0) | (obj.messageOwner.from_id != null ? TLRPC.MESSAGE_FLAG_HAS_FROM_ID : 0);
+        m.media = new TLRPC.TL_messageMediaEmpty();
+        final String text = StuffyHistoryStorage.describe(obj);
+        m.message = LocaleController.getString(R.string.ST_DeletedMessage) + (TextUtils.isEmpty(text) ? "" : "\n" + text);
+        final MessageObject stub = new MessageObject(currentAccount, m, true, false);
+        stub.stuffyDeleted = true;
+        return stub;
     }
 
     private void clearChatData(boolean full) {
@@ -27846,7 +27884,6 @@ public class ChatActivity extends BaseFragment implements
                         }
                     }
                 }
-                obj.deleted = true;
                 if (obj.scheduled && sent) {
                     obj.scheduledSent = true;
                 }
@@ -27854,6 +27891,45 @@ public class ChatActivity extends BaseFragment implements
                     hideFieldPanel(true);
                 }
                 int index = chatAdapter != null && chatAdapter.isFiltered && filteredMessagesDict != null ? chatAdapter.filteredMessages.indexOf(filteredMessagesDict.get(mid)) : messages.indexOf(obj);
+                // Stuffygram: «сохранять удалённые сообщения» — строка остаётся в чате заглушкой
+                if (index != -1 && StuffyConfig.isSaveDeleted() && !obj.scheduled && !obj.isOutOwner() && obj.messageOwner.action == null && !obj.isSponsored() && obj.messageOwner.send_state == MessageObject.MESSAGE_SEND_STATE_SENT) {
+                    final MessageObject stub = createDeletedStub(obj);
+                    if (chatAdapter != null && chatAdapter.isFiltered) {
+                        chatAdapter.filteredMessages.set(index, stub);
+                        filteredMessagesDict.put(mid, stub);
+                    } else {
+                        messages.set(index, stub);
+                    }
+                    messagesDict[loadIndex].put(mid, stub);
+                    final ArrayList<MessageObject> stubDayArr = messagesByDays.get(obj.dateKey);
+                    if (stubDayArr != null) {
+                        final int dayIndex = stubDayArr.indexOf(obj);
+                        if (dayIndex >= 0) {
+                            stubDayArr.set(dayIndex, stub);
+                        }
+                    }
+                    if (obj.getGroupId() != 0) {
+                        MessageObject.GroupedMessages groupedMessages = groupedMessagesMap.get(obj.getGroupId());
+                        if (groupedMessages != null) {
+                            if (newGroups == null) {
+                                newGroups = new LongSparseArray<>();
+                                newGroupsSizes = new LongSparseArray<>();
+                            }
+                            newGroups.put(groupedMessages.groupId, groupedMessages);
+                            groupedMessages.messages.remove(obj);
+                            if (newGroupsSizes.get(groupedMessages.groupId) == null) {
+                                newGroupsSizes.put(groupedMessages.groupId, groupedMessages.messages.size());
+                            }
+                        }
+                    }
+                    if (selectedMessagesIds[loadIndex].indexOfKey(mid) >= 0) {
+                        updatedSelected = true;
+                        addToSelectedMessages(obj, false, updatedSelectedLast = (a == size - 1));
+                    }
+                    updated = true;
+                    continue;
+                }
+                obj.deleted = true;
                 if (index != -1) {
                     if (obj.scheduled) {
                         scheduledMessagesCount--;
@@ -35112,6 +35188,13 @@ public class ChatActivity extends BaseFragment implements
                 currentChat
         );
         switch (option) {
+            case OPTION_STUFFY_EDIT_HISTORY: {
+                if (getParentActivity() != null) {
+                    StuffyEditHistorySheet sheet = new StuffyEditHistorySheet(getParentActivity(), getResourceProvider(), selectedObject);
+                    sheet.show();
+                }
+                break;
+            }
             case OPTION_RETRY: {
                 final MessageObject object = selectedObject;
                 final MessageObject.GroupedMessages group = selectedObjectGroup;
@@ -47673,6 +47756,12 @@ public class ChatActivity extends BaseFragment implements
                     allowEdit = true;
                     items.add(LocaleController.getString(R.string.Edit));
                     options.add(OPTION_EDIT);
+                    icons.add(R.drawable.msg_edit);
+                }
+                // Stuffygram: история изменений сообщения
+                if (selectedObject != null && message.messageOwner != null && message.messageOwner.edit_date != 0 && StuffyConfig.isSaveEdited()) {
+                    items.add(LocaleController.getString(R.string.ST_EditHistory));
+                    options.add(OPTION_STUFFY_EDIT_HISTORY);
                     icons.add(R.drawable.msg_edit);
                 }
                 if (ChatObject.isMonoForum(currentChat) && selectedObject.getGroupId() == 0 && selectedObjectGroup == null && message != null && message.messageOwner != null && message.messageOwner.suggested_post == null && message.messageOwner.action == null) {

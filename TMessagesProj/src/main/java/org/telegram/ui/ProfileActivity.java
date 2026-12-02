@@ -13988,7 +13988,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                     };
                     // Cherrygram: "CHANNEL" with the subscribers count is a glass block of its own
-                    channelCell.setHeaderGlassFactory(getBaseSimpleGlass().factory);
+                    // Stuffygram: если живое стекло недоступно — спокойный цветной фон, без падения
+                    final BaseFragmentSimpleGlass headerGlassSource = getBaseSimpleGlass();
+                    channelCell.setHeaderGlassFactory(headerGlassSource != null && headerGlassSource.factory != null ? headerGlassSource.factory : headerGlassSource != null ? headerGlassSource.factoryColor : null);
                     view = channelCell;
                     break;
                 case VIEW_TYPE_BOT_APP:

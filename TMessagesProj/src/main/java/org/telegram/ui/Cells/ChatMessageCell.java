@@ -6284,6 +6284,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     private void setMessageContent(MessageObject messageObject, MessageObject.GroupedMessages groupedMessages, boolean bottomNear, boolean topNear, boolean firstInChat, boolean lastInChatList) {
         if (messageObject == null || messageObject.messageOwner == null) return;
+        // Stuffygram: сохранённые удалённые сообщения — приглушённые (50%)
+        setAlpha(messageObject.stuffyDeleted ? 0.5f : 1f);
         if (messageObject.checkLayout() || currentPosition != null && lastHeight != AndroidUtilities.displaySize.y) {
             currentMessageObject = null;
         }
@@ -11247,6 +11249,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             (!currentMessageObject.isOutOwner() || currentMessageObject.isSent()) &&
             (
                 UserConfig.getInstance(currentAccount).isPremium()
+                ||
+                TranscribeButton.useLocalTranscription() // Stuffygram: бесплатная расшифровка на устройстве
                 ||
                 TranscribeButton.useGeminiTranscription()
                 ||

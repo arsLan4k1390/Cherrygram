@@ -251,18 +251,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (isForum && !isTitleCentered()) {
             glassDrawable.setRadius(dp(18.33f), dp(23), dp(23), dp(18.33f));
         } else {
-            glassDrawable.setRadius(dp(23));
+            glassDrawable.setRadius(dp(29)); // Stuffygram: пилюля полностью скруглённая
         }
 
 
         glassDrawableBack = factory.create(this)
                 .setColorProvider(colorProvider)
-                .setRadius(dp(23))
+                .setRadius(dp(29))
                 .setPadding(dp(6));
 
         glassDrawableMenu = factory.create(this)
                 .setColorProvider(colorProvider)
-                .setRadius(dp(23))
+                .setRadius(dp(29))
                 .setPadding(dp(6));
 
         if (menu != null) {

@@ -51,6 +51,7 @@ import java.util.HashMap;
 import java.util.Objects;
 
 import ru.stuffygram.messenger.chats.gemini.GeminiButtonsLayout;
+import ru.stuffygram.messenger.core.helpers.StuffyTranscriber;
 import ru.stuffygram.messenger.chats.gemini.GeminiResultsBottomSheet;
 import ru.stuffygram.messenger.chats.gemini.GeminiSDKImplementation;
 import ru.stuffygram.messenger.core.configs.CherrygramMessagesConfig;
@@ -208,8 +209,38 @@ public class TranscribeButton {
         return true;
     }
 
+    /** Stuffygram start */
+    /** Бесплатная расшифровка голосовых и кружков на устройстве (Vosk), без Premium. */
+    public static boolean useLocalTranscription() {
+        return StuffyTranscriber.useLocalTranscription();
+    }
+
+    private static final java.util.HashSet<Integer> localTranscribing = new java.util.HashSet<>();
+
+    /** Кнопка «Aa» показывает спиннер, пока идёт локальная расшифровка. */
+    public static void setLocalTranscribing(MessageObject messageObject, boolean transcribing) {
+        if (messageObject == null) {
+            return;
+        }
+        final int key = reqInfoHash(messageObject);
+        if (transcribing) {
+            localTranscribing.add(key);
+        } else {
+            localTranscribing.remove(key);
+        }
+        AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(messageObject.currentAccount).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject, null, null, null, null));
+    }
+    /** Stuffygram finish */
+
     public void onTap() {
         if (parent == null) {
+            return;
+        }
+        if (useLocalTranscription()) { // Stuffygram: расшифровка на устройстве
+            StuffyTranscriber.transcribe(parent.getMessageObject(), parent.getDelegate());
+            pressed = false;
+            selectorDrawable.setState(StateSet.NOTHING);
+            parent.invalidate();
             return;
         }
         if (useGeminiTranscription()) {
@@ -422,7 +453,7 @@ public class TranscribeButton {
     private Path lockHandlePath;
 
     private void drawLock(Canvas canvas) {
-        final float alpha = animatedDrawLock.set(drawLock && !isOpen && !loading && !useGeminiTranscription());
+        final float alpha = animatedDrawLock.set(drawLock && !isOpen && !loading && !useGeminiTranscription() && !useLocalTranscription());
         if (alpha <= 0) {
             return;
         }
@@ -683,6 +714,9 @@ public class TranscribeButton {
     }
 
     public static boolean isTranscribing(MessageObject messageObject) {
+        if (messageObject != null && localTranscribing.contains(reqInfoHash(messageObject))) { // Stuffygram
+            return true;
+        }
         return (
             (transcribeOperationsByDialogPosition != null && (transcribeOperationsByDialogPosition.containsValue(messageObject) || transcribeOperationsByDialogPosition.containsKey((Integer) reqInfoHash(messageObject)))) ||
             (transcribeOperationsById != null && messageObject != null && messageObject.messageOwner != null && transcribeOperationsById.containsKey(messageObject.messageOwner.voiceTranscriptionId))
@@ -878,6 +912,9 @@ public class TranscribeButton {
 
     public static boolean showTranscribeLock(MessageObject messageObject) {
         if (messageObject == null || messageObject.messageOwner == null) {
+            return false;
+        }
+        if (useLocalTranscription()) { // Stuffygram: локальная расшифровка — без замка
             return false;
         }
         if (isFreeTranscribeInChat(messageObject)) {

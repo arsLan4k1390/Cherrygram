@@ -4930,6 +4930,15 @@ public class LocaleController {
         } catch (Exception e) {
             FileLog.e(e);
         }
+        // Stuffygram: свои варианты официальных строк поверх облачных (у облачных иначе не отобрать приоритет)
+        try {
+            final HashMap<String, String> overrides = ru.stuffygram.messenger.core.helpers.StuffyStrings.forLocale(locale);
+            if (!overrides.isEmpty()) {
+                builder.addLocalization(overrides);
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
         return builder;
     }
 

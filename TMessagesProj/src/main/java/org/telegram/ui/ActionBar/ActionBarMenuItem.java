@@ -460,6 +460,20 @@ public class ActionBarMenuItem extends FrameLayout {
     private PorterDuffColorFilter iconColorFilter;
     private int iconColorFilterColor;
 
+    /** Stuffygram: красный пункт меню действия (например, «Удалить» в режиме выбора). */
+    private boolean red;
+
+    public void setRed(boolean value) {
+        red = value;
+        if (value) {
+            setIconColor(Theme.getColor(Theme.key_text_RedRegular, resourcesProvider));
+        }
+    }
+
+    public boolean isRed() {
+        return red;
+    }
+
     public void setIconColor(int color) {
         if (iconColorFilter == null || iconColorFilterColor != color) {
             iconColorFilter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);

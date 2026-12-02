@@ -161,7 +161,16 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
     private float headerGlassRadius;
 
     public void setHeaderGlassFactory(@Nullable BlurredBackgroundDrawableViewFactory factory) {
-        headerGlass = factory != null ? factory.create(this, BlurredBackgroundProviderImpl.topPanel(resourcesProvider)) : null;
+        headerGlass = null;
+        if (factory != null) {
+            try {
+                headerGlass = factory.create(this, BlurredBackgroundProviderImpl.topPanel(resourcesProvider));
+            } catch (Exception e) {
+                // Stuffygram: стекло не критично — без него блок просто рисуется фоном
+                FileLog.e(e);
+                headerGlass = null;
+            }
+        }
         if (headerGlass != null) {
             headerGlass.setPadding(dp(4)); // see drawHeaderGlass
         }

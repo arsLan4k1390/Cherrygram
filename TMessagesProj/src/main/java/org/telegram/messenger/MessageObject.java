@@ -239,6 +239,8 @@ public class MessageObject {
     public int dateKeyInt;
     public String monthKey;
     public boolean deleted;
+    /** Stuffygram: сообщение удалено собеседником, но оставлено в чате как заглушка. */
+    public boolean stuffyDeleted;
     public boolean deletedByThanos;
     public float audioProgress;
     public float forceSeekTo = -1;

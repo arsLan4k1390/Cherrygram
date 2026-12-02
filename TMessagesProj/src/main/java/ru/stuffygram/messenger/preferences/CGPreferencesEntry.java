@@ -64,6 +64,9 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
     private final int alternativeSupportRow = 10;
 
+    private final int ghostRow = 11;
+    private final int transcriptionRow = 12;
+
     private static final int MENU_EXPORT = 1;
     private static final int MENU_IMPORT = 2;
     private static final int MENU_RESET = 3;
@@ -288,6 +291,28 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
                 )
                 .slug(DeeplinkHelper.DeepLinksRepo.CG_About)
         );
+        items.add(
+                SettingsActivity.SettingCell.Factory.of(
+                        ghostRow,
+                        IconBackgroundColors.GRAY.top, IconBackgroundColors.GRAY.bottom,
+                        R.drawable.msg_block,
+                        getString(R.string.ST_Ghost),
+                        getString(R.string.ST_Ghost_Desc),
+                        true
+                )
+                .slug("st_ghost")
+        );
+        items.add(
+                SettingsActivity.SettingCell.Factory.of(
+                        transcriptionRow,
+                        IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom,
+                        R.drawable.msg_photo_text_solar,
+                        getString(R.string.ST_Transcription),
+                        getString(R.string.ST_Transcription_Desc),
+                        true
+                )
+                .slug("st_transcription")
+        );
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.DP_Support)));
@@ -337,6 +362,10 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
             CherrygramPreferencesNavigator.INSTANCE.createExperimental(this);
         } else if (item.id == privacyRow) {
             CherrygramPreferencesNavigator.INSTANCE.createPrivacy(this);
+        } else if (item.id == ghostRow) {
+            CherrygramPreferencesNavigator.INSTANCE.createGhost(this);
+        } else if (item.id == transcriptionRow) {
+            CherrygramPreferencesNavigator.INSTANCE.createTranscription(this);
         } else if (item.id == aboutRow) {
             CherrygramPreferencesNavigator.INSTANCE.createAbout(this);
         } else if (item.id == supportRow) {

@@ -4018,6 +4018,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (messageObject == null || parentFragment == null) {
             return;
         }
+        // Stuffygram: «прочитать при отправке» — реакция тоже считается ответом
+        if (ru.stuffygram.messenger.core.configs.StuffyConfig.ghostReadOnSend(messageObject.getDialogId())) {
+            MessagesController.getInstance(currentAccount).ghostReadNow(messageObject.getDialogId());
+        }
         TLRPC.TL_messages_sendReaction req = new TLRPC.TL_messages_sendReaction();
         if (messageObject.messageOwner.isThreadMessage && messageObject.messageOwner.fwd_from != null) {
             req.peer = getMessagesController().getInputPeer(messageObject.getFromChatId());
@@ -4455,6 +4459,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     public void sendMessage(SendMessageParams sendMessageParams) {
+        // Stuffygram: «прочитать при отправке» — галочки прочтения уходят в момент отправки ответа
+        if (ru.stuffygram.messenger.core.configs.StuffyConfig.ghostReadOnSend(sendMessageParams.peer)) {
+            MessagesController.getInstance(currentAccount).ghostReadNow(sendMessageParams.peer);
+        }
         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
         String message = sendMessageParams.message;

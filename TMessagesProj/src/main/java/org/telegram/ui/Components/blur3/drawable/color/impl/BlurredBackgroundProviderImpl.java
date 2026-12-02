@@ -22,7 +22,8 @@ public class BlurredBackgroundProviderImpl {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
                 // Cherrygram: let much more of the enlarged, blurred capture show through the capsule.
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.44f : 0.38f;
+                // Stuffygram: в тёмной теме стекло заметно темнее — как у кнопок режима выбора в чате
+                final float alpha = (LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.44f : 0.38f) * (isDark ? 0.6f : 1f);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
@@ -40,7 +41,8 @@ public class BlurredBackgroundProviderImpl {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
                 // Cherrygram: lighter tint, the same transparency as the main tabs' capsule.
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.46f : 0.40f;
+                // Stuffygram: в тёмной теме стекло заметно темнее — как у кнопок режима выбора в чате
+                final float alpha = (LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.46f : 0.40f) * (isDark ? 0.6f : 1f);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTopPanel, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
@@ -131,10 +133,11 @@ public class BlurredBackgroundProviderImpl {
                     if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
                         return Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r);
                     }
-                    return Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r), isDark ? 0.72f : 0.64f);
+                    // Stuffygram: меню сообщения прозрачнее и с более тихой кромкой
+                    return Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r), isDark ? 0.58f : 0.60f);
                 })
-                .setStrokeColorTop(0x44FFFFFF, 0)
-                .setStrokeColorBottom(0x22FFFFFF, 0)
+                .setStrokeColorTop(0x22FFFFFF, 0x0FFFFFFF)
+                .setStrokeColorBottom(0x11FFFFFF, 0x07FFFFFF)
                 .setShadowColor(0x38000000, 0)
                 .setShadowLayer(dpf2(3.5f), 0, 0)
                 .setStrokeWidth(dpf2(2 / 3f), dpf2(2 / 3f))
@@ -144,9 +147,10 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider scrimMenuBackground(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) ->
-                Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r), isDark ? 0.72f : 0.64f))
-            .setStrokeColorTop(0x44FFFFFF, 0)
-            .setStrokeColorBottom(0x22FFFFFF, 0)
+                // Stuffygram: подменю прозрачнее и с более тихой кромкой
+                Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r), isDark ? 0.58f : 0.60f))
+            .setStrokeColorTop(0x22FFFFFF, 0x0FFFFFFF)
+            .setStrokeColorBottom(0x11FFFFFF, 0x07FFFFFF)
             .setShadowColor(0x26000000, 0)
             .setShadowLayer(dpf2(4f), 0, 0)
             .setStrokeWidth(dpf2(2 / 3f), dpf2(2 / 3f))
@@ -185,15 +189,16 @@ public class BlurredBackgroundProviderImpl {
                         return ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_chat_messagePanelBackground, r), 255);
                     }
 
-                    final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.72f : 0.64f;
+                    // Stuffygram: в тёмной теме стекло темнее и с более тихой кромкой
+                    final float alpha = (LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.72f : 0.64f) * (isDark ? 0.75f : 1f);
                     final int colorBg = Theme.getColor(Theme.key_chat_messagePanelBackground, r);
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0xFFFFFFFF, 0x28FFFFFF)
-                .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
+                .setStrokeColorTop(0xFFFFFFFF, 0x14FFFFFF)
+                .setStrokeColorBottom(0xFFFFFFFF, 0x0AFFFFFF)
                 .setShadowColor(0x20000000, 0)
                 //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
-                .setStrokeWidth(dpf2(0.5f), dpf2(0.5f))
+                .setStrokeWidth(dpf2(0.5f), dpf2(0.4f))
                 .build();
     }
 
@@ -246,15 +251,16 @@ public class BlurredBackgroundProviderImpl {
                             Theme.key_actionBarDefault : Theme.key_chat_topPanelBackground, r), 255);
                     }
 
-                    final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.72f : 0.64f;
+                    // Stuffygram: в тёмной теме стекло темнее и с более тихой кромкой
+                    final float alpha = (LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.72f : 0.64f) * (isDark ? 0.75f : 1f);
                     final int colorBg = Theme.getColor(Theme.key_chat_topPanelBackground, r);
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0xFFFFFFFF, 0x20FFFFFF)
-                .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
+                .setStrokeColorTop(0xFFFFFFFF, 0x14FFFFFF)
+                .setStrokeColorBottom(0xFFFFFFFF, 0x0AFFFFFF)
                 .setShadowColor(0x20000000, 0)
                 //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
-                .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
+                .setStrokeWidth(dpf2(0.55f), dpf2(0.4f))
                 .build();
     }
 
@@ -267,16 +273,17 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider simpleActionBar(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.80f;
+                // Stuffygram: в тёмной теме стекло темнее
+                final float alpha = (LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.80f) * (isDark ? 0.7f : 1f);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundGray, r);
                 final int colorTarget = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            .setStrokeColorTop(0xFFFFFFFF, 0x20FFFFFF)
-            .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
+            .setStrokeColorTop(0xFFFFFFFF, 0x14FFFFFF)
+            .setStrokeColorBottom(0xFFFFFFFF, 0x0AFFFFFF)
             .setShadowColor(0x16333333, 0)
             .setShadowLayer(dpf2(24 / 3f), 0, dpf2(7f / 3f))
-            .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
+            .setStrokeWidth(dpf2(0.55f), dpf2(0.4f))
             .build();
     }
 
