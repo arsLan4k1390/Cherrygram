@@ -55,9 +55,7 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBarLayout;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
-import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
-import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Stories.recorder.HintView2;
 
 import java.util.ArrayList;
@@ -2170,9 +2168,6 @@ public class ViewPagerFixed extends FrameLayout {
             if (blurredBackgroundDrawable != null) {
                 blurredBackgroundDrawable.updateColors();
             }
-            for (int i = 0, N = tabGlasses.size(); i < N; i++) {
-                tabGlasses.get(i).updateColors();
-            }
             if (selectorDrawable != null) {
                 selectorDrawable.setColor(Theme.getColor(tabLineColorKey, resourcesProvider));
             }
@@ -2347,52 +2342,6 @@ public class ViewPagerFixed extends FrameLayout {
 
         public void setBlurredBackground(BlurredBackgroundDrawable drawable) {
             setBackground(blurredBackgroundDrawable = drawable);
-        }
-
-        /** Stuffygram: each tab is a glass pill of its own; without a factory the tabs are drawn plain. */
-        private BlurredBackgroundDrawableViewFactory glassFactory;
-        private BlurredBackgroundColorProvider glassColors;
-        private final ArrayList<BlurredBackgroundDrawable> tabGlasses = new ArrayList<>();
-        private int tabGlassesUsed;
-
-        public void setGlassFactory(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colors) {
-            glassFactory = factory;
-            glassColors = colors;
-            tabGlasses.clear();
-            invalidate();
-        }
-
-        @Override
-        protected void dispatchDraw(@NonNull Canvas canvas) {
-            tabGlassesUsed = 0;
-            if (glassFactory != null && listView != null && !isEditing) {
-                final float alpha = listView.getAlpha();
-                final int insetX = dp(Math.max(4, tabMarginDp - 6));
-                final int h = dp(28);
-                for (int i = 0, N = listView.getChildCount(); i < N; i++) {
-                    final View child = listView.getChildAt(i);
-                    if (!(child instanceof TabView) || child.getVisibility() != VISIBLE) {
-                        continue;
-                    }
-                    if (tabGlassesUsed == tabGlasses.size()) {
-                        tabGlasses.add(glassFactory.create(this, glassColors).setRadius(dp(14)));
-                    }
-                    final BlurredBackgroundDrawable drawable = tabGlasses.get(tabGlassesUsed++);
-                    final int left = (int) (child.getX() + listView.getX()) + insetX;
-                    final int top = (int) (child.getY() + listView.getY()) + (child.getMeasuredHeight() - h) / 2;
-                    drawable.setBounds(left, top, left + child.getMeasuredWidth() - insetX * 2, top + h);
-                    drawable.setAlpha((int) (0xFF * alpha * child.getAlpha()));
-                    drawable.draw(canvas);
-                }
-            }
-            // the pills of the tabs that are not drawn any more are out of the capture
-            for (int i = tabGlassesUsed; i < tabGlasses.size(); i++) {
-                final BlurredBackgroundDrawable drawable = tabGlasses.get(i);
-                if (!drawable.getBounds().isEmpty()) {
-                    drawable.setBounds(0, 0, 0, 0);
-                }
-            }
-            super.dispatchDraw(canvas);
         }
 
         private class ListAdapter extends RecyclerListView.SelectionAdapter {

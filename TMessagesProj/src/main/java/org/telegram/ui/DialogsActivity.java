@@ -3562,9 +3562,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.setCastShadows(false);
             actionBar.setClipContent(true);
         //}
-        // Stuffygram: the archive: the back button and the ⋮ are glass pills (the title stays plain), the search is off
+        // Stuffygram: the archive: the back button and the ⋮ are glass pills (the title stays plain), the search is off.
+        // The pills are on the screen's own color source (as the community screens' header): no capture of the list
+        // is taken for them, so the old action bar never records the list's render node.
         if (isArchive() && !onlySelect) {
-            actionBar.setupGlass(iBlur3FactoryLiquidGlass, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
+            actionBar.setupGlass(iBlur3FactoryFade, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
             actionBar.setDrawGlassTitle(false);
         }
         actionBar.setTitleActionRunnable(() -> {
@@ -4766,10 +4768,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         searchViewPagerIndex = contentView.getChildCount();
 
         searchTabsAndFiltersLayout = new SearchTabsAndFiltersLayout(getContext());
-        // Cherrygram: the tabs row (Chats / Channels / Bots...) lives at the bottom of the search screen,
-        // without a panel of its own: it is transparent, only the tabs and their bubbles are drawn
+        // Stuffygram: the row of the search tabs (Chats / Channels / Apps...) is one glass strip, like the folders' one
         contentView.addView(searchTabsAndFiltersLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_TABS_HEIGHT, Gravity.BOTTOM, 4, 0, 4, dp(SEARCH_TABS_BOTTOM_MARGIN)));
         searchTabsAndFiltersLayout.setPadding(0, dp(7), 0, dp(7));
+        {
+            BlurredBackgroundDrawable searchTabsBackground = iBlur3FactoryLiquidGlass.create(searchTabsAndFiltersLayout, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
+            searchTabsBackground.setRadius(dp(18));
+            searchTabsBackground.setPadding(dp(6.666f));
+            searchTabsAndFiltersLayout.setBlurredBackground(searchTabsBackground);
+        }
 
         filtersView = new FiltersView(getParentActivity(), null);
         filtersView.setPadding(0, dp(3), 0, dp(3));
@@ -7622,8 +7629,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             if (searchTabsView == null && searchViewPager != null && !onlyDialogsAdapter && communityId == 0) {
                 searchTabsView = searchViewPager.createTabsView(false, ViewPagerFixed.SELECTOR_TYPE_BUBBLE_STYLE);
-                // Stuffygram: every tab of the search (Chats / Channels / Apps...) is a glass pill of its own
-                searchTabsView.setGlassFactory(iBlur3FactoryLiquidGlass, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
                 searchTabsAndFiltersLayout.addView(searchTabsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
             } else if (searchTabsAndFiltersLayout != null && onlyDialogsAdapter && communityId == 0) {
                 AndroidUtilities.removeFromParent(searchTabsView);

@@ -224,21 +224,23 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         canvas.save();
         // Cherrygram: leave the close button outside of the pill
         final int closeSlot = (int) getCloseSlotWidth();
+        // Stuffygram: the pill of the field is a bit lower than the field itself
+        final int pillInsetY = blurredBackgroundDrawable != null ? dp(3) : 0;
         if (bg != null) {
             bg.setBounds(
                 getPaddingLeft(),
-                getPaddingTop(),
+                getPaddingTop() + pillInsetY,
                 getWidth() - getPaddingRight() - closeSlot,
-                getHeight() - getPaddingBottom()
+                getHeight() - getPaddingBottom() - pillInsetY
             );
             bg.draw(canvas);
         }
         if (blurredBackgroundDrawable != null) {
             blurredBackgroundDrawable.setBounds(
                     getPaddingLeft() - dp(4),
-                    getPaddingTop() - dp(4),
+                    getPaddingTop() + pillInsetY - dp(4),
                     getWidth() - getPaddingRight() - closeSlot + dp(4),
-                    (getHeight() - getPaddingBottom()) + dp(4));
+                    (getHeight() - getPaddingBottom() - pillInsetY) + dp(4));
             blurredBackgroundDrawable.draw(canvas);
         }
         // Stuffygram: the close (or the menu) button is a glass pill of its own
@@ -247,7 +249,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
             final View anchor = close ? closeIcon : menuIconImageView;
             final float alpha = anchor.getAlpha();
             if (alpha > 0 && anchor.getVisibility() == VISIBLE) {
-                final int r = dp(16);
+                final int r = dp(18);
                 final int cx = anchor.getLeft() + anchor.getMeasuredWidth() / 2;
                 final int cy = anchor.getTop() + anchor.getMeasuredHeight() / 2;
                 closeButtonGlass.setBounds(cx - r, cy - r, cx + r, cy + r);
@@ -263,14 +265,14 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     }
 
     public void setupBlurredBackground(BlurredBackgroundDrawable drawable) {
-        drawable.setRadius(dp(20));
+        drawable.setRadius(dp(18));
         drawable.setPadding(dp(4));
         blurredBackgroundDrawable = drawable;
     }
 
     /** Stuffygram: the glass of the close (or the menu) button: a round pill of its own, apart from the field's one. */
     public void setupCloseButtonGlass(BlurredBackgroundDrawable drawable) {
-        drawable.setRadius(dp(16));
+        drawable.setRadius(dp(18));
         drawable.setPadding(dp(4));
         closeButtonGlass = drawable;
         invalidate();
