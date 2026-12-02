@@ -1384,7 +1384,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     /** Кадр ряби: стекло перерисовывается с новым ходом волны. */
-    void onRippleFrame() {
+    public void onRippleFrame() {
         if (impl != null) {
             impl.invalidate();
         }
