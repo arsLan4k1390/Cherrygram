@@ -76,7 +76,7 @@ public final class StuffyTranscriber {
             return;
         }
 
-        final int key = android.util.Objects.hash(account, messageObject.getDialogId(), messageObject.getId());
+        final int key = java.util.Objects.hash(account, messageObject.getDialogId(), messageObject.getId());
         if (!inProgress.add(key)) {
             return;
         }
