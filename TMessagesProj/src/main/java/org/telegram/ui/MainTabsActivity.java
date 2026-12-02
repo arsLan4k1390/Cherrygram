@@ -414,6 +414,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         tabsView = new MainTabsLayout(context, resourceProvider);
         tabsView.setForMainTabsCG(true);
+        // Cherrygram: the selected tab's pill travels between the tabs
+        tabsView.setSlidingSelector(true);
         tabsView.setClipChildren(false);
         tabsView.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4));
         tabsView.setMaxWidth(dp(328 + DialogsActivity.MAIN_TABS_MARGIN * 2));
@@ -912,11 +914,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         return btn;
     }
 
+    /** Cherrygram: the pages are being dragged by finger (see {@link #selectTab}) */
+    private boolean pagesDragging;
+
     @Override
     protected void onViewPagerScrollEnd() {
         if (tabsView != null) {
-            selectTab(viewPager.getCurrentPosition(), true);
+            pagesDragging = false;
             setGestureSelectedOverride(0, false);
+            selectTab(viewPager.getCurrentPosition(), true);
         }
         blur3_invalidateBlur();
 
@@ -945,6 +951,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         if (tabsView != null) {
             final float position = viewPager.getPositionAnimated();
+            pagesDragging = isDragByGesture;
             setGestureSelectedOverride(position, isDragByGesture);
             if (isDragByGesture) {
                 selectTab(Math.round(position), true);
@@ -1684,6 +1691,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             tabsView.setViewVisible(view, true, false);
         }
 
+        // Cherrygram: the pill belongs to the layout, not to the tabs
+        tabsView.setSlidingSelector(true);
+
         MainTabsManager.TabType[] typesToIgnore = {
                 MainTabsManager.TabType.CHATS,
                 MainTabsManager.TabType.CONTACTS,
@@ -1722,12 +1732,24 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         for (int a = 0; a < tabs.length; a++) {
             tabs[a].setSelected(a == position, animated);
         }
+        // Cherrygram: slide the pill over to the newly selected tab (while the pages are dragged by finger
+            // the pill follows the pages, see setGestureSelectedOverride)
+        if (tabsView != null && !pagesDragging) {
+            tabsView.setSelectorPosition(position, animated);
+        }
     }
 
     public void setGestureSelectedOverride(float value, boolean allow) {
         for (int a = 0; a < tabs.length; a++) {
             final float visibility = Math.max(0, 1f - Math.abs(a - value));
             tabs[a].setGestureSelectedOverride(visibility, allow);
+        }
+        // Cherrygram: while the pages are dragged by finger, the pill follows them
+        if (tabsView != null) {
+            tabsView.setSelectorDragging(allow);
+            if (allow) {
+                tabsView.setSelectorPosition(value, false);
+            }
         }
         tabsView.invalidate();
     }

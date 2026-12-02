@@ -6,6 +6,7 @@
     <string name="English">Английский</string>
     <string name="LanguageNameInEnglish">Russian</string>
     <string name="LanguageCode">ru</string>
+    <string name="Chats">Чаты</string>
     <string name="ContinueOnThisLanguage">Продолжить на русском</string>
     <!--signin view-->
     <string name="YourPhone">Ваш телефон</string>

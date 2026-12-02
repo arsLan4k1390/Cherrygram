@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.messenger.AndroidUtilities;
@@ -36,6 +37,9 @@ import org.telegram.ui.Components.ClickableAnimatedTextView;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LoadingDrawable;
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.ui.Stories.StoriesController;
 import org.telegram.ui.Stories.StoriesListPlaceProvider;
 
@@ -50,6 +54,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
 
     private final TextView headerView;
     private final AnimatedTextView subscribersView;
+    private final LinearLayout headerLayout;
 
     public final DialogCell dialogCell;
 
@@ -60,7 +65,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
         this.isFromUser = isFromUser;
         this.isFromGroup = isFromGroup;
 
-        LinearLayout headerLayout = new LinearLayout(context);
+        headerLayout = new LinearLayout(context);
         headerLayout.setOrientation(LinearLayout.HORIZONTAL);
         addView(headerLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL_HORIZONTAL | Gravity.TOP, 16.66f, 11.6f, 16.66f, 0));
 
@@ -149,8 +154,47 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
     private AnimatedFloat loadingAlpha = new AnimatedFloat(320, CubicBezierInterpolator.EASE_OUT_QUINT);
     private final LoadingDrawable loadingDrawable;
 
+    /** Cherrygram start */
+    /** The header ("CHANNEL" + the subscribers count) on a glass block of its own, apart from the channel below. */
+    @Nullable
+    private BlurredBackgroundDrawable headerGlass;
+    private float headerGlassRadius;
+
+    public void setHeaderGlassFactory(@Nullable BlurredBackgroundDrawableViewFactory factory) {
+        headerGlass = factory != null ? factory.create(this, BlurredBackgroundProviderImpl.topPanel(resourcesProvider)) : null;
+        if (headerGlass != null) {
+            headerGlass.setPadding(dp(4)); // see drawHeaderGlass
+        }
+        headerGlassRadius = 0;
+        invalidate();
+    }
+
+    private void drawHeaderGlass(Canvas canvas) {
+        if (headerGlass == null) {
+            return;
+        }
+        final float radius = dp(12);
+        if (headerGlassRadius != radius) {
+            headerGlassRadius = radius;
+            headerGlass.setRadius(radius);
+        }
+        // the drawable insets its bounds by the padding (the padding only widens the blurred source),
+        // so the block is the header grown by 8dp sideways and 4dp vertically, the bounds by the padding more
+        final int pad = dp(4);
+        AndroidUtilities.rectTmp.set(
+            headerLayout.getLeft() - dp(8) - pad,
+            headerLayout.getTop() - dp(4) - pad,
+            headerLayout.getRight() + dp(8) + pad,
+            headerLayout.getBottom() + dp(4) + pad
+        );
+        headerGlass.setBounds((int) AndroidUtilities.rectTmp.left, (int) AndroidUtilities.rectTmp.top, (int) Math.ceil(AndroidUtilities.rectTmp.right), (int) Math.ceil(AndroidUtilities.rectTmp.bottom));
+        headerGlass.draw(canvas);
+    }
+    /** Cherrygram finish */
+
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        drawHeaderGlass(canvas); // Cherrygram
         super.dispatchDraw(canvas);
 
         float loading = loadingAlpha.set(this.loading);
@@ -421,6 +465,9 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
                 Theme.multAlpha(Theme.getColor(Theme.key_listSelector, resourcesProvider), 1.25f),
                 Theme.multAlpha(Theme.getColor(Theme.key_listSelector, resourcesProvider), .8f)
         );
+        if (headerGlass != null) { // Cherrygram
+            headerGlass.updateColors();
+        }
         dialogCell.invalidate();
     }
     @Override

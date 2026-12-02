@@ -12802,6 +12802,44 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         return simpleOptionsItem != null && canShowSearchItem() && !isArchivedOnlyStoriesView() && hasPhotoVideoOptions(getClosestTab());
     }
 
+    /** Cherrygram start */
+    /**
+     * Whether the search of the media can be opened from outside of the header (the bottom row of the profile):
+     * the header keeps only its back button, the search field still grows there.
+     */
+    public boolean canOpenSearchFromOutside() {
+        return simpleActionBar != null && searchItem != null && canShowSearchItem() && !isSearchingStories() && !isReordering() && isSearchItemVisible(getClosestTab());
+    }
+
+    /** Opens the search field of the media from the bottom row of the profile; false when there is nothing to search in. */
+    public boolean openSearchFromOutside() {
+        if (!canOpenSearchFromOutside()) {
+            return false;
+        }
+        // the field of the media is the one of the header (another search item may have taken its place)
+        searchItem.setIsSearchField(true);
+        return simpleActionBar.openSearchField(true, true);
+    }
+
+    /**
+     * The options of the current tab as a bubble over <code>anchor</code> (the bottom row of the profile), the same
+     * options the header's pill used to open; false when the tab has none.
+     */
+    public boolean showSimpleOptionsFromOutside(View anchor) {
+        if (simpleOptionsItem == null || profileActivity == null || !hasSimpleOptions() || isReordering()) {
+            return false;
+        }
+        final ItemOptions options = ItemOptions.makeOptions(profileActivity, anchor);
+        options.setDismissWithButtons(false);
+        if (!fillOptions(getClosestTab(), popupOptions(options))) {
+            return false;
+        }
+        options.setOnTopOfScrim();
+        options.setDimAlpha(0).show();
+        return true;
+    }
+    /** Cherrygram finish */
+
     private void checkSimpleMenuItems(boolean animated) {
         checkSimpleMenuItems(animated, animated);
     }

@@ -152,6 +152,7 @@
     <string name="CG_SaveSticker">Save sticker</string>
     <string name="CG_StickerSavedHint">Sticker saved to downloads</string>
     <string name="CG_CopySetId">Copy set ID</string>
+    <string name="CG_ProfileActionMore">More</string>
     <string name="CG_ExportSettings">Export settings</string>
     <string name="CG_ImportSettings">Import settings</string>
     <string name="CG_ImportSettingsAlert">Overwrite the settings\? Importing settings from unknown sources may result in the app not working.</string>
@@ -242,7 +243,8 @@
     <string name="AppIconStuffygramSunset">Sunset</string>
     <string name="AppIconStuffygramLilac">Lilac</string>
     <string name="AppIconStuffygramPalms">Palms</string>
-    <string name="AppIconStuffygramWinter">Winter</string>
+    <string name="AppIconStuffygramDefault">Default</string>
+    <string name="AppIconStuffygramWinter">New Year</string>
     <string name="AP_AppIcon_Hint">Tap an icon to preview it. The icon changes only after you tap Apply.</string>
     <string name="AP_AppIcon_Current_Desc">This icon is already in use.</string>
     <string name="AP_IconReplacement_Solar">Solar Icons by @Design480</string>

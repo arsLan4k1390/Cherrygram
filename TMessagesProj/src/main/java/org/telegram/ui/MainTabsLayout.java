@@ -238,12 +238,24 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
         checkVisualWidth();
+        applyPendingSelectorPosition();
     }
 
     @Override
     protected void onItemsChanged() {
         super.onItemsChanged();
         checkVisualWidth();
+        // Cherrygram: the tabs are rearranging, keep the pill under the selected one
+        applyPendingSelectorPosition();
+    }
+
+    @Override
+    public void setViewVisible(View child, boolean visible, boolean animated) {
+        super.setViewVisible(child, visible, animated);
+        // Cherrygram: a tab that just became visible must not draw its own pill, the layout draws it
+        if (slidingSelector && child instanceof GlassTabView) {
+            ((GlassTabView) child).setSkipDrawSelector(true);
+        }
     }
 
     private void checkVisualWidth() {
@@ -290,6 +302,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
     private boolean drawCustomSelector;
     private void setSkipDrawSelector(boolean skipDrawSelector) {
+        if (slidingSelector) {
+            // Cherrygram: the pill is always drawn by the layout, so it can travel between the tabs
+            skipDrawSelector = true;
+        }
         drawCustomSelector = skipDrawSelector;
         if (drawCustomSelector) {
             selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
@@ -316,6 +332,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         if (drawCustomSelector) {
+            if (slidingSelector) {
+                // Cherrygram: the pill is always ours here, keep its color up to date with the theme
+                selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
+            }
             final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
             final float sWidth = getInterpolatedWidthByX(x, this);
             final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
@@ -736,6 +756,120 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             requestLayout();
         }
     }
+
+    /**
+     * The selected tab's pill slides from the tab it left to the tab it went to (and follows the finger while
+     * the pages are dragged) instead of fading out in one place and fading in in another.
+     */
+    private boolean slidingSelector;
+    private boolean hasSelectorPosition;
+    private float selectorPosition;
+    /** the pages are being dragged by finger: the pill follows them instead of springing */
+    private boolean selectorDragging;
+
+    public void setSlidingSelector(boolean enabled) {
+        slidingSelector = enabled;
+        if (enabled) {
+            // also for the tabs added after this call
+            setSkipDrawSelector(true);
+        }
+    }
+
+    private View visibleTabAt(int index) {
+        int seen = 0;
+        for (int a = 0, N = getChildCount(); a < N; a++) {
+            final View child = getChildAt(a);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            if (seen == index) return child;
+            seen++;
+        }
+        return null;
+    }
+
+    private int visibleTabsCount() {
+        int count = 0;
+        for (int a = 0, N = getChildCount(); a < N; a++) {
+            if (getChildAt(a).getVisibility() == View.VISIBLE) count++;
+        }
+        return count;
+    }
+
+    private float getXForPosition(float position) {
+        final int count = visibleTabsCount();
+        if (count == 0) return 0;
+        position = Math.max(0, Math.min(count - 1, position));
+        final int leftIndex = (int) Math.floor(position);
+        final int rightIndex = Math.min(count - 1, leftIndex + 1);
+        final View left = visibleTabAt(leftIndex);
+        final View right = visibleTabAt(rightIndex);
+        if (left == null) return 0;
+        if (right == null || right == left) return left.getLeft() + left.getMeasuredWidth() / 2f;
+        return lerp(left.getLeft() + left.getMeasuredWidth() / 2f, right.getLeft() + right.getMeasuredWidth() / 2f, position - leftIndex);
+    }
+
+    /** Places the pill at a (possibly fractional) tab position; the travel is a spring when <code>animated</code>. */
+    public void setSelectorPosition(float position, boolean animated) {
+        if (!slidingSelector) return;
+        selectorPosition = position;
+        hasSelectorPosition = true;
+        if (getWidth() == 0 || getChildCount() == 0) {
+            return; // applied once laid out, see onLayout
+        }
+        if (animated && !selectorDragging) {
+            animatedLongSelectedViewOffsetX = 0;
+            selectedTabPositionOffsetX.animateToFinalPosition(0);
+            selectedTabPositionX.animateToFinalPosition(getXForPosition(position));
+        } else {
+            selectedTabPositionX.cancel();
+            selectedTabPositionOffsetX.cancel();
+            animatedLongSelectedViewCenterX = getXForPosition(position);
+            animatedLongSelectedViewOffsetX = 0;
+            invalidate();
+        }
+    }
+
+    /**
+     * Tells the layout that the pages are dragged by finger (<code>dragging</code>) or that the drag is over. When the
+     * drag is over the pill springs onto the tab the pages have snapped to.
+     */
+    public void setSelectorDragging(boolean dragging) {
+        if (!slidingSelector || selectorDragging == dragging) return;
+        selectorDragging = dragging;
+        if (dragging) {
+            selectedTabPositionX.cancel();
+            selectedTabPositionOffsetX.cancel();
+        } else if (hasSelectorPosition && getWidth() != 0 && !isInLongPress) {
+            selectedTabPositionOffsetX.animateToFinalPosition(0);
+            selectedTabPositionX.animateToFinalPosition(getXForPosition(selectorPosition));
+        }
+    }
+
+    /**
+     * After a layout pass (or while the tabs rearrange) the pill is put back under the really selected tab, so it
+     * never drifts from the selection (a long press on the bar moves it on its own).
+     */
+    private void applyPendingSelectorPosition() {
+        if (!slidingSelector || isInLongPress) return;
+        if (selectedTabPositionX.isRunning() || selectorDragging) return;
+        final View selected = findSelectedTab();
+        if (selected == null) return;
+        int index = 0;
+        for (int a = 0, N = getChildCount(); a < N; a++) {
+            final View child = getChildAt(a);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            if (child == selected) break;
+            index++;
+        }
+        selectorPosition = index;
+        hasSelectorPosition = true;
+        final float x = selected.getX() + selected.getWidth() / 2f;
+        selectedTabPositionX.cancel();
+        selectedTabPositionOffsetX.cancel();
+        animatedLongSelectedViewOffsetX = 0;
+        animatedLongSelectedViewCenterX = x;
+        invalidate();
+    }
+    /** Cherrygram finish */
 
     private void onMeasureMainTabsCG(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);

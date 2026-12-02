@@ -630,6 +630,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int enable_no_forwards = 46;
     private final static int disable_no_forwards = 47;
     private final static int send_money = 48;
+    /** Cherrygram: "Message" of the profile's menu (the bottom row is Call / Sound / Search / More) */
+    private final static int send_message = 49;
 
     private Rect rect = new Rect();
 
@@ -2334,6 +2336,93 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return true;
     }
 
+    /** Cherrygram: the search of the bottom row opens the search field of the media (it grows in the header) */
+    private void onActionsSearchClicked() {
+        if (isPulledDown) {
+            return;
+        }
+        if (searchItem != null) {
+            // the own profile seen from another account: its header search is the one of the settings
+            simpleActionBar.openSearchField(true, true);
+            return;
+        }
+        if (sharedMediaLayout == null) {
+            return;
+        }
+        if (!mediaHeaderVisible) {
+            // the search field of the media lives in the media's header: the media come up to it first,
+            // the search opens once its header has grown (see setMediaHeaderVisible)
+            if (!sharedMediaLayout.canOpenSearchFromOutside() || listView == null || sharedMediaRow < 0) {
+                return;
+            }
+            pendingActionsSearch = true;
+            final RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(sharedMediaRow);
+            if (holder != null && holder.itemView.getTop() > 0) {
+                listView.smoothScrollBy(0, holder.itemView.getTop());
+            } else {
+                listView.smoothScrollToPosition(sharedMediaRow);
+            }
+            return;
+        }
+        sharedMediaLayout.openSearchFromOutside();
+    }
+
+    /** Cherrygram: the search of the media asked for from the bottom row while the media are still below the rows. */
+    private boolean pendingActionsSearch;
+
+    /**
+     * Cherrygram: the "more" of the bottom row. While the media fill the header it is the options of the media
+     * (as the header's ⋮ used to be), the menu of the profile otherwise.
+     */
+    private void onActionsMoreClicked() {
+        if (otherItem == null) {
+            return;
+        }
+        if (mediaHeaderVisible && sharedMediaLayout != null && sharedMediaLayout.showSimpleOptionsFromOutside(actionsView)) {
+            return;
+        }
+        showProfileMenuFromActions();
+    }
+
+    /**
+     * Cherrygram: the menu of the profile (the sub items of the header's ⋮, which is hidden now) as a bubble
+     * growing from the bottom row. The ⋮ itself is never laid out, so its own popup can't be anchored to it.
+     */
+    private void showProfileMenuFromActions() {
+        final ActionBar.ActionBarMenuOnItemClick listener = actionBar == null ? null : actionBar.getActionBarMenuOnItemClick();
+        if (actionsView == null || listener == null) {
+            otherItem.toggleSubMenu();
+            return;
+        }
+        final ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout = otherItem.getPopupLayout();
+        final int red = getThemedColor(Theme.key_text_RedRegular);
+        final int redBold = getThemedColor(Theme.key_text_RedBold);
+        final ItemOptions options = ItemOptions.makeOptions(this, actionsView);
+        options.setLongPressSelectionEnabled(false);
+        // the "more" is the last of the row: the bubble hangs on the right edge of the row, right over that button
+        options.setGravity(Gravity.RIGHT);
+        boolean hasItems = false;
+        for (int i = 0, N = popupLayout.getItemsCount(); i < N; i++) {
+            final View child = popupLayout.getItemAt(i);
+            if (!(child instanceof ActionBarMenuSubItem) || child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            final ActionBarMenuSubItem item = (ActionBarMenuSubItem) child;
+            final CharSequence text = item.getTextView() != null ? item.getTextView().getText() : null;
+            if (TextUtils.isEmpty(text)) {
+                continue;
+            }
+            final int id = (Integer) item.getTag();
+            final int textColor = item.getTextView().getCurrentTextColor();
+            final boolean isRed = textColor == red || textColor == redBold;
+            options.add(item.getIconResId(), text, isRed, () -> listener.onItemClick(id));
+            hasItems = true;
+        }
+        if (hasItems) {
+            options.show();
+        }
+    }
+
     private void setActionsMode() {
         if (actionsView == null) return;
 
@@ -2808,6 +2897,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 } else if (id == call_item || id == video_call_item) {
                     onCallClicked(id == video_call_item);
+                } else if (id == send_message) {
+                    if (isTopic) {
+                        openTopic();
+                    } else {
+                        openChat();
+                    }
                 } else if (id == search_members) {
                     Bundle args = new Bundle();
                     args.putLong("chat_id", chatId);
@@ -3881,7 +3976,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             balanceView = new ProfileBalanceView(context, resourcesProvider);
             musicView.setTrailingView(balanceView);
             if (buttonsGlass != null) {
-                musicView.setGlassFactory(buttonsGlass.actionsFactory);
+                musicView.setGlassFactory(buttonsGlass.pillFactory); // Cherrygram: the voluminous glass of the pill
             }
             balanceView.setOnClickListener(v -> {
                 if (userInfo != null && userInfo.wallet_card != null && getParentActivity() != null) {
@@ -4038,6 +4133,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         break;
                     case ProfileActionsView.KEY_SETTINGS:
                         presentFragment(new SettingsActivity());
+                        break;
+                    // Cherrygram: Search and More of the bottom row
+                    case ProfileActionsView.KEY_SEARCH:
+                        onActionsSearchClicked();
+                        break;
+                    case ProfileActionsView.KEY_MORE:
+                        onActionsMoreClicked();
                         break;
                 }
             });
@@ -6600,7 +6702,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (searchItem != null) {
             searchItem.setAlpha(1.0f - value);
             searchItem.setScaleY(1.0f - value);
-            searchItem.setVisibility(View.VISIBLE);
+            searchItem.setVisibility(View.GONE); // Cherrygram: the header has only the back button
             searchItem.setClickable(searchItem.getAlpha() > .5f);
         }
 
@@ -8213,17 +8315,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (otherItem == null) {
             return;
         }
-        // the Save button of the reordering takes the right of the header
-        final boolean profile = !mediaHeaderVisible && !(sharedMediaLayout != null && sharedMediaLayout.isReordering());
-        final boolean photo = isPulledDown;
-        setHeaderItemShown(callItem, profile && !photo && callItemVisible, animated);
-        setHeaderItemShown(videoCallItem, profile && !photo && videoCallItemVisible, animated);
-        setHeaderItemShown(editItem, profile && !photo && editItemVisible, animated);
-        // the media's ⋮ takes the place of the profile's ⋮ (both the last in the pill): the same button, nothing to animate
-        final boolean optionsSwap = sharedMediaLayout != null && sharedMediaLayout.hasSimpleOptions() && !sharedMediaLayout.isReordering();
-        setHeaderItemShown(otherItem, profile, animated && !optionsSwap);
+        // Cherrygram: the header keeps only the back button. The call, the sound, the search and the "more" are
+        // the bottom row of the profile (ProfileActionsView); the search and the options of the media open from it too.
+        setHeaderItemShown(callItem, false, animated);
+        setHeaderItemShown(videoCallItem, false, animated);
+        setHeaderItemShown(editItem, false, animated);
+        setHeaderItemShown(otherItem, false, animated);
+        setHeaderItemShown(searchItem, false, animated);
         if (sharedMediaLayout != null) {
-            sharedMediaLayout.setSimpleMenuItemsAllowed(mediaHeaderVisible, animated, animated && !optionsSwap);
+            sharedMediaLayout.setSimpleMenuItemsAllowed(false, animated, animated);
         }
     }
 
@@ -8255,7 +8355,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             actionsView.setGlassFactory(buttonsGlass.actionsFactory);
         }
         if (musicView != null) {
-            musicView.setGlassFactory(buttonsGlass.actionsFactory);
+            musicView.setGlassFactory(buttonsGlass.pillFactory); // Cherrygram: the voluminous glass of the pill
         }
         simpleActionBar.setButtonsGlass(buttonsGlass.headerFactory);
         simpleActionBar.setMenuGlassStroke(false);
@@ -8360,6 +8460,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         mediaHeaderVisible = visible;
         checkPagesVisibleOverscan();
+        if (visible && pendingActionsSearch) {
+            // Cherrygram: the search asked for from the bottom row opens once the media's header has grown
+            pendingActionsSearch = false;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (mediaHeaderVisible && sharedMediaLayout != null) {
+                    sharedMediaLayout.openSearchFromOutside();
+                }
+            });
+        }
         if (headerAnimatorSet != null) {
             headerAnimatorSet.cancel();
         }
@@ -11864,7 +11973,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             actionsView.updatePosition(listView.getMeasuredWidth(), cgActionsHeight());
         } else {
             actionsView.clipHeight = -1;
-            float bottom = extraHeight + newTop - dp(hasMusic || hasBalance ? 25 : 0);
+            // Cherrygram: the row of the buttons is the lowest one, the music/balance pill is above it
+            float bottom = extraHeight + newTop;
             float height = Math.min(cgActionsHeight(), bottom - newTop);
             actionsView.updatePosition(bottom - height, height);
         }
@@ -11898,7 +12008,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
 
 //            musicView.clipHeight = -1;
-            float bottom = extraHeight + newTop + cgActionsHeight();
+            // Cherrygram: the pill is right above the row of the buttons
+            float bottom = extraHeight + newTop;
             float height = Math.min(getActionsExtraHeight(), bottom - newTop);
             musicView.updatePosition(bottom - height, height - cgActionsHeight());
         }
@@ -12698,6 +12809,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     callItemVisible = true;
                     videoCallItemVisible = userInfo.video_calls_available;
                 }
+                // Cherrygram: the bottom row is Call / Sound / Search / More, so "Message" and "Video call" live in the menu
+                otherItem.addSubItem(send_message, R.drawable.filled_profile_message_24, LocaleController.getString(R.string.ProfileActionsMessage));
+                if (videoCallItemVisible) {
+                    otherItem.addSubItem(video_call_item, R.drawable.profile_video, LocaleController.getString(R.string.VideoCall));
+                }
                 if (isBot || getContactsController().contactsDict.get(userId) == null) {
                     if (MessagesController.isSupportUser(user)) {
                         if (userBlocked) {
@@ -13137,7 +13253,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         float offset = extraHeight;
         searchListView.setTranslationY(offset);
         searchListView.setVisibility(View.VISIBLE);
-        searchItem.setVisibility(View.VISIBLE);
+        searchItem.setVisibility(View.GONE); // Cherrygram: the header has only the back button
 
         listView.setVisibility(View.VISIBLE);
 
@@ -13150,9 +13266,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         actionBar.onSearchFieldVisibilityChanged(searchTransitionProgress > 0.5f);
         int itemVisibility = searchTransitionProgress > 0.5f ? View.VISIBLE : View.GONE;
         if (otherItem != null) {
-            otherItem.setVisibility(itemVisibility);
+            otherItem.setVisibility(View.GONE); // Cherrygram: the header has only the back button
         }
-        searchItem.setVisibility(itemVisibility);
+        searchItem.setVisibility(View.GONE); // Cherrygram: the header has only the back button
 
         searchItem.getSearchContainer().setVisibility(searchTransitionProgress > 0.5f ? View.GONE : View.VISIBLE);
         searchListView.setEmptyView(emptyView);
@@ -13203,10 +13319,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             searchItem.getSearchContainer().setVisibility(searchTransitionProgress < 0.5f ? View.VISIBLE : View.GONE);
             int visibility = searchTransitionProgress > 0.5f ? View.VISIBLE : View.GONE;
             if (otherItem != null) {
-                otherItem.setVisibility(visibility);
+                otherItem.setVisibility(View.GONE); // Cherrygram: the header has only the back button
                 otherItem.setAlpha(progressHalf);
             }
-            searchItem.setVisibility(visibility);
+            searchItem.setVisibility(View.GONE); // Cherrygram: the header has only the back button
 
             actionBar.onSearchFieldVisibilityChanged(searchTransitionProgress < 0.5f);
 
@@ -13272,9 +13388,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         if (otherItem != null) {
             otherItem.setAlpha(1f);
-            otherItem.setVisibility(hide);
+            otherItem.setVisibility(View.GONE); // Cherrygram: the header has only the back button
         }
-        searchItem.setVisibility(hide);
+        searchItem.setVisibility(View.GONE); // Cherrygram: the header has only the back button
 
         avatarImage.setAlpha(1f);
         avatarContainer.setAlpha(1f);
@@ -13865,12 +13981,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, resourcesProvider);
                     break;
                 case VIEW_TYPE_CHANNEL:
-                    view = new ProfileChannelCell(ProfileActivity.this, userInfo != null, !ChatObject.isChannelCG(currentChat), resourcesProvider) {
+                    final ProfileChannelCell channelCell = new ProfileChannelCell(ProfileActivity.this, userInfo != null, !ChatObject.isChannelCG(currentChat), resourcesProvider) {
                         @Override
                         public int processColor(int color) {
                             return dontApplyPeerColor(color, false);
                         }
                     };
+                    // Cherrygram: "CHANNEL" with the subscribers count is a glass block of its own
+                    channelCell.setHeaderGlassFactory(getBaseSimpleGlass().factory);
+                    view = channelCell;
                     break;
                 case VIEW_TYPE_BOT_APP:
                     FrameLayout frameLayout = new FrameLayout(mContext);

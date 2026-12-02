@@ -18,7 +18,6 @@ import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
-import android.graphics.Region;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -39,7 +38,6 @@ public class LauncherIconDrawable extends Drawable {
     private final Drawable foreground;
     private final Path shape = new Path();
     private final int size;
-    private boolean squareMask;
     private final Path outside = new Path();
     private Paint maskPaint;
 
@@ -72,27 +70,14 @@ public class LauncherIconDrawable extends Drawable {
     protected void onBoundsChange(@NonNull Rect bounds) {
         super.onBoundsChange(bounds);
         shape.rewind();
+        // Cherrygram: the previews always get their own rounded mask (a squircle), whatever the launcher's is,
+        // so the icons never show as plain squares in the selector.
+        addSquircle(shape, bounds);
+        outside.set(shape);
+        outside.setFillType(Path.FillType.INVERSE_WINDING);
         if (adaptive != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             adaptive.setBounds(bounds);
-            Path mask = ((AdaptiveIconDrawable) adaptive).getIconMask();
-            squareMask = isSquare(mask, bounds);
-            if (squareMask) {
-                addSquircle(shape, bounds);
-                outside.set(shape);
-                outside.setFillType(Path.FillType.INVERSE_WINDING);
-            } else {
-                shape.set(mask);
-            }
-        } else {
-            shape.addCircle(bounds.exactCenterX(), bounds.exactCenterY(), Math.min(bounds.width(), bounds.height()) / 2f, Path.Direction.CW);
         }
-    }
-
-    private static boolean isSquare(Path mask, Rect bounds) {
-        Region region = new Region();
-        region.setPath(mask, new Region(bounds));
-        int inset = Math.max(1, Math.round(bounds.width() * 0.03f));
-        return region.contains(bounds.left + inset, bounds.top + inset);
     }
 
     private static void addSquircle(Path path, Rect bounds) {
@@ -118,7 +103,7 @@ public class LauncherIconDrawable extends Drawable {
     @Override
     public void draw(@NonNull Canvas canvas) {
         if (adaptive != null) {
-            if (!squareMask || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 adaptive.draw(canvas);
                 return;
             }
@@ -149,8 +134,12 @@ public class LauncherIconDrawable extends Drawable {
         Rect bounds = getBounds();
         if (foreground == null) {
             if (background != null) {
+                // a bare bitmap icon (no foreground layer): round it like the launcher would
+                canvas.save();
+                canvas.clipPath(shape);
                 background.setBounds(bounds);
                 background.draw(canvas);
+                canvas.restore();
             }
             return;
         }

@@ -206,14 +206,27 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
 
     private Drawable bg;
 
+    /** Cherrygram start */
+    /**
+     * Width of the slot on the right where the close (or menu) button lives. The button is a separate element there:
+     * the pill of the field ends before it (between the button and the additional icons), so the button has a
+     * transparent background of its own.
+     */
+    private float getCloseSlotWidth() {
+        return dp(36) * Math.max(animatorCloseIconVisible.getFloatValue(), animatorMenuIconVisible.getFloatValue());
+    }
+    /** Cherrygram finish */
+
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         canvas.save();
+        // Cherrygram: leave the close button outside of the pill
+        final int closeSlot = (int) getCloseSlotWidth();
         if (bg != null) {
             bg.setBounds(
                 getPaddingLeft(),
                 getPaddingTop(),
-                getWidth() - getPaddingRight(),
+                getWidth() - getPaddingRight() - closeSlot,
                 getHeight() - getPaddingBottom()
             );
             bg.draw(canvas);
@@ -222,7 +235,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
             blurredBackgroundDrawable.setBounds(
                     getPaddingLeft() - dp(4),
                     getPaddingTop() - dp(4),
-                    getWidth() - getPaddingRight() + dp(4),
+                    getWidth() - getPaddingRight() - closeSlot + dp(4),
                     (getHeight() - getPaddingBottom()) + dp(4));
             blurredBackgroundDrawable.draw(canvas);
         }
@@ -371,12 +384,14 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         if (id == ANIMATOR_ID_CLOSE_BUTTON_VISIBLE) {
             FragmentFloatingButton.setAnimatedVisibility(closeIcon, factor);
             closeIcon.setRotation((1 - factor) * 90);
+            invalidate(); // Cherrygram: the pill follows the close button slot
         } else if (id == ANIMATOR_ID_SEARCH_ICON_VISIBLE) {
             FragmentFloatingButton.setAnimatedVisibility(searchIcon, factor);
         } else if (id == ANIMATOR_ID_SEARCH_FILTERS_WIDTH) {
             checkUi_editTextPaddings();
         } else if (id == ANIMATOR_ID_MENU_BUTTON_VISIBLE) {
             FragmentFloatingButton.setAnimatedVisibility(menuIconImageView, factor);
+            invalidate(); // Cherrygram: the pill follows the menu button slot
         }
     }
 

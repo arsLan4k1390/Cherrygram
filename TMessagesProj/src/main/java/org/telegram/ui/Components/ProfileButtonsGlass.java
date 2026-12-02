@@ -89,6 +89,8 @@ public final class ProfileButtonsGlass {
     public final BlurredBackgroundDrawableViewFactory actionsFactory;
     /** The header's buttons: the lens of the simple screens, their glass once the header is one. */
     public final BlurredBackgroundDrawableViewFactory headerFactory;
+    /** Cherrygram: the pill of the song and the stars balance: the photo's source like the buttons', the lens allowed. */
+    public final BlurredBackgroundDrawableViewFactory pillFactory;
     /** The menus of the header's buttons: the glass of the button going over to the frosted glass of the open menu. */
     public final BlurredBackgroundDrawableViewFactory menuFactory;
     public final GlassSourceCrossfade menuSource;
@@ -117,6 +119,9 @@ public final class ProfileButtonsGlass {
         actionsFactory = createFactory(engine, actionsSource);
         headerFactory = createFactory(engine, headerSource);
         headerFactory.setLiquidGlassEffectAllowed(true);
+
+        pillFactory = createFactory(engine, actionsSource);
+        pillFactory.setLiquidGlassEffectAllowed(true);
 
         menuSource = new GlassSourceCrossfade(headerSource, new SettingsSource(simpleGlass.frostedFactory));
         menuFactory = createFactory(engine, menuSource);

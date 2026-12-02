@@ -150,6 +150,7 @@
     <string name="CG_SaveSticker">Сохранить стикер</string>
     <string name="CG_StickerSavedHint">Стикер сохранен в загрузки</string>
     <string name="CG_CopySetId">Скопировать ID набора</string>
+    <string name="CG_ProfileActionMore">Ещё</string>
     <string name="CG_ExportSettings">Экспорт настроек</string>
     <string name="CG_ImportSettings">Импорт настроек</string>
     <string name="CG_ImportSettingsAlert">Перезаписать настройки приложения\? Импорт настроек из ненадежных источников может привести к неработоспособности приложения.</string>
@@ -597,7 +598,8 @@
 
 
     <string name="AppIconStuffygramSunset">Закат</string>
-    <string name="AppIconStuffygramLilac">Сиреневая</string>
+    <string name="AppIconStuffygramLilac">Сирень</string>
     <string name="AppIconStuffygramPalms">Пальмы</string>
-    <string name="AppIconStuffygramWinter">Зима</string>
+    <string name="AppIconStuffygramDefault">По умолчанию</string>
+    <string name="AppIconStuffygramWinter">Новогодняя</string>
 </resources>

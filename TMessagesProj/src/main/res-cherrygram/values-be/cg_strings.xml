@@ -249,7 +249,7 @@
     <!--Stuffygram screens-->
 
     <string name="AppIconStuffygramSunset">Заход сонца</string>
-    <string name="AppIconStuffygramLilac">Бэзавая</string>
+    <string name="AppIconStuffygramLilac">Сірэнь</string>
     <string name="AppIconStuffygramPalms">Пальмы</string>
-    <string name="AppIconStuffygramWinter">Зіма</string>
+    <string name="AppIconStuffygramWinter">Новагодняя</string>
 </resources>

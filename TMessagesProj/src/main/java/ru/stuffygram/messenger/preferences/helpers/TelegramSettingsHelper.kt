@@ -442,7 +442,7 @@ class TelegramSettingsHelper(
         items.add(
             SettingsActivity.SettingCell.Factory.of(
                 1390,
-                0xFF67666E.toInt(), 0xFF323137.toInt(),
+                IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom,
                 R.drawable.stuffy_settings_general,
                 getString(R.string.CGP_AdvancedSettings)
             )

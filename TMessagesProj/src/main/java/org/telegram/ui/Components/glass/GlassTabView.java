@@ -66,10 +66,14 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private static final int ANIMATOR_ID_IS_SELECTED = 0;
     private static final int ANIMATOR_ID_COUNTER_VISIBLE = 1;
     private static final int ANIMATOR_ID_COUNTER_ERROR = 2;
+    /** Cherrygram: the icon and the title pop when the tab gets selected */
+    private static final int ANIMATOR_ID_CONTENT_POP = 3;
 
     private final BoolAnimator isSelectedAnimator = new BoolAnimator(ANIMATOR_ID_IS_SELECTED, this, AnimatorUtils.DECELERATE_INTERPOLATOR, 320);
     private final BoolAnimator isHasCounterAnimator = new BoolAnimator(ANIMATOR_ID_COUNTER_VISIBLE, this, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
     private final BoolAnimator isHasCounterErrorAnimator = new BoolAnimator(ANIMATOR_ID_COUNTER_ERROR, this, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
+    private final FactorAnimator contentPopAnimator = new FactorAnimator(ANIMATOR_ID_CONTENT_POP, this, CubicBezierInterpolator.EASE_OUT_BACK, 380, 1f);
+    private float contentPopScale = 1f;
     private int colorSelected;
     private int colorSelectedText;
     private int colorDefault;
@@ -235,11 +239,34 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     public void setSelected(boolean selected, boolean animated) {
+        final boolean wasSelected = isSelectedAnimator.getValue();
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
         textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+
+        // Cherrygram: a little pop of the icon and the title on every selection
+        if (selected && animated && !wasSelected) {
+            contentPopAnimator.forceFactor(CG_POP_FROM_SCALE);
+            contentPopAnimator.animateTo(1f);
+        }
     }
+
+    /** Cherrygram start */
+    private static final float CG_POP_FROM_SCALE = 0.72f;
+
+    private void applyContentScale() {
+        final float scale = attachScale * contentPopScale;
+        textView.setScaleX(scale);
+        textView.setScaleY(scale);
+        imageView.setScaleX(scale);
+        imageView.setScaleY(scale);
+        if (backupImageView != null) {
+            backupImageView.setScaleX(scale);
+            backupImageView.setScaleY(scale);
+        }
+    }
+    /** Cherrygram finish */
 
     public boolean isTabSelected() {
         return isSelectedAnimator.getValue();
@@ -249,6 +276,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
         if (id == ANIMATOR_ID_IS_SELECTED) {
             applyColors();
+        } else if (id == ANIMATOR_ID_CONTENT_POP) {
+            contentPopScale = factor;
+            applyContentScale();
         }
         invalidate();
     }
@@ -521,15 +551,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     public float attachScale = 1;
     public void setAttachScale(float scale) {
-        textView.setScaleX(scale);
-        textView.setScaleY(scale);
-        imageView.setScaleX(scale);
-        imageView.setScaleY(scale);
-        if (backupImageView != null) {
-            backupImageView.setScaleX(scale);
-            backupImageView.setScaleY(scale);
-        }
         attachScale = scale;
+        applyContentScale();
         invalidate();
     }
 

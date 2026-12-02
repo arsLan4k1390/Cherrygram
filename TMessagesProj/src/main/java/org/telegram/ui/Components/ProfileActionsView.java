@@ -106,6 +106,9 @@ public class ProfileActionsView extends View {
     public static final int KEY_EDIT_USERNAME = 15;
     public static final int KEY_EDIT_INFO = 16;
     public static final int KEY_SETTINGS = 17;
+    /** Cherrygram: the row of the profile is Call / Sound / Search / More */
+    public static final int KEY_SEARCH = 18;
+    public static final int KEY_MORE = 19;
 
     private boolean isApplying;
     private boolean isNotificationsEnabled;
@@ -681,13 +684,15 @@ public class ProfileActionsView extends View {
         List<Action> out = new ArrayList<>();
         boolean join = hasJoin();
 
+        // Cherrygram: the row is the call (or the voice chat), the sound, the search and the "more" of the profile.
+        // The rest of the former buttons (message, gift, share, story, leave, stop, discuss...) live in that menu.
         switch (mode) {
             case MODE_USER:
-                insertIfAvailable(out, KEY_MESSAGE);
-                insertIfAvailable(out, KEY_NOTIFICATION);
                 insertIfAvailable(out, KEY_CALL);
-                insertIfAvailable(out, KEY_VIDEO);
-                insertIfNotAvailable(out, KEY_GIFT, KEY_VIDEO);
+                if (find(out, KEY_CALL) == null) {
+                    insertIfAvailable(out, KEY_VIDEO);
+                }
+                insertIfAvailable(out, KEY_NOTIFICATION);
                 break;
             case MODE_TOPIC:
                 insertIfAvailable(out, KEY_MESSAGE);
@@ -700,45 +705,34 @@ public class ProfileActionsView extends View {
                     insertIfAvailable(out, KEY_VOICE_CHAT);
                     insertIfNotAvailable(out, KEY_STREAM, KEY_VOICE_CHAT);
                 }
-                insertIfAvailable(out, KEY_DISCUSS);
                 insertIfAvailable(out, KEY_NOTIFICATION);
-                if (!join) {
-//                    insertIfAvailable(out, KEY_DISCUSS);
-                    insertIfNotAvailable2(out, KEY_GIFT, KEY_DISCUSS, KEY_STORY);
-                }
-                insertIfNotAvailable(out, KEY_SHARE, KEY_STORY);
                 if (join) {
                     out.add(getOrCreate(KEY_REPORT));
-                } else {
-                    insertIfAvailable(out, KEY_STORY);
-                    insertIfNotAvailable(out, KEY_LEAVE, KEY_STORY);
                 }
                 break;
             case MODE_GROUP:
-                insertIfAvailable(out, KEY_OPEN_CHANNEL);
             case MODE_FORUM:
                 if (join) {
                     insertIfAvailable(out, KEY_JOIN);
                 } else {
-                    insertIfAvailable(out, KEY_MESSAGE);
+                    insertIfAvailable(out, KEY_VOICE_CHAT);
+                    insertIfNotAvailable(out, KEY_STREAM, KEY_VOICE_CHAT);
+                    if (find(out, KEY_VOICE_CHAT) == null && find(out, KEY_STREAM) == null) {
+                        // no call to put first: the chat itself can be opened from its public profile
+                        insertIfAvailable(out, KEY_MESSAGE);
+                    }
                 }
                 insertIfAvailable(out, KEY_NOTIFICATION);
                 if (join) {
                     out.add(getOrCreate(KEY_REPORT));
-                } else {
-                    insertIfAvailable(out, KEY_VOICE_CHAT);
-                    insertIfNotAvailable(out, KEY_STREAM, KEY_VOICE_CHAT);
-                    insertIfAvailable(out, KEY_STORY);
-                    insertIfAvailable(out, KEY_LEAVE);
                 }
                 break;
             case MODE_BOT:
-                insertIfAvailable(out, KEY_MESSAGE);
                 insertIfAvailable(out, KEY_NOTIFICATION);
-                insertIfAvailable(out, KEY_SHARE);
-                out.add(getOrCreate(KEY_STOP));
                 break;
         }
+        out.add(getOrCreate(KEY_SEARCH));
+        out.add(getOrCreate(KEY_MORE));
 
         AndroidUtilities.runOnUIThread(() -> {
             int oldCount = activeCount;
@@ -869,6 +863,14 @@ public class ProfileActionsView extends View {
             case KEY_OPEN_CHANNEL:
                 newAction = new Action(ActionButton.OPEN_CHANNEL);
                 break;
+            // Cherrygram start
+            case KEY_SEARCH:
+                newAction = new Action(ActionButton.SEARCH);
+                break;
+            case KEY_MORE:
+                newAction = new Action(ActionButton.MORE);
+                break;
+            // Cherrygram finish
         }
 
         if (newAction != null) {
@@ -1213,7 +1215,10 @@ public class ProfileActionsView extends View {
         EDIT_INFO(R.string.ProfileActionsEditInfo, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
         SETTINGS(R.string.Settings, R.drawable.filled_profile_settings, R.drawable.outline_profile_settings),
         OPEN_CHANNEL(R.string.ProfileChannel, R.drawable.msg_folders_channels, R.drawable.msg_folders_channels),
-        QR_BUTTON(R.string.QrCode, R.drawable.msg_qrcode, R.drawable.msg_qrcode);
+        QR_BUTTON(R.string.QrCode, R.drawable.msg_qrcode, R.drawable.msg_qrcode),
+        // Cherrygram: Search and More of the profile's bottom row
+        SEARCH(R.string.Search, R.drawable.msg_search, R.drawable.msg_search),
+        MORE(R.string.CG_ProfileActionMore, R.drawable.ic_ab_other, R.drawable.ic_ab_other);
 
         final @StringRes int title;
         final @DrawableRes int filledIcon;

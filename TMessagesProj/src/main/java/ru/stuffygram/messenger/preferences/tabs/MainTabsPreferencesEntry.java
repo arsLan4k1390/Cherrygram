@@ -63,7 +63,13 @@ public class MainTabsPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     public boolean onFragmentCreate() {
-        tabs = new ArrayList<>(MainTabsManager.INSTANCE.getAllTabs());
+        // Cherrygram: the search is not a tab of the bottom bar anymore, so it is not offered in the editor
+        tabs = new ArrayList<>();
+        for (MainTabsManager.Tab tab : MainTabsManager.INSTANCE.getAllTabs()) {
+            if (tab.getType() != MainTabsManager.TabType.SEARCH) {
+                tabs.add(tab);
+            }
+        }
         return super.onFragmentCreate();
     }
 
@@ -199,9 +205,13 @@ public class MainTabsPreferencesEntry extends BaseCGPreferencesEntry {
 
     private void resetMainTabsOrder() {
         CherrygramAppearanceConfig.INSTANCE.setMainTabsOrder("SETTINGS,CHATS,!PROFILE,!CONTACTS,!CALLS,SEARCH");
-        CherrygramAppearanceConfig.INSTANCE.setShowSearchInTabs(true);
+        CherrygramAppearanceConfig.INSTANCE.setShowSearchInTabs(false);
         tabs.clear();
-        tabs.addAll(MainTabsManager.INSTANCE.getAllTabs());
+        for (MainTabsManager.Tab tab : MainTabsManager.INSTANCE.getAllTabs()) {
+            if (tab.getType() != MainTabsManager.TabType.SEARCH) {
+                tabs.add(tab);
+            }
+        }
         onTabsChanged();
     }
 

@@ -21,8 +21,8 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider mainTabs(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                // Let more of the enlarged, blurred capture show through the capsule.
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.68f : 0.62f;
+                // Cherrygram: let much more of the enlarged, blurred capture show through the capsule.
+                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.54f : 0.48f;
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
@@ -38,7 +38,8 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider topPanel(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.70f : 0.64f;
+                // Cherrygram: lighter tint, the same transparency as the main tabs' capsule.
+                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.56f : 0.50f;
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTopPanel, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
@@ -71,6 +72,21 @@ public class BlurredBackgroundProviderImpl {
             .setShadowLayer(0, 0, 0)
             .setStrokeWidth(0, 0)
             .build();
+    }
+
+    /**
+     * Cherrygram: the pill of the profile with the song and the stars balance: a voluminous glass over the photo,
+     * with a tint, a rim on both sides and a shadow (the action buttons next to it stay flat).
+     */
+    public static BlurredBackgroundProvider profilePill(Theme.ResourcesProvider resourcesProvider) {
+        return new BlurredBackgroundProviderBuilder(resourcesProvider)
+                .setBackgroundColor((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r), isDark ? 0.30f : 0.22f))
+                .setStrokeColorTop(0x99FFFFFF, 0x46FFFFFF)
+                .setStrokeColorBottom(0x40000000, 0x32000000)
+                .setShadowColor(0x40000000, 0x33000000)
+                .setShadowLayer(dpf2(11 / 3f), 0, dpf2(2 / 3f))
+                .setStrokeWidth(dpf2(0.6f), dpf2(0.6f))
+                .build();
     }
 
     public static BlurredBackgroundProvider emojiViewButton(Theme.ResourcesProvider resourcesProvider) {

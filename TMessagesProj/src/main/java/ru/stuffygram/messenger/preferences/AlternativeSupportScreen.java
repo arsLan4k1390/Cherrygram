@@ -23,6 +23,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.LaunchActivity;
@@ -147,12 +148,12 @@ public class AlternativeSupportScreen extends BaseCGPreferencesEntry {
         }
         if (showAds) {
             items.add(
-                    SettingsActivity.SettingCell.noMonet(SettingsActivity.SettingCell.Factory.of(
+                    SettingsActivity.SettingCell.Factory.of(
                             watchADSRow,
-                            0xFF67666E, 0xFF323137,
+                            IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom,
                             R.drawable.settings_watch_ads_filled_solar,
                             getString(R.string.CGP_ADS)
-                    ))
+                    )
                     .slug(DeeplinkHelper.DeepLinksRepo.CG_ADS)
             );
             items.add(UItem.asShadow(null));
@@ -170,7 +171,7 @@ public class AlternativeSupportScreen extends BaseCGPreferencesEntry {
             items.add(
                     SettingsActivity.SettingCell.Factory.of(
                             rateInGooglePlayRow,
-                            0xFF67666E, 0xFF323137,
+                            IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom,
                             R.drawable.settings_google_play_logo,
                             getString(R.string.DP_EnjoyingUs),
                             getString(R.string.DP_RateUs),

@@ -310,6 +310,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public static final int MAIN_TABS_HEIGHT_WITH_MARGINS = MAIN_TABS_HEIGHT + MAIN_TABS_MARGIN * 2;
     public static final int FILTER_TABS_HEIGHT = 36;
     public static final int SEARCH_TABS_HEIGHT = 36 + 7 + 7;
+    /** Cherrygram: the search tabs row is pinned to the bottom of the screen, this is its bottom margin */
+    public static final int SEARCH_TABS_BOTTOM_MARGIN = 8;
     public static final int SEARCH_FIELD_HEIGHT = 48;
 
     private static final int ANIMATOR_ID_SEARCH_VISIBLE = 1;
@@ -1302,6 +1304,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                 if (child == fragmentSearchField || child == searchTabsAndFiltersLayout || child == dialogStoriesCell) {
                     childTop = actionBar.getMeasuredHeight();
+                    if (child == searchTabsAndFiltersLayout) {
+                        // Cherrygram: the tabs row is pinned to the bottom, above the keyboard while it is open
+                        // (the keyboard covers the navigation bar, so the two never add up)
+                        childTop = H - Math.max(keyboardSize, navigationBarHeight) - height - lp.bottomMargin;
+                    }
                     if (child != fragmentSearchField && child != dialogStoriesCell && child != searchTabsAndFiltersLayout) {
                         childTop += dp(SEARCH_FIELD_HEIGHT);
                     }
@@ -3528,7 +3535,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 actionBar.setTitle(actionBarDefaultTitle = ssb, statusDrawable);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);*/
 
-                actionBar.setTitle(actionBarDefaultTitle = getString(R.string.CG_AppName), statusDrawable, true);
+                // Cherrygram: "Chats" instead of the app name above the chats list
+                actionBar.setTitle(actionBarDefaultTitle = getString(R.string.Chats), statusDrawable, true);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
             if (folderId == 0) {
@@ -4753,13 +4761,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         searchViewPagerIndex = contentView.getChildCount();
 
         searchTabsAndFiltersLayout = new SearchTabsAndFiltersLayout(getContext());
-        contentView.addView(searchTabsAndFiltersLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_TABS_HEIGHT, Gravity.TOP, 4, 0, 4, 0));
-
-        BlurredBackgroundDrawable searchTabsViewBackground = iBlur3FactoryLiquidGlass.create(searchTabsAndFiltersLayout, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
-        searchTabsViewBackground.setRadius(dp(18));
-        searchTabsViewBackground.setPadding(dp(6.666f));
+        // Cherrygram: the tabs row (Chats / Channels / Bots...) lives at the bottom of the search screen,
+        // without a panel of its own: it is transparent, only the tabs and their bubbles are drawn
+        contentView.addView(searchTabsAndFiltersLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_TABS_HEIGHT, Gravity.BOTTOM, 4, 0, 4, dp(SEARCH_TABS_BOTTOM_MARGIN)));
         searchTabsAndFiltersLayout.setPadding(0, dp(7), 0, dp(7));
-        searchTabsAndFiltersLayout.setBlurredBackground(searchTabsViewBackground);
 
         filtersView = new FiltersView(getParentActivity(), null);
         filtersView.setPadding(0, dp(3), 0, dp(3));
@@ -6651,10 +6656,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void updateContextViewPosition() {
-        float searchTabsHeight = 0;
-        if (searchTabsAndFiltersLayout != null && searchTabsAndFiltersLayout.getVisibility() != View.GONE) {
-            searchTabsHeight = searchTabsAndFiltersLayout.getMeasuredHeight();
-        }
+        // Cherrygram: the search tabs row is at the bottom now, it doesn't push the header content down
+        final float searchTabsHeight = 0;
         float storiesHeight = 0;
         if (hasStories) {
             storiesHeight = dp(DialogStoriesCell.HEIGHT_IN_DP);
@@ -12939,7 +12942,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
                 super.dispatchDraw(canvas);
-                if (searchTabsView != null || communityId != 0) {
+                // Cherrygram: the tabs are at the bottom now, the top gradient is only for the community panel
+                if (communityId != 0) {
                     final int h = dp(36 + 7 + 7 + 4);
                     final int t = actionBar.getMeasuredHeight()
                         + dp(ADDITIONAL_LIST_HEIGHT_DP)
@@ -13971,10 +13975,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void checkUi_searchPagesPaddings(boolean doNotRequestLayout) {
         if (searchViewPager != null && actionBar != null) {
-            final int bottom = AndroidUtilities.navigationBarHeight;
+            // Cherrygram: the tabs row is at the bottom now, so the pages reserve the space there
+            final int bottom = AndroidUtilities.navigationBarHeight
+                + (searchTabsView != null ? dp(SEARCH_TABS_HEIGHT + SEARCH_TABS_BOTTOM_MARGIN + 8) : 0);
             final int top = dp(ADDITIONAL_LIST_HEIGHT_DP)
                 + actionBar.getMeasuredHeight()
-                + (searchTabsView != null ? dp(50) : 0)
                 + (topPanelLayout != null ? (int) topPanelLayout.getAnimatedHeightWithPadding(dp(7)) : 0);
 
             searchViewPager.setPagesPadding(top, bottom, doNotRequestLayout);

@@ -32,6 +32,7 @@ import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.SettingsActivity;
@@ -49,8 +50,6 @@ import ru.stuffygram.messenger.core.configs.backup.BackupHelper;
 
 public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
-    private static final int ICON_TOP = 0xFF67666E;
-    private static final int ICON_BOTTOM = 0xFF323137;
 
     private final int generalRow = 1;
     private final int appearanceRow = 2;
@@ -216,7 +215,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         generalRow,
-                        ICON_TOP, ICON_BOTTOM,
+                        IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom,
                         R.drawable.stuffy_settings_general,
                         getString(R.string.AP_Header_General),
                         getString(R.string.CGP_General_Desc),
@@ -227,7 +226,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         appearanceRow,
-                        ICON_TOP, ICON_BOTTOM,
+                        IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom,
                         R.drawable.stuffy_settings_appearance,
                         getString(R.string.AP_Header_Appearance),
                         getString(R.string.CGP_Appearance_Desc),
@@ -237,7 +236,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         );
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
-                        chatsRow, ICON_TOP, ICON_BOTTOM,
+                        chatsRow, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom,
                         R.drawable.stuffy_settings_chats,
                         getString(R.string.FilterChats),
                         getString(R.string.CGP_Chats_Desc),
@@ -248,7 +247,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         cameraRow,
-                        ICON_TOP, ICON_BOTTOM,
+                        IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom,
                         R.drawable.stuffy_settings_camera,
                         getString(R.string.CP_Category_Camera),
                         getString(R.string.CGP_Camera_Desc),
@@ -259,7 +258,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         experimentalRow,
-                        ICON_TOP, ICON_BOTTOM,
+                        IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom,
                         R.drawable.stuffy_settings_experimental,
                         getString(R.string.EP_Category_Experimental) + " // W.I.P",
                         getString(R.string.CGP_Experimental_Desc),
@@ -270,7 +269,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         privacyRow,
-                        ICON_TOP, ICON_BOTTOM,
+                        IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom,
                         R.drawable.stuffy_settings_privacy,
                         getString(R.string.SettingsPrivacySecurity),
                         getString(R.string.CGP_Privacy_Desc),
@@ -281,7 +280,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         aboutRow,
-                        ICON_TOP, ICON_BOTTOM,
+                        IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom,
                         R.drawable.stuffy_settings_about,
                         getString(R.string.CGP_Header_About),
                         getString(R.string.CGP_Header_About_Desc),
@@ -293,37 +292,31 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
         items.add(UItem.asHeader(getString(R.string.DP_Support)));
         items.add(
-                SettingsActivity.SettingCell.noMonet(
-                        SettingsActivity.SettingCell.Factory.of(
-                                supportRow,
-                                ICON_TOP, ICON_BOTTOM,
-                                R.drawable.stuffy_settings_support,
-                                getString(R.string.DP_DonateBadge)
-                        )
+                SettingsActivity.SettingCell.Factory.of(
+                        supportRow,
+                        IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom,
+                        R.drawable.stuffy_settings_support,
+                        getString(R.string.DP_DonateBadge)
                 ).slug(DeeplinkHelper.DeepLinksRepo.CG_Support_Force)
         );
         if (!getConnectionsManager().isTestBackend()) {
             items.add(
-                    SettingsActivity.SettingCell.noMonet(
-                            SettingsActivity.SettingCell.Factory.of(
-                                    alternativeSupportRow,
-                                    ICON_TOP, ICON_BOTTOM,
-                                    R.drawable.stuffy_settings_stars,
-                                    getString(R.string.AS_Header)
-                            )
+                    SettingsActivity.SettingCell.Factory.of(
+                            alternativeSupportRow,
+                            IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom,
+                            R.drawable.stuffy_settings_stars,
+                            getString(R.string.AS_Header)
                     ).slug(DeeplinkHelper.DeepLinksRepo.CG_Alternative_Support)
             );
         }
         if (CherrygramFirebaseConfig.INSTANCE.getShowProxyInSettings() && CGChatMenuInjector.INSTANCE.showProxyButton()) {
             items.add(UItem.asShadow(null));
             items.add(
-                    SettingsActivity.SettingCell.noMonet(
-                            SettingsActivity.SettingCell.Factory.of(
-                                    proxyRow,
-                                    ICON_TOP, ICON_BOTTOM,
-                                    R.drawable.stuffy_settings_proxy,
-                                    getString(R.string.Proxy)
-                            )
+                    SettingsActivity.SettingCell.Factory.of(
+                            proxyRow,
+                            IconBackgroundColors.GRAY.top, IconBackgroundColors.GRAY.bottom,
+                            R.drawable.stuffy_settings_proxy,
+                            getString(R.string.Proxy)
                     )
             );
         }

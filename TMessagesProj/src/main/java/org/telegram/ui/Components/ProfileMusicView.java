@@ -39,6 +39,7 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 
 import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
@@ -228,10 +229,17 @@ public class ProfileMusicView extends View {
     private BlurredBackgroundDrawable glass;
     private float glassRadius;
 
-    /** The pill on glass, see {@link ProfileButtonsGlass#actionsFactory}. */
+    /** Cherrygram: the room the glass needs around the pill for its rim and its shadow (the drawable insets its bounds by it). */
+    private static final int PILL_GLASS_PADDING_DP = 4;
+
+    /** The pill on glass, see {@link ProfileButtonsGlass#pillFactory}. */
     public void setGlassFactory(@Nullable BlurredBackgroundDrawableViewFactory factory) {
         if (trailingView != null) trailingView.setGlassFactory(factory);
-        glass = factory != null ? factory.create(this, ProfileButtonsGlass.NO_COLORS) : null;
+        // Cherrygram: a voluminous glass of its own (a tint, a rim, a shadow), the buttons next to it stay flat
+        glass = factory != null ? factory.create(this, BlurredBackgroundProviderImpl.profilePill(resourcesProvider)) : null;
+        if (glass != null) {
+            glass.setPadding(dp(PILL_GLASS_PADDING_DP));
+        }
         glassRadius = 0;
         invalidate();
     }
@@ -352,7 +360,9 @@ public class ProfileMusicView extends View {
                 glassRadius = radius;
                 glass.setRadius(radius);
             }
-            glass.setBounds((int) rect.left, (int) rect.top, (int) Math.ceil(rect.right), (int) Math.ceil(rect.bottom));
+            // Cherrygram: the glass is the bounds inset by its padding, so the bounds are the pill grown by it
+            final int pad = dp(PILL_GLASS_PADDING_DP);
+            glass.setBounds((int) rect.left - pad, (int) rect.top - pad, (int) Math.ceil(rect.right) + pad, (int) Math.ceil(rect.bottom) + pad);
             glass.setAlpha((int) (0xFF * alpha));
             glass.draw(canvas);
         } else {

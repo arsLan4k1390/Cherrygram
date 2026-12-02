@@ -41,7 +41,7 @@ public class LauncherIconController {
     }
 
     public enum LauncherIcon {
-        STUFFYGRAM("StuffygramIcon", R.drawable.glass_paper_plane_launcher, 0, R.string.CG_AppName, R.style.Theme_CG_Splash_Base_Light, R.style.Theme_CG_Splash_Base_Night),
+        STUFFYGRAM("StuffygramIcon", R.drawable.glass_paper_plane_launcher, 0, R.string.AppIconStuffygramDefault, R.style.Theme_CG_Splash_Base_Light, R.style.Theme_CG_Splash_Base_Night),
         SUNSET("StuffygramIconSunset", R.drawable.stuffygram_icon_sunset, 0, R.string.AppIconStuffygramSunset, R.style.Theme_CG_Splash_Stuffygram_Sunset_Light, R.style.Theme_CG_Splash_Stuffygram_Sunset_Night),
         LILAC("StuffygramIconLilac", R.drawable.stuffygram_icon_lilac, 0, R.string.AppIconStuffygramLilac, R.style.Theme_CG_Splash_Stuffygram_Lilac_Light, R.style.Theme_CG_Splash_Stuffygram_Lilac_Night),
         PALMS("StuffygramIconPalms", R.drawable.stuffygram_icon_palms, 0, R.string.AppIconStuffygramPalms, R.style.Theme_CG_Splash_Stuffygram_Palms_Light, R.style.Theme_CG_Splash_Stuffygram_Palms_Night),
