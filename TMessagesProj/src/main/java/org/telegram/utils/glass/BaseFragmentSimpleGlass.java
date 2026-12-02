@@ -127,7 +127,8 @@ public class BaseFragmentSimpleGlass {
 
     /**
      * The capture is recorded with the blur off too (power saving), for a glass that has no other look over what is under
-     * it (the profile's buttons over the photo). The glass of the settings still goes static: only that glass is captured.
+     * it. No screen uses this any more: forcing the recording made the profile crash in RenderThread on devices with
+     * the blur off, where every other screen simply goes static.
      */
     public void setCaptureIgnoresBlurSetting(boolean ignores) {
         captureIgnoresBlurSetting = ignores;
