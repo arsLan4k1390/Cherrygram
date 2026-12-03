@@ -264,4 +264,6 @@
     <string name="RemindTodayAt">\'Отправить сегодня в\' HH:mm</string>
     <string name="RemindDayAt">\'Отправить\' d MMM \'в\' HH:mm</string>
     <string name="RemindDayYearAt">\'Напомнить\' d MMM yyyy \'в\' HH:mm</string>
+    <string name="ST_ChangeProfilePhoto">Изменить фотографию</string>
+    <string name="ST_EditShort">Изм.</string>
 </resources>

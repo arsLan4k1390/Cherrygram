@@ -1361,6 +1361,13 @@ public class ProfileActionsView extends View {
         actions.add(action);
     }
 
+    /** Stuffygram: the media search as a button of the own profile's row */
+    public void addSearchAction() {
+        final Action action = new Action(ActionButton.SEARCH);
+        action.key = KEY_SEARCH;
+        actions.add(action);
+    }
+
     private static final float CG_CIRCLE_SIZE_DP = 60;
     private static final float CG_SLOT_PADDING_DP = 16;
     private static final float CG_LABEL_GAP_DP = 6;

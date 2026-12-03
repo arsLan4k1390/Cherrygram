@@ -12053,4 +12053,6 @@
     <string name="VideoPlayerLiveCaptions">Live Captions</string>
     <string name="VideoPlayerLiveCaptionsOn">Enabled</string>
     <string name="VideoPlayerLiveCaptionsOff">Disabled</string>
+    <string name="ST_ChangeProfilePhoto">Change Photo</string>
+    <string name="ST_EditShort">Edit</string>
 </resources>

@@ -227,6 +227,50 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         glassOnlyBack = true;
     }
 
+    /* Stuffygram: every visible item of the menu sits on a glass pill of its own (the main screen: the search and
+    the "Edit"), instead of one common pill under the whole menu */
+    private boolean glassPerMenuItem;
+    private final ArrayList<BlurredBackgroundDrawable> menuItemGlass = new ArrayList<>();
+
+    public void setGlassPerMenuItem(boolean value) {
+        glassPerMenuItem = value;
+        if (menu != null) {
+            menu.setGlassItemSpacing(value);
+            menu.requestLayout();
+        }
+        invalidate();
+    }
+
+    private void drawMenuItemGlass(Canvas canvas, int t, int b, int alpha, boolean inCrossfade) {
+        final int count = menu.getChildCount();
+        final float menuX = menu.getX();
+        int used = 0;
+        for (int i = 0; i < count; i++) {
+            final View child = menu.getChildAt(i);
+            if (!(child instanceof ActionBarMenuItem) || child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0) {
+                continue;
+            }
+            while (menuItemGlass.size() <= used) {
+                menuItemGlass.add(glassFactory.create(this)
+                        .setColorProvider(glassColorProvider)
+                        .setRadius(dp(29))
+                        .setPadding(dp(6)));
+            }
+            final BlurredBackgroundDrawable glass = menuItemGlass.get(used++);
+            final float left = menuX + child.getX(), right = left + child.getWidth();
+            glass.setBounds((int) (left - dp(6)), t, (int) (right + dp(6)), b);
+            if (inCrossfade) {
+                crossfadeGlassMenu = true;
+            } else {
+                glass.setAlpha(alpha);
+                glass.draw(canvas);
+            }
+        }
+        for (; used < menuItemGlass.size(); used++) {
+            menuItemGlass.get(used).setBounds(0, 0, 0, 0);
+        }
+    }
+
     public void setChatAvatarContainer(ChatAvatarContainer chatAvatarContainer) {
         this.chatAvatarContainer = chatAvatarContainer;
     }
@@ -2746,12 +2790,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
         if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
-            glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
-            glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
-            if (inCrossfade) {
-                crossfadeGlassMenu = true;
+            if (glassPerMenuItem && menu != null && !isActionModeShowed()) {
+                drawMenuItemGlass(canvas, t, b, hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()), inCrossfade);
             } else {
-                glassDrawableMenu.draw(canvas);
+                glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
+                glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
+                if (inCrossfade) {
+                    crossfadeGlassMenu = true;
+                } else {
+                    glassDrawableMenu.draw(canvas);
+                }
             }
         }
 

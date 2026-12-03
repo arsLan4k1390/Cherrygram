@@ -5918,9 +5918,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
                 if (actionsView != null) {
                     actionsView.beginApplyingActions();
-                    actionsView.addCameraAction();
-                    if (!MainTabsManager.INSTANCE.hasTab(MainTabsManager.TabType.PROFILE)) actionsView.addQRButton();
+                    // Stuffygram: no round camera / QR buttons on the own profile: the photo is changed from
+                    // the "Change photo" row under the avatar, and the QR code is in the profile's menu
                     actionsView.addEditInfo();
+                    actionsView.addSearchAction();
                     if (!MainTabsManager.INSTANCE.hasTab(MainTabsManager.TabType.SETTINGS)) actionsView.addSettings();
                     actionsView.commitActions();
                 } else {
@@ -11384,6 +11385,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             }
 
+            if (UserObject.isUserSelf(user) && myProfile) {
+                // Stuffygram: the own photo is changed from a single row right under the avatar, as on iOS
+                setAvatarRow = rowCount++;
+                setAvatarSectionRow = rowCount++;
+            }
+
             if (UserObject.isUserSelf(user) && !myProfile) {
                 if (avatarBig == null && (user.photo == null || !(user.photo.photo_big instanceof TLRPC.TL_fileLocation_layer97) && !(user.photo.photo_big instanceof TLRPC.TL_fileLocationToBeDeprecated)) && (avatarsViewPager == null || avatarsViewPager.getRealCount() == 0)) {
                     setAvatarRow = rowCount++;
@@ -14640,7 +14647,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (position == setAvatarRow) {
                         cellCameraDrawable.setCustomEndFrame(86);
                         cellCameraDrawable.setCurrentFrame(85, false);
-                        textCell.setTextAndIcon(LocaleController.getString(R.string.SetProfilePhoto), cellCameraDrawable, false);
+                        // Stuffygram: "Change photo" on the own profile (the row is shown with a photo set too)
+                        textCell.setTextAndIcon(LocaleController.getString(imageUpdater != null && myProfile ? R.string.ST_ChangeProfilePhoto : R.string.SetProfilePhoto), cellCameraDrawable, false);
                         textCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
                         textCell.getImageView().setPadding(0, 0, 0, AndroidUtilities.dp(8));
                         textCell.setImageLeft(12);

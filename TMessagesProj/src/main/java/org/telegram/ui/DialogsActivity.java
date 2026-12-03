@@ -526,6 +526,41 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean downloadsItemVisible;
     public ActionBarMenuItem searchItem;
     private ActionBarMenuItem optionsItem;
+    // Stuffygram: the "Edit" pill of the main screen's top bar
+    private static final int ITEM_EDIT_MAIN = 916;
+    private ActionBarMenuItem editMainItem;
+
+    private boolean isMainScreenPills() {
+        return initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && !isArchive()
+                && folderId == 0 && communityId == 0 && searchString == null;
+    }
+
+    /**
+     * The "Edit" pill of the main screen: a folder is selected – the folder is edited; "All chats" – the folders
+     * go into their reordering mode (the pill then turns into "Done"), or the folders list opens when there is
+     * nothing to reorder.
+     */
+    private void onEditMainClicked() {
+        if (filterTabsView != null && filterTabsView.isEditing()) {
+            filterTabsView.setIsEditing(false);
+            showDoneItem(false);
+            return;
+        }
+        final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
+        if (filterTabsView != null && filterTabsView.getCurrentTabId() != filterTabsView.getDefaultTabId() && filters != null) {
+            final int index = filterTabsView.getCurrentTabId();
+            if (index >= 0 && index < filters.size()) {
+                presentFragment(new FilterCreateActivity(filters.get(index)));
+                return;
+            }
+        }
+        if (filterTabsView != null && filters != null && filters.size() > 1) {
+            filterTabsView.setIsEditing(true);
+            showDoneItem(true);
+            return;
+        }
+        presentFragment(new FiltersSetupActivity());
+    }
     private ActionBarMenuItem speedItem;
     public static boolean switchingTheme;
     private ActionBarMenuItem doneItem;
@@ -3471,6 +3506,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 return true;
             });
         }
+        if (isMainScreenPills()) {
+            // Stuffygram: the "Edit" pill (the folders' editing mode / the current folder) in place of the ⋮
+            editMainItem = menu.addItem(ITEM_EDIT_MAIN, LocaleController.getString(R.string.ST_EditShort));
+            editMainItem.setContentDescription(LocaleController.getString(R.string.Edit));
+            editMainItem.setOnClickListener(v -> onEditMainClicked());
+        }
 
         searchItem.setSearchFieldHint(getString(R.string.Search));
         searchItem.setContentDescription(getString(R.string.Search));
@@ -3579,6 +3620,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (isArchive() && !onlySelect) {
             actionBar.setupGlass(iBlur3FactoryFade, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
             actionBar.setDrawGlassTitle(false);
+        } else if (isMainScreenPills()) {
+            // Stuffygram: the main screen's top bar: the folders organizer on the left, the title in the center,
+            // the search and the "Edit" on the right, each on its own glass pill; the ⋮ menu is gone (its items
+            // live in the bottom tabs, the compose button and the folders organizer)
+            actionBar.setupGlass(iBlur3FactoryFade, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
+            actionBar.setCenterTitleAndGlass(true);
+            actionBar.setDrawGlassTitle(true);
+            actionBar.setGlassPerMenuItem(true);
+            actionBar.setBackButtonImage(R.drawable.msg2_folder);
+            actionBar.setBackButtonContentDescription(getString(R.string.SettingsFolders));
         }
         actionBar.setTitleActionRunnable(() -> {
             if (initialDialogsType != DIALOGS_TYPE_WIDGET) {
@@ -3952,6 +4003,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     searchViewPager.onActionBarItemClick(id);
                     return;
                 }
+                if (id == -1 && isMainScreenPills() && !searchIsShowed && (filterTabsView == null || !filterTabsView.isEditing()) && !actionBar.isActionModeShowed()) {
+                    // Stuffygram: the folder icon of the main screen opens the chat folders organizer
+                    presentFragment(new FiltersSetupActivity());
+                    return;
+                }
                 if (id == -1) {
                     if (rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment()) {
                         if (actionBar.isActionModeShowed()) {
@@ -3979,6 +4035,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     } else if (onlySelect || folderId != 0 || communityId != 0) {
                         finishFragment();
                     }
+                } else if (id == ITEM_EDIT_MAIN) {
+                    onEditMainClicked();
                 } else if (id == 1) {
                     if (getParentActivity() == null) {
                         return;
@@ -14367,6 +14425,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
         final float factor = factor1 * factor2 * factor3;
+        // Stuffygram: no ⋮ on the main screen, its "Edit" pill takes the visibility instead
+        if (isMainScreenPills()) {
+            FragmentFloatingButton.setAnimatedVisibility(optionsItem, 0);
+            FragmentFloatingButton.setAnimatedVisibility(editMainItem, factor);
+            return;
+        }
         FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
     }
 
@@ -14797,6 +14861,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private boolean shouldShowSearchIcon() {
+        // Stuffygram: the main screen always has its search pill (the search tab is not required)
+        if (isMainScreenPills()) {
+            return true;
+        }
         if (CherrygramAppearanceConfig.INSTANCE.getCenterTitle()) {
             return !CherrygramAppearanceConfig.INSTANCE.getShowSearchInTabs() || !CherrygramAppearanceConfig.INSTANCE.getShowMainTabs() || (initialDialogsType == DIALOGS_TYPE_FORWARD || folderId == 1);
         } else {
