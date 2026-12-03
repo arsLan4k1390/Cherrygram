@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
+// Kotlin is compiled by AGP's built-in Kotlin (AGP 9+); applying org.jetbrains.kotlin.android is an error there.
 apply plugin: 'org.telegram.build-plugin'
 apply plugin: 'idea'
 
@@ -236,7 +236,7 @@ android {
         externalNativeBuild {
             cmake {
                 version '3.22.1'
-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 targets 'tmessages.49', 'twidget'
             }
         }
