@@ -12,7 +12,6 @@ package ru.stuffygram.messenger.camera.roundvideo;
 import android.graphics.SurfaceTexture;
 import android.util.Range;
 
-import org.telegram.ui.Components.InstantCameraView;
 import org.telegram.ui.Components.InstantCameraViewBase;
 
 import ru.stuffygram.messenger.camera.CameraXController;
@@ -29,25 +28,13 @@ public class VideoMessagesHelper {
 
     private final CameraXController.CameraLifecycle camLifecycle = new CameraXController.CameraLifecycle();
 
-    public void createSingleCameraX(InstantCameraView instantCameraView, final SurfaceTexture surfaceTexture) {
 
-    }
-
-    public void createDualCameraX(InstantCameraView instantCameraView, final SurfaceTexture[] surfaceTextures) {
-
-    }
 
     public void prepareCameraSwitch(InstantCameraViewBase view) {
 
     }
 
-    public void switchCameraX(InstantCameraView instantCameraView) {
 
-    }
-
-    public void destroyCameraX(InstantCameraView instantCameraView) {
-
-    }
 
     @Deprecated
     public void setZoom(float zoom) {
@@ -66,9 +53,6 @@ public class VideoMessagesHelper {
         return false;
     }
 
-    public void updateCameraXFlash(InstantCameraView instantCameraView) {
-
-    }
 
     public void showExposureControls(InstantCameraViewBase instantCameraView, boolean show) {
 

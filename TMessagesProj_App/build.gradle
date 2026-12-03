@@ -1,47 +1,28 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
-import java.nio.file.Files
-import java.nio.file.Paths
-
 apply plugin: 'com.android.application'
 apply plugin: 'org.telegram.build-app-plugin'
 
-apply plugin: 'com.google.firebase.crashlytics'
-apply plugin: 'kotlin-android'
-
-/*repositories {
+repositories {
     mavenCentral()
     google()
-}*/
+}
 
 configurations {
     compile.exclude module: 'support-v4'
 }
 
-configurations.configureEach {
+configurations.all {
     exclude group: 'com.google.firebase', module: 'firebase-core'
     exclude group: 'androidx.recyclerview', module: 'recyclerview'
 }
 
 dependencies {
     implementation project(':TMessagesProj')
-    implementation 'androidx.fragment:fragment-ktx:1.9.0'
-    implementation 'androidx.core:core-ktx:1.18.0'
-
-    implementation 'com.google.android.play:app-update:2.1.0'
-
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_17
-    }
-}
-
 android {
-    compileSdkVersion 36
+    compileSdk 36
     buildToolsVersion '36.0.0'
 
     defaultConfig.applicationId = APP_PACKAGE
@@ -49,7 +30,6 @@ android {
 
     lint {
         disable += ['MissingTranslation', 'ExtraTranslation', 'BlockedPrivateApi']
-        checkReleaseBuilds = false
     }
 
     compileOptions {
@@ -61,15 +41,22 @@ android {
 
     androidResources {
         noCompress += "pack"
-//        localeFilters += ["zz"]
+        localeFilters += ["zz"]
     }
 
     signingConfigs {
+        debug {
+            storeFile file("../TMessagesProj/config/release.keystore")
+            storePassword RELEASE_STORE_PASSWORD
+            keyAlias RELEASE_KEY_ALIAS
+            keyPassword RELEASE_KEY_PASSWORD
+        }
+
         release {
-            storeFile file('../Your_Key.jks')
-            storePassword 'Your_Password'
-            keyAlias 'Your_Alias'
-            keyPassword 'Your_Password'
+            storeFile file("../TMessagesProj/config/release.keystore")
+            storePassword RELEASE_STORE_PASSWORD
+            keyAlias RELEASE_KEY_ALIAS
+            keyPassword RELEASE_KEY_PASSWORD
         }
     }
 
@@ -83,8 +70,8 @@ android {
         debug {
             debuggable true
             jniDebuggable true
-            // Use AGP's generated debug keystore; local debug builds need no release key.
-//            applicationIdSuffix ".beta"
+            signingConfig signingConfigs.debug
+            applicationIdSuffix ".beta"
             minifyEnabled false
             shrinkResources false
             multiDexEnabled true
@@ -96,12 +83,12 @@ android {
             debuggable false
             jniDebuggable false
             signingConfig signingConfigs.release
-//            applicationIdSuffix ".web"
+            applicationIdSuffix ".web"
             minifyEnabled true
             shrinkResources true
             multiDexEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
-            ndk.debugSymbolLevel = 'NONE'
+            ndk.debugSymbolLevel = 'FULL'
         }
 
         release {
@@ -112,7 +99,7 @@ android {
             shrinkResources true
             multiDexEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
-            ndk.debugSymbolLevel = 'NONE'
+            ndk.debugSymbolLevel = 'FULL'
         }
     }
 
@@ -133,18 +120,13 @@ android {
     productFlavors {
         bundleAfat {
             ndk {
-                //noinspection ChromeOsAbiSupport
-                abiFilters "armeabi-v7a", "arm64-v8a"/*, "x86", "x86_64"*/
-            }
-            ext {
-                abiVersionCode = 1
+                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
             }
             buildConfigField "boolean", "BUNDLE", "true"
         }
         afat {
             ndk {
-                //noinspection ChromeOsAbiSupport
-                abiFilters "armeabi-v7a", "arm64-v8a"/*, "x86", "x86_64"*/
+                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
             }
             sourceSets.debug {
                 manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
@@ -155,34 +137,15 @@ android {
             sourceSets.standalone {
                 manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
             }
-            ext {
-                abiVersionCode = 9
-            }
             buildConfigField "boolean", "BUNDLE", "false"
         }
     }
 
     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
 
-    applicationVariants.configureEach { variant ->
-        variant.outputs.configureEach { output ->
-            def abi = output.getFilter('ABI')
-            if (abi == null) abi = 'universal'
-            outputFileName = "Stuffygram-PlayStore-${APP_VERSION_NAME_STUFFYGRAM}-TG-${defaultConfig.versionName}-${abi}.apk"
-            output.versionCodeOverride = defaultConfig.versionCode * 10
-        }
-    }
-
-    variantFilter { variant ->
-        def names = variant.flavors*.name
-        if (variant.buildType.name != "release" && !names.contains("afat")) {
-            setIgnore(true)
-        }
-    }
-
     defaultConfig {
-        minSdkVersion 24
-        targetSdkVersion 36
+        minSdk 23
+        targetSdk 36
         versionName APP_VERSION_NAME
         ndkVersion "27.2.12479018"
 
@@ -193,7 +156,7 @@ android {
         externalNativeBuild {
             cmake {
                 version '3.22.1'
-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' // , '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' // , '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 targets 'tmessages.49', 'twidget'
             }
         }
@@ -204,98 +167,14 @@ android {
     }
     namespace 'org.telegram.messenger.regular'
 
-    bundle {
-        language {
-            enableSplit = false
-        }
-    }
-
-    splits.abi {
-        enable false
-        reset()
-        //noinspection ChromeOsAbiSupport
-        include "arm64-v8a", "armeabi-v7a"
-        universalApk true
+    lint {
+        checkReleaseBuilds = false
     }
 }
 
-/** *
- *
- * CI/CD is used for copying APKs to Desktop
- *
- * **/
-
-static def loadEnv(filePath) {
-    def env = [:]
-    def envPath = Paths.get(filePath)
-    if (!Files.exists(envPath)) {
-        return env
-    }
-    Files.readAllLines(envPath).each { line ->
-        def trimmedLine = line.trim()
-        if (trimmedLine && !trimmedLine.startsWith("#")) {
-            int separator = trimmedLine.indexOf('=')
-            if (separator > 0) {
-                def key = trimmedLine.substring(0, separator).trim()
-                if (key) {
-                    env[key] = trimmedLine.substring(separator + 1).trim()
-                }
-            }
-        }
-    }
-    return env
-}
-
-def env = loadEnv("${project.rootDir}/secrets_for_ci.env")
-
-env.each { key, value ->
-    ext."$key" = value
-}
-
-def systemUsername = env.get('SYSTEM_USERNAME')?.toString()?.trim()
-
-static def isWindows() {
-    def osName = System.getProperty('os.name').toLowerCase()
-    return osName.contains('win')
-}
-
-static def isMacOS() {
-    def osName = System.getProperty('os.name').toLowerCase()
-    return osName.contains('mac')
-}
-
-static def isWindowsOrMacOS() {
-    def osName = System.getProperty('os.name').toLowerCase()
-    return osName.contains('win') || osName.contains('mac')
-}
-
-def desktopPath
-if (isWindows() && systemUsername) {
-    desktopPath = "C:/Users/${systemUsername}/Desktop/Cherry/Stable"
-} else if (isMacOS() && systemUsername) {
-    desktopPath = "/Users/${systemUsername}/Desktop/Cherry/Stable"
-}
-
-tasks.register('copyFiles', Copy) {
-    from "${projectDir}/afat/release/"
-    include '**/*.aab'
-    if (desktopPath) {
-        into desktopPath
-    } else {
-        enabled = false
-    }
-}
-
-tasks.configureEach { task ->
-    if (task.name == 'extractProguardFiles') {
-        task.doFirst {
-            delete "${projectDir}/afat/release/"
-        }
-    }
-
-    if (task.name == 'bundleAfatRelease' && isWindowsOrMacOS() && desktopPath) {
-        task.finalizedBy 'copyFiles'
-    }
+// Version code digit by flavor and the variant filter are in TelegramBuildAppPlugin.
+telegramApp {
+    apkName = "Stuffygram-${APP_VERSION_NAME_STUFFYGRAM}-TG-${APP_VERSION_NAME}.apk"
 }
 
 apply plugin: 'com.google.gms.google-services'

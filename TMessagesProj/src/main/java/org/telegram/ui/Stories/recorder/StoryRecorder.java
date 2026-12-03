@@ -2443,8 +2443,8 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
                 if (visibleBulletin != null && visibleBulletin.tag == 2) {
                     return false;
                 }
-                final int symbols = MessagesController.getInstance(currentAccount).storyCaptionLengthLimitPremium;
-                final int times = Math.round((float) symbols / MessagesController.getInstance(currentAccount).storyCaptionLengthLimitDefault);
+                final int symbols = MessagesController.getInstance(currentAccount).config.storyCaptionLengthLimitPremium.get();
+                final int times = Math.round((float) symbols / MessagesController.getInstance(currentAccount).config.storyCaptionLengthLimitDefault.get());
                 SpannableStringBuilder text = AndroidUtilities.replaceTags(formatPluralString("CaptionPremiumSubtitle", times, "" + symbols));
                 int startIndex = text.toString().indexOf("__");
                 if (startIndex >= 0) {
@@ -3502,7 +3502,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
                                 final TLRPC.InputGroupCall finalCall = call;
                                 AndroidUtilities.runOnUIThread(() -> {
                                     if (!isRtmpStream) {
-                                        LivePlayer.recording = new LivePlayer(getContext(), currentAccount, finalStoryItem, dialogId, finalStoryItem.id, isRtmpStream, finalCall, true, isFrontface);
+                                        LivePlayer.recording = LivePlayer.create(getContext(), currentAccount, finalStoryItem, dialogId, finalStoryItem.id, isRtmpStream, finalCall, true, isFrontface);
                                     }
 
                                     if (fromSourceView != null) {

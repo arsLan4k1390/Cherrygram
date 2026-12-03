@@ -58,6 +58,7 @@ org.telegram.tgnet.tl.TL_ephemeral.TL_ephemeralMessage_layer229_old #8ef3e491
 org.telegram.tgnet.tl.TL_keyboard.TL_keyboardInlineButton_legacy #9c1c0c55
 org.telegram.tgnet.tl.TL_stars.TL_savedStarGift_layer221_2 #389bb419
 org.telegram.tgnet.tl.TL_stars.TL_starGiftUnique_layer215 #3a0893b8
+org.telegram.tgnet.tl.TL_stars.TL_starGiftUnique_layer234_old #5439ef98
 org.telegram.tgnet.tl.TL_stars.TL_starsSubscription_old #d073f1e6
 org.telegram.tgnet.tl.TL_stars.TL_starsTransaction_layer199_2 #ecd50924
 org.telegram.tgnet.tl.TL_stories.TL_mediaAreaWeather2 #855f223e
@@ -67,5 +68,14 @@ org.telegram.tgnet.tl.TL_update.TL_updateBotWidgetCopyQuery_layer233 #b3323f58
 org.telegram.tgnet.tl.TL_update.TL_updateBotWidgetQuery_layer233 #26816906
 org.telegram.tgnet.tl.TL_update.TL_updateInlineBotWidgetQuery_layer233 #ab6fb64b
 org.telegram.tgnet.tl.TL_update.TL_updateTranscribeAudio #88617090
+org.telegram.tgnet.tl.TL_wallet.getStakingInfo #a75d90fb
 org.telegram.tgnet.tl.TL_wallet.mnemonic_decryptedKeyPart #8b90dd08
+org.telegram.tgnet.tl.TL_wallet.stake #321d6b4f
+org.telegram.tgnet.tl.TL_wallet.unstake #f46f432c
+org.telegram.tgnet.tl.TL_wallet.walletStakingActionDeposit #55b9ed3b
+org.telegram.tgnet.tl.TL_wallet.walletStakingActionWithdraw #0f18bd73
+org.telegram.tgnet.tl.TL_wallet.walletStakingActionWithdrawPending #34e46ca8
+org.telegram.tgnet.tl.TL_wallet.walletStakingInfo #77f36bf3
+org.telegram.tgnet.tl.TL_wallet.walletStakingPrepared #3ea23faf
+org.telegram.tgnet.tl.TL_wallet.walletTransactionPeerStaking #9f7783f7
 org.telegram.tgnet.tl.legacy.TL_legacy_message.TL_message_layer118 #f52e6b7f

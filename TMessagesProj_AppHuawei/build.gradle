@@ -1,42 +1,25 @@
-import groovy.json.JsonOutput
-
-import io.github.valacuz.proguard.dictionary.DictionaryGeneratorPluginExtension
-import io.github.valacuz.proguard.dictionary.tasks.generate.strategy.ObfuscationStrategy
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
-import java.nio.file.Files
-import java.nio.file.Paths
-import java.time.LocalDateTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-
 apply plugin: 'com.android.application'
 apply plugin: 'com.huawei.agconnect'
 apply plugin: 'org.telegram.build-app-plugin'
 
-apply plugin: 'com.google.firebase.crashlytics'
-apply plugin: 'kotlin-android'
-apply plugin: 'io.github.valacuz.proguard-dictionary-generator'
-
-/*repositories {
+repositories {
     mavenCentral()
     google()
     maven { url 'https://developer.huawei.com/repo/' }
-}*/
+}
 
 configurations {
     compile.exclude module: 'support-v4'
 }
 
-configurations.configureEach {
+configurations.all {
     exclude group: 'com.google.firebase', module: 'firebase-core'
     exclude group: 'androidx.recyclerview', module: 'recyclerview'
 }
 
 dependencies {
     implementation project(':TMessagesProj')
-    implementation 'androidx.fragment:fragment-ktx:1.9.0'
-    implementation 'androidx.core:core-ktx:1.18.0'
+    implementation 'androidx.fragment:fragment:1.8.9'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
 
@@ -46,23 +29,8 @@ dependencies {
     implementation 'com.huawei.hms:location:6.4.0.300'
 }
 
-proguardDictGenerator {
-    createConfigFile = true
-    configFilePath = DictionaryGeneratorPluginExtension.DEFAULT_CONFIG_FILE_PATH
-    fieldMethodObfuscationStrategy = ObfuscationStrategy.RANDOM_CHARACTERS
-    classObfuscationStrategy = ObfuscationStrategy.RANDOM_CHARACTERS
-    packageObfuscationStrategy = ObfuscationStrategy.RANDOM_CHARACTERS
-    variantNameFilter = null // Regex pattern
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_17
-    }
-}
-
 android {
-    compileSdkVersion 36
+    compileSdk 36
     buildToolsVersion '36.0.0'
 
     defaultConfig.applicationId = APP_PACKAGE
@@ -70,7 +38,6 @@ android {
 
     lint {
         disable += ['MissingTranslation', 'ExtraTranslation', 'BlockedPrivateApi']
-        checkReleaseBuilds = false
     }
 
     compileOptions {
@@ -82,15 +49,22 @@ android {
 
     androidResources {
         noCompress += "pack"
-//        localeFilters += ["zz"]
+        localeFilters += ["zz"]
     }
 
     signingConfigs {
+        debug {
+            storeFile file("../TMessagesProj/config/release.keystore")
+            storePassword RELEASE_STORE_PASSWORD
+            keyAlias RELEASE_KEY_ALIAS
+            keyPassword RELEASE_KEY_PASSWORD
+        }
+
         release {
-            storeFile file('../Your_Key.jks')
-            storePassword 'Your_Password'
-            keyAlias 'Your_Alias'
-            keyPassword 'Your_Password'
+            storeFile file("../TMessagesProj/config/release.keystore")
+            storePassword RELEASE_STORE_PASSWORD
+            keyAlias RELEASE_KEY_ALIAS
+            keyPassword RELEASE_KEY_PASSWORD
         }
     }
 
@@ -104,11 +78,11 @@ android {
         debug {
             debuggable true
             jniDebuggable true
-            // Use AGP's generated debug keystore; local debug builds need no release key.
+            signingConfig signingConfigs.debug
             minifyEnabled false
             shrinkResources false
             multiDexEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro', 'proguard-rules.pro'
             ndk.debugSymbolLevel = 'FULL'
         }
         release {
@@ -116,10 +90,10 @@ android {
             jniDebuggable false
             signingConfig signingConfigs.release
             minifyEnabled true
-            shrinkResources true
+            shrinkResources false
             multiDexEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
-            ndk.debugSymbolLevel = 'NONE'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro', 'proguard-rules.pro'
+            ndk.debugSymbolLevel = 'FULL'
         }
     }
 
@@ -136,8 +110,7 @@ android {
     productFlavors {
         afat {
             ndk {
-                //noinspection ChromeOsAbiSupport
-                abiFilters "armeabi-v7a", "arm64-v8a"/*, "x86", "x86_64"*/
+                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
             }
             sourceSets.debug {
                 manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
@@ -145,33 +118,14 @@ android {
             sourceSets.release {
                 manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_SDK23.xml'
             }
-            ext {
-                abiVersionCode = 9
-            }
         }
     }
 
     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
 
-    applicationVariants.configureEach { variant ->
-        variant.outputs.configureEach { output ->
-            def abi = output.getFilter('ABI')
-            if (abi == null) abi = 'universal'
-            outputFileName = "Stuffygram-Huawei-${APP_VERSION_NAME_STUFFYGRAM}-TG-${defaultConfig.versionName}-${abi}.apk"
-            output.versionCodeOverride = defaultConfig.versionCode * 10
-        }
-    }
-
-    variantFilter { variant ->
-        def names = variant.flavors*.name
-        if (variant.buildType.name != "release" && !names.contains("afat")) {
-            setIgnore(true)
-        }
-    }
-
     defaultConfig {
-        minSdkVersion 24
-        targetSdkVersion 36
+        minSdk 23
+        targetSdk 36
         versionName APP_VERSION_NAME
         ndkVersion "27.2.12479018"
 
@@ -182,7 +136,7 @@ android {
         externalNativeBuild {
             cmake {
                 version '3.22.1'
-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 targets 'tmessages.49', 'twidget'
             }
         }
@@ -193,271 +147,14 @@ android {
     }
     namespace 'org.telegram.messenger.huawei'
 
-    bundle {
-        language {
-            enableSplit = false
-        }
-    }
-
-    splits.abi {
-        enable true
-        reset()
-        //noinspection ChromeOsAbiSupport
-        include "arm64-v8a", "armeabi-v7a"
-        universalApk true
+    lint {
+        checkReleaseBuilds = false
     }
 }
 
-/** *
- *
- * CI/CD is used for sending APKs to Telegram and copying them to Desktop
- *
- * **/
-
-static def loadEnv(filePath) {
-    def env = [:]
-    def envPath = Paths.get(filePath)
-    if (!Files.exists(envPath)) {
-        return env
-    }
-    Files.readAllLines(envPath).each { line ->
-        def trimmedLine = line.trim()
-        if (trimmedLine && !trimmedLine.startsWith("#")) {
-            int separator = trimmedLine.indexOf('=')
-            if (separator > 0) {
-                def key = trimmedLine.substring(0, separator).trim()
-                if (key) {
-                    env[key] = trimmedLine.substring(separator + 1).trim()
-                }
-            }
-        }
-    }
-    return env
-}
-
-def env = loadEnv("${project.rootDir}/secrets_for_ci.env")
-env.each { key, value ->
-    ext."$key" = value
-}
-
-ext.TG_PYTHON_BIN_WINDOWS = env.get('TG_PYTHON_BIN_WINDOWS')?.toString() ?: 'python'
-ext.TG_PYTHON_BIN_MACOS = env.get('TG_PYTHON_BIN_MACOS')?.toString() ?: 'python3'
-ext.TG_PYTHON_BIN_LINUX = env.get('TG_PYTHON_BIN_LINUX')?.toString() ?: 'python3'
-
-def systemUsername = env.get('SYSTEM_USERNAME')?.toString()?.trim()
-def hasTelegramUploadConfig = ['TG_APP_ID', 'TG_APP_HASH', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'].every { key ->
-    def value = env.get(key)
-    value != null && !value.toString().trim().isEmpty()
-}
-
-/*task printSecrets {
-    doLast {
-        println "TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}"
-        println "TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}"
-        println "SYSTEM_USERNAME: ${SYSTEM_USERNAME}"
-    }
-}*/
-
-static def isWindows() {
-    def osName = System.getProperty('os.name').toLowerCase()
-    return osName.contains('win')
-}
-
-static def isMacOS() {
-    def osName = System.getProperty('os.name').toLowerCase()
-    return osName.contains('mac')
-}
-
-static def isWindowsOrMacOS() {
-    def osName = System.getProperty('os.name').toLowerCase()
-    return osName.contains('win') || osName.contains('mac')
-}
-
-static def getOSName() {
-    def buildHost
-    if (isWindows()) {
-        buildHost = 'Windows'
-    } else if (isMacOS()) {
-        buildHost = 'macOS'
-    } else {
-        buildHost = 'Unknown'
-    }
-    return buildHost
-}
-
-def desktopPath
-if (isWindows() && systemUsername) {
-    desktopPath = "C:/Users/${systemUsername}/Desktop/Cherry/Stable"
-} else if (isMacOS() && systemUsername) {
-    desktopPath = "/Users/${systemUsername}/Desktop/Cherry/Stable"
-}
-
-tasks.register('copyFiles', Copy) {
-    from "${projectDir}/afat/release/"
-    include '**/*.apk'
-    exclude 'baselineProfiles/**'
-    if (desktopPath) {
-        into desktopPath
-    } else {
-        enabled = false
-    }
-}
-
-def fileName = "Stuffygram-Huawei-${APP_VERSION_NAME_STUFFYGRAM}-TG-${APP_VERSION_NAME}-arm64-v8a.apk"
-def apkFilePath = "${projectDir}/afat/release/${fileName}"
-
-def fileName2 = "Stuffygram-Huawei-${APP_VERSION_NAME_STUFFYGRAM}-TG-${APP_VERSION_NAME}-armeabi-v7a.apk"
-def apkFilePath2 = "${projectDir}/afat/release/${fileName2}"
-
-def fileName3 = "Stuffygram-Huawei-Beta-${APP_VERSION_NAME_STUFFYGRAM}-TG-${APP_VERSION_NAME}-universal.apk"
-def apkFilePath3 = "${projectDir}/afat/release/${fileName3}"
-
-tasks.register('sendApk') {
-    onlyIf {
-        if (!hasTelegramUploadConfig) {
-            logger.lifecycle("Skipping sendApk: configure Telegram credentials in secrets_for_ci.env.")
-        }
-        hasTelegramUploadConfig
-    }
-    doLast {
-        def file1 = new File(apkFilePath)
-        def file2 = new File(apkFilePath2)
-        def file3 = new File(apkFilePath3)
-
-        def files = [file1, file2, file3].findAll { it.exists() }
-
-        if (files.isEmpty()) {
-            println "APK files not found: $apkFilePath, $apkFilePath2, $apkFilePath3"
-            return
-        }
-
-        println "Sending APKs to the configured support channel..."
-
-        try {
-            sendApkGroupToTelegram(files)
-        } catch (Exception e) {
-//            println "Error sending APK: ${e.message}"
-            e.printStackTrace()
-        }
-    }
-}
-
-static String escapeHtml(String s) {
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-}
-
-static String archLabel(File file) {
-    if (file.name.contains("arm64-v8a")) return "arm64-v8a"
-    if (file.name.contains("armeabi-v7a")) return "armeabi-v7a"
-    return "universal"
-}
-
-void sendApkGroupToTelegram(List<File> files) {
-    def appVersion = "App version: <b>${APP_VERSION_NAME_STUFFYGRAM} // ${APP_VERSION_NAME} (${APP_VERSION_CODE})</b>"
-
-    def currentDateAndTime = LocalDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm"))
-    def buildDate = "\n \nBuild date (UTC): <b>${currentDateAndTime}</b>"
-
-    def buildHost = "\nBuilt on: <b>${getOSName()}</b>"
-
-    def currentRepo = 'git rev-parse --show-toplevel'.execute().text.trim().split('/').last()
-    def currentBranch = 'git rev-parse --abbrev-ref HEAD'.execute().text.trim()
-    def projectName = "\n \nProject: <b>${escapeHtml(currentRepo)}</b>/${escapeHtml(currentBranch)}"
-
-    def lastCommitAuthor = 'git log -1 --pretty=%an'.execute().text.trim()
-    def author = "\nTriggered by: <b>${escapeHtml(lastCommitAuthor)}</b>"
-
-    def fullInfoSuffix = buildDate + buildHost + projectName + author
-
-    def isSingleFile = (files.size() == 1)
-
-    def items = []
-    files.eachWithIndex { file, idx ->
-        def arch = archLabel(file)
-        def isLast = (idx == files.size() - 1)
-
-        def caption
-        if (isSingleFile) {
-            def fileSizeMb = String.format(Locale.US, "%.2f", file.length() / (1024.0 * 1024.0))
-            def fileSizeText = "\nFile size: <b>${fileSizeMb} MB</b>"
-            caption = appVersion + buildDate + "\nArchitecture: <b>${arch}</b>" + buildHost + fileSizeText + projectName + author
-        } else if (isLast) {
-            caption = "<b>${arch}</b>\n\n" + appVersion + fullInfoSuffix
-        } else {
-            caption = "<b>${arch}</b>"
-        }
-
-        items << [path: file.absolutePath, caption: caption]
-
-        println "Uploading file: ${file.name}, size: ${file.length()} bytes"
-    }
-
-    def manifestFile = File.createTempFile("tg_manifest_", ".json")
-    manifestFile.setText(JsonOutput.toJson(items), "UTF-8")
-
-    def getPythonBin = {
-        if (isWindows()) {
-            return TG_PYTHON_BIN_WINDOWS?.toString() ?: "python"
-        }
-        if (isMacOS()) {
-            return TG_PYTHON_BIN_MACOS?.toString() ?: "python3"
-        }
-        return TG_PYTHON_BIN_LINUX?.toString() ?: "python3"
-    }
-
-    def cmd = [
-            getPythonBin().toString(),
-            "${projectDir}/scripts/send_telegram.py".toString(),
-            manifestFile.absolutePath.toString()
-    ]
-
-    def processBuilder = new ProcessBuilder(cmd)
-    processBuilder.environment().put("TG_APP_ID", TG_APP_ID)
-    processBuilder.environment().put("TG_APP_HASH", TG_APP_HASH)
-    processBuilder.environment().put("TELEGRAM_BOT_TOKEN", TELEGRAM_BOT_TOKEN)
-    processBuilder.environment().put("TELEGRAM_CHAT_ID", TELEGRAM_CHAT_ID.toString())
-    processBuilder.redirectErrorStream(true)
-
-    def process = processBuilder.start()
-    def output = new StringBuilder()
-    process.inputStream.eachLine { line -> output.append(line).append("\n") }
-    def exitCode = process.waitFor()
-    manifestFile.delete()
-
-    if (exitCode == 0) {
-        println "APKs sent to the configured support channel."
-        println output.toString()
-    } else {
-        throw new RuntimeException("""
-            ==================================================
-            FAILED TO SEND APKs TO TELEGRAM (kurigram)!
-            --------------------------------------------------
-            Exit code: ${exitCode}
-            Output:
-            ${output}
-            ==================================================""")
-    }
-}
-
-tasks.configureEach { task ->
-    if (task.name == 'extractProguardFiles') {
-        task.doFirst {
-            delete "${projectDir}/afat/release/"
-        }
-    }
-
-    if (task.name == 'assembleAfatRelease') {
-        if (isWindowsOrMacOS() && desktopPath) {
-            if (hasTelegramUploadConfig) {
-                sendApk.mustRunAfter copyFiles
-                task.finalizedBy 'copyFiles', 'sendApk'
-            } else {
-                task.finalizedBy 'copyFiles'
-            }
-        } else if (hasTelegramUploadConfig) {
-            task.finalizedBy 'sendApk'
-        }
-    }
+// Version code digit by flavor and the variant filter are in TelegramBuildAppPlugin.
+telegramApp {
+    apkName = "Stuffygram-Huawei.apk"
 }
 
 apply plugin: 'com.google.gms.google-services'

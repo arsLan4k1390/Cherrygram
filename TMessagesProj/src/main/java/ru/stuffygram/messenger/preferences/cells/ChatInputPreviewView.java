@@ -102,8 +102,7 @@ public class ChatInputPreviewView extends FrameLayout {
                 contentView,
                 null,
                 true,
-                resourcesProvider,
-                CherrygramChatsConfig.INSTANCE.getIOSMessageInputField()
+                resourcesProvider
         ) {
             @Override
             public boolean dispatchTouchEvent(MotionEvent ev) {
