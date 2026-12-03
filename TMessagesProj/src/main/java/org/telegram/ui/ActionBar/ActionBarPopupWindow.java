@@ -786,7 +786,11 @@ public class ActionBarPopupWindow extends PopupWindow {
             setTouchInterceptor((v, e) -> {
                 if (e.getAction() == MotionEvent.ACTION_DOWN) {
                     Drawable backgroundDrawable = ((ActionBarPopupWindowLayout) contentView).getBackgroundDrawable();
-                    AndroidUtilities.rectTmp.set(backgroundDrawable.getBounds());
+                    if (backgroundDrawable != null) {
+                        AndroidUtilities.rectTmp.set(backgroundDrawable.getBounds());
+                    } else {
+                        AndroidUtilities.rectTmp.set(0, 0, contentView.getWidth(), contentView.getHeight());
+                    }
                     AndroidUtilities.rectTmp.offset(contentView.getX(), contentView.getY());
                     if (!AndroidUtilities.rectTmp.contains(e.getX(), e.getY())) {
                         dismiss();

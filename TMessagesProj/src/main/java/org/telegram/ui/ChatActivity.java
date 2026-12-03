@@ -33408,9 +33408,12 @@ public class ChatActivity extends BaseFragment implements
 
                 updateScrimSourceBitmap();
 
+                // Stuffygram: drop the opaque popup nine-patch so the glass panel itself (with its own rim and
+                // shadow) is what the user sees, and give it a larger, iOS-like corner radius
+                popupLayout.setBackgroundDrawable(null);
                 popupLayout.setBackground(scrimBlur3Factory.create(popupLayout, true)
                         .setColorProvider(BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider))
-                        .setRadius(dp(12))
+                        .setRadius(dp(20))
                         .setPadding(dp(8)));
             }
             MessageSeenView messageSeenView = null;
@@ -34213,6 +34216,21 @@ public class ChatActivity extends BaseFragment implements
                     cell.setMinimumWidth(AndroidUtilities.dp(200));
                     cell.setTextAndIcon(items.get(a), icons.get(a));
 
+                    // Stuffygram: the press ripple follows the round glass corners when an item sits at the panel's top/bottom edge
+                    cell.updateSelectorBackground(a == 0 && !addGap, a == N - 1, AndroidUtilities.dp(18));
+
+                    if (option == OPTION_DELETE) {
+                        // Stuffygram: "Delete" is always a red destructive item, like on iOS
+                        cell.setColorKeys(Theme.key_text_RedRegular, Theme.key_text_RedRegular);
+                        cell.setSelectorColorKey(Theme.key_text_RedRegular, .12f);
+                        scrimPopupRedItem = cell;
+                    }
+
+                    if (option == ChatActivityHelper.OPTION_SELECT_MESSAGE) {
+                        // Stuffygram: "Select" opens its own section under a divider, like on iOS
+                        ActionBarPopupWindow.GapView divider = new ActionBarPopupWindow.GapView(getParentActivity(), themeDelegate);
+                        popupLayout.addView(divider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+                    }
 
                     if (option == OPTION_WELCOME_REVERT) {
                         cell.setSubtext(getString(R.string.WelcomeMessageRevertInfo));
@@ -49025,8 +49043,8 @@ public class ChatActivity extends BaseFragment implements
             icons.add(R.drawable.outline_revert_24);
         }
 
-        CGMessageMenuInjector.INSTANCE.injectSelectMessage(this, message, type, threadMessageObjects, items, options, icons);
         CGMessageMenuInjector.INSTANCE.injectJSON(this, false, items, options, icons);
+        CGMessageMenuInjector.INSTANCE.injectSelectMessage(this, message, type, threadMessageObjects, items, options, icons);
     }
 
     private boolean showWelcomeMessageRevertOption(MessageObject messageObject) {

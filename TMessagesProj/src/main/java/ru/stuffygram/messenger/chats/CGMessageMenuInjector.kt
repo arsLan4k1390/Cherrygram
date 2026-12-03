@@ -343,7 +343,8 @@ object CGMessageMenuInjector {
         options: ArrayList<Int?>,
         icons: ArrayList<Int?>
     ) {
-        val show = chatActivity != null && chatActivity.messageMenuHelper.openMenuByLongPress() &&
+        // Stuffygram: the stock menu opens on a long press, so "Select" (multi-select) is always offered
+        val show = chatActivity != null &&
                 type >= 2 && type != 20 && !message.isSponsored && !chatActivity.isInsideContainer &&
                 !(threadMessageObjects != null && threadMessageObjects.contains(message) && !chatActivity.isThreadChat)
 

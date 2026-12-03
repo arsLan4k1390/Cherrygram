@@ -155,7 +155,7 @@ public class BlurredBackgroundProviderImpl {
                 })
                 .setStrokeColorTop(0x22FFFFFF, 0x0FFFFFFF)
                 .setStrokeColorBottom(0x11FFFFFF, 0x07FFFFFF)
-                .setShadowColor(0x38000000, 0)
+                .setShadowColor(0x38000000, 0x20000000)
                 .setShadowLayer(dpf2(3.5f), 0, 0)
                 .setStrokeWidth(dpf2(2 / 3f), dpf2(2 / 3f))
                 .build();
