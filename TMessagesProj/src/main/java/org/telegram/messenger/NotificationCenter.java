@@ -62,6 +62,7 @@ public class NotificationCenter {
     public static final int contactsDidLoad = totalEvents++;
     public static final int contactsImported = totalEvents++;
     public static final int hasNewContactsToImport = totalEvents++;
+    public static final int channelNewsUpdated = totalEvents++;
     public static final int chatDidCreated = totalEvents++;
     public static final int chatDidFailCreate = totalEvents++;
     public static final int chatInfoDidLoad = totalEvents++;
@@ -219,6 +220,8 @@ public class NotificationCenter {
     public static final int themeUploadedToServer = totalEvents++;
     public static final int themeUploadError = totalEvents++;
     public static final int dialogFiltersUpdated = totalEvents++;
+    public static final int dialogFiltersUnreadOnlyChanged = totalEvents++;
+    public static final int dialogsReadKeptReleased = totalEvents++;
     public static final int filterSettingsUpdated = totalEvents++;
     public static final int suggestedFiltersLoaded = totalEvents++;
     public static final int updateBotMenuButton = totalEvents++;
@@ -267,6 +270,7 @@ public class NotificationCenter {
     public static final int starUserGiftsLoaded = totalEvents++;
     public static final int starUserGiftCollectionsLoaded = totalEvents++;
     public static final int starGiftSoldOut = totalEvents++;
+    public static final int onchainOfferBusyChanged = totalEvents++;
     public static final int updateStories = totalEvents++;
     public static final int botDownloadsUpdate = totalEvents++;
     public static final int channelSuggestedBotsUpdate = totalEvents++;
@@ -385,6 +389,7 @@ public class NotificationCenter {
     public static final int webBrowserSettingsUpdate = totalEvents++;
     public static final int communityPendingRequestsUpdate = totalEvents++;
     public static final int communitySwitchedCollapsed = totalEvents++;
+    public static final int aiChatStyleUpdated = totalEvents++; // [AI-ALWAYS] args: dialogId
 
     public static boolean alreadyLogged;
 

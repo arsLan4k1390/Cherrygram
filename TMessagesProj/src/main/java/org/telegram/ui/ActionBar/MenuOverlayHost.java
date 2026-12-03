@@ -66,6 +66,11 @@ public interface MenuOverlayHost {
         return false;
     }
 
+    /** A menu growing up out of a pill below starts at the pill's start edge instead of being centred on it. */
+    default boolean isMenuAlignedStart() {
+        return false;
+    }
+
     /**
      * The menu growing down out of a button is centred on it, as far as the screen lets it (a filter pill in a row);
      * otherwise its right edge stays on the button's, as from the header's buttons at the right.
@@ -79,8 +84,39 @@ public interface MenuOverlayHost {
         return true;
     }
 
+    /** [VOICE-LIVE-AI] a menu growing up out of a pill below it may also reach this far below the pill (room both ways) */
+    default int getMenuExtraBelow() {
+        return 0;
+    }
+
+    /** [VOICE-LIVE] the open menu's height cap in px (its rows scroll past it), 0 = only the screen limits it */
+    default int getMenuMaxHeight() {
+        return 0;
+    }
+
+    /**
+     * The fill of a tinted pill without glass ({@link #hasButtonGlass()} false), 0 = none: the overlay paints it on the
+     * growing shape, fading out as the glass fades in, and the pill's view is drawn without its own background meanwhile.
+     */
+    default int getMenuAnchorTint() {
+        return 0;
+    }
+
+    /** [VOICE-LIVE-AI] the dim behind the open menu (0..255), -1 = the default */
+    default int getMenuDimAlpha() {
+        return -1;
+    }
+
     /** How far above the top of the button's glass a menu growing down out of it starts. */
     default int getMenuRise() {
         return 0;
+    }
+
+    /**
+     * Whether the pill's content fades out and the items fade in as the menu's shape visibly grows (a pill with text,
+     * about as wide as its menu) rather than with its faster side.
+     */
+    default boolean isMenuContentFadeByShape() {
+        return false;
     }
 }
