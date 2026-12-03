@@ -313,6 +313,17 @@ public class ProfileActionsView extends View {
                 action.rect.width() / 2.0f * (1.0f - action.getScale()),
                 action.rect.height() / 2.0f * (1.0f - action.getScale())
             );
+            if (isComposeAction(action)) {
+                // Stuffygram: the blue compose pill
+                final int wasAlpha = paint.getAlpha(), wasColor = paint.getColor();
+                paint.setColor(composeColor());
+                paint.setAlpha((int) (action.getAlpha() * alphaFraction1 * 255));
+                paint.setShadowLayer(0, 0, 0, 0);
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, paint);
+                paint.setColor(wasColor);
+                paint.setAlpha(wasAlpha);
+                continue;
+            }
             if (glassFactory != null) {
                 drawGlass(canvas, AndroidUtilities.rectTmp, r, action.getAlpha() * alphaFraction1);
                 continue;
@@ -382,7 +393,7 @@ public class ProfileActionsView extends View {
 
         final boolean isButtonColorLight = isButtonColorLight();
         // over the photo the buttons are the dimmed photo on every Android (see ProfileButtonsGlass): white icons there
-        final float useFilledWhiteIcon = !isButtonColorLight ? 1 : MathUtils.clamp((parentExpanded - 0.75f) / 0.25f, 0, 1);
+        final float useFilledWhiteIcon = !isButtonColorLight || isComposeAction(action) ? 1 : MathUtils.clamp((parentExpanded - 0.75f) / 0.25f, 0, 1); // Stuffygram: white icon on the blue compose pill
 
         final int textColor = ColorUtils.blendARGB(Color.BLACK, Color.WHITE, useFilledWhiteIcon);
         if (lastColorFilter == null || lastColorFilterColor != textColor) {
@@ -733,6 +744,15 @@ public class ProfileActionsView extends View {
         }
         out.add(getOrCreate(KEY_SEARCH));
         out.add(getOrCreate(KEY_MORE));
+        // Stuffygram: the "＋" (join / add members) and the blue "message" close the row, "Изм." opens it
+        moveToEnd(out, KEY_JOIN);
+        if (allAvailableActions.contains(KEY_ADD_MEMBERS)) {
+            out.add(getOrCreate(KEY_ADD_MEMBERS));
+        }
+        moveToEnd(out, KEY_MESSAGE);
+        if (allAvailableActions.contains(KEY_EDIT_CHAT)) {
+            out.add(0, getOrCreate(KEY_EDIT_CHAT));
+        }
 
         AndroidUtilities.runOnUIThread(() -> {
             int oldCount = activeCount;
@@ -757,6 +777,15 @@ public class ProfileActionsView extends View {
             actions.addAll(out);
             invalidate();
         });
+    }
+
+    private static void moveToEnd(List<Action> list, int key) {
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).key == key) {
+                list.add(list.remove(i));
+                return;
+            }
+        }
     }
 
     private void insertIfAvailable(List<Action> list, int key) {
@@ -869,6 +898,13 @@ public class ProfileActionsView extends View {
                 break;
             case KEY_MORE:
                 newAction = new Action(ActionButton.MORE);
+                break;
+            // Stuffygram: the chat profile's row
+            case KEY_EDIT_CHAT:
+                newAction = new Action(ActionButton.EDIT_CHAT);
+                break;
+            case KEY_ADD_MEMBERS:
+                newAction = new Action(ActionButton.ADD_MEMBERS);
                 break;
             // Cherrygram finish
         }
@@ -1216,6 +1252,9 @@ public class ProfileActionsView extends View {
         SETTINGS(R.string.Settings, R.drawable.filled_profile_settings, R.drawable.outline_profile_settings),
         OPEN_CHANNEL(R.string.ProfileChannel, R.drawable.msg_folders_channels, R.drawable.msg_folders_channels),
         QR_BUTTON(R.string.QrCode, R.drawable.msg_qrcode, R.drawable.msg_qrcode),
+        // Stuffygram: "Изм." of a chat you manage, the "＋" of a group (add members)
+        EDIT_CHAT(R.string.ST_EditShort, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
+        ADD_MEMBERS(R.string.AddMember, R.drawable.filled_profile_member_24, R.drawable.outline_profile_member_24),
         // Cherrygram: Search and More of the profile's bottom row
         SEARCH(R.string.Search, R.drawable.msg_search, R.drawable.msg_search),
         MORE(R.string.CG_ProfileActionMore, R.drawable.ic_ab_other, R.drawable.ic_ab_other);
@@ -1361,6 +1400,19 @@ public class ProfileActionsView extends View {
         actions.add(action);
     }
 
+    /** Stuffygram: the keys of the chat profile's row (see ProfileActivity) */
+    public static final int KEY_EDIT_CHAT = 1392;
+    public static final int KEY_ADD_MEMBERS = 1393;
+
+    /** Stuffygram: the "message" action is drawn as the blue compose button */
+    private boolean isComposeAction(Action action) {
+        return action.key == KEY_MESSAGE && action.drawableAnimated == null;
+    }
+
+    private int composeColor() {
+        return Theme.getColor(Theme.key_chat_messagePanelVoiceBackground);
+    }
+
     /** Stuffygram: the media search as a button of the own profile's row */
     public void addSearchAction() {
         final Action action = new Action(ActionButton.SEARCH);
@@ -1389,6 +1441,17 @@ public class ProfileActionsView extends View {
         final RectF circle = cgCircleRect(action, fraction * action.getScale(), cgCircle);
         if (circle.width() <= 0) return;
         final float alpha = action.getAlpha() * alphaFraction;
+        if (isComposeAction(action)) {
+            // Stuffygram: the blue compose circle
+            final int wasAlpha = paint.getAlpha(), wasColor = paint.getColor();
+            paint.setColor(composeColor());
+            paint.setAlpha((int) (alpha * wasAlpha));
+            paint.setShadowLayer(0, 0, 0, 0);
+            canvas.drawCircle(circle.centerX(), circle.centerY(), circle.width() / 2f, paint);
+            paint.setColor(wasColor);
+            paint.setAlpha(wasAlpha);
+            return;
+        }
         if (glassFactory != null) {
             drawGlass(canvas, circle, getRoundRadius(), alpha);
             return;
@@ -1412,6 +1475,9 @@ public class ProfileActionsView extends View {
 
     private void cgDrawAction(Canvas canvas, Action action, float fraction, float alpha, int textColor, float useFilledWhiteIcon) {
         alpha *= action.getAlpha();
+        if (isComposeAction(action)) {
+            useFilledWhiteIcon = 1f; // Stuffygram: the white icon on the blue compose circle
+        }
         final RectF circle = cgCircleRect(action, 1f, cgCircle);
         if (circle.width() <= 0 || action.text == null) return;
         final float cx = circle.centerX();
