@@ -1,6 +1,8 @@
 apply plugin: 'com.android.application'
 apply plugin: 'com.huawei.agconnect'
 apply plugin: 'org.telegram.build-app-plugin'
+# Stuffygram: the Crashlytics SDK is in :TMessagesProj; the plugin injects the build ID the SDK requires at start
+apply plugin: 'com.google.firebase.crashlytics'
 
 repositories {
     mavenCentral()

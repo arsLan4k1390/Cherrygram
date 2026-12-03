@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.telegram.build-app-plugin'
+# Stuffygram: the Crashlytics SDK is in :TMessagesProj; without its Gradle plugin the build ID is not injected
+# and the SDK throws "The Crashlytics build ID is missing" in FirebaseInitProvider, before the app starts
+apply plugin: 'com.google.firebase.crashlytics'
 
 repositories {
     mavenCentral()
