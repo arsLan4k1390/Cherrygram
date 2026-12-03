@@ -17,6 +17,11 @@ configurations.all {
 
 dependencies {
     implementation project(':TMessagesProj')
+    // Stuffygram: the fork's in-app updater (UpdateLayout, AppUpdateWatcher, UpdaterBottomSheet) and its
+    // ApplicationLoaderImpl use these directly; the library module's implementation deps are not exposed here
+    implementation 'androidx.fragment:fragment:1.8.9'
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'com.google.android.play:app-update:2.1.0'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
 }
