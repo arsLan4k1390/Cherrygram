@@ -58,7 +58,8 @@ object MainTabsManager {
         return getEnabledTabs().map { it.type }
     }
 
-    private const val DEFAULT_ORDER = "SETTINGS,CHATS,PROFILE,!CONTACTS,!CALLS,SEARCH"
+    // Stuffygram: the iOS-like set: Contacts / Calls / Chats / Settings (the profile is reached from the settings)
+    private const val DEFAULT_ORDER = "CONTACTS,CALLS,CHATS,SETTINGS,!PROFILE,SEARCH"
 
     private fun loadTabs(): MutableList<Tab> {
         val allPossibleTypes = TabType.entries.toMutableList()
