@@ -6728,6 +6728,10 @@ public class ChatActivityEnterView extends FrameLayout implements
     public void updateBubblesProgress(float progress) {
     }
 
+    public boolean getStoriesBubbles(RectF left, RectF center, RectF right) {
+        return false;
+    }
+
     public void disableAttachButton(boolean disabled) {
         if (attachButton == null) return;
         attachButton.setEnabled(!disabled);
