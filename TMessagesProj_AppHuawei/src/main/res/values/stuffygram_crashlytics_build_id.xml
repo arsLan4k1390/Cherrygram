@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Stuffygram: a fallback build ID for the Crashlytics SDK, which refuses to start without one
+  ("The Crashlytics build ID is missing"). The Crashlytics Gradle plugin injects its own
+  com.google.firebase.crashlytics.mapping_file_id (a real one for minified builds, the dummy one
+  for the rest) and the SDK takes that one first; this legacy-named string is read only when the
+  plugin's is absent, keeping the app from dying in FirebaseInitProvider before it starts.
+-->
+<resources>
+    <string name="com.crashlytics.android.build_id" translatable="false">00000000000000000000000000000000</string>
+</resources>
