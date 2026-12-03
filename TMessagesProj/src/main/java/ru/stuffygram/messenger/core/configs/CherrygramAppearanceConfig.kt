@@ -71,7 +71,7 @@ object CherrygramAppearanceConfig {
     /** Main tabs start */
     var showMainTabs by sharedPreferences.boolean("AP_ShowMainTabs", true)
     var openSettingsBySwipe by sharedPreferences.boolean("AP_OpenSettingsBySwipe", false)
-    var mainTabsOrder by sharedPreferences.string("AP_MainTabsPosition_New", "SETTINGS,CHATS,!PROFILE,!CONTACTS,!CALLS,SEARCH")
+    var mainTabsOrder by sharedPreferences.string("AP_MainTabsPosition_New", "CONTACTS,CALLS,CHATS,SETTINGS,!PROFILE,SEARCH") // Stuffygram: the iOS-like set
     // Cherrygram: the search lives at the top (the home search field), the bottom bar has no search button by default
     var showSearchInTabs by sharedPreferences.boolean("AP_ShowSearchInTabs_New", false)
     var showMainTabsTitle by sharedPreferences.boolean("AP_ShowMainTabsTitle", true)
