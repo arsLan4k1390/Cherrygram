@@ -4150,6 +4150,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     case ProfileActionsView.KEY_SETTINGS:
                         presentFragment(new SettingsActivity());
                         break;
+                    // Stuffygram: the chat profile's row
+                    case ProfileActionsView.KEY_EDIT_CHAT: {
+                        final ActionBar.ActionBarMenuOnItemClick profileClick = actionBar != null ? actionBar.getActionBarMenuOnItemClick() : null;
+                        if (profileClick != null) {
+                            profileClick.onItemClick(myProfile ? edit_profile : edit_channel);
+                        }
+                        break;
+                    }
+                    case ProfileActionsView.KEY_ADD_MEMBERS:
+                        openAddMember();
+                        break;
                     // Cherrygram: Search and More of the bottom row
                     case ProfileActionsView.KEY_SEARCH:
                         onActionsSearchClicked();
@@ -13109,6 +13120,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         if (actionsView != null) {
             actionsView.beginApplyingActions();
+            // Stuffygram: "Изм." for the chats one manages, the "＋" for the groups one can add members to
+            actionsView.set(ProfileActionsView.KEY_EDIT_CHAT, !myProfile && editItemVisible && !isTopic);
+            final boolean canAddMembers = chatId != 0 && !isTopic && currentChat != null
+                    && !ChatObject.isNotInChat(currentChat) && ChatObject.canAddUsers(currentChat)
+                    && (!ChatObject.isChannel(currentChat) || chatInfo != null && chatInfo.participants != null
+                        && chatInfo.participants.participants != null && !chatInfo.participants.participants.isEmpty()
+                        && chatInfo.participants_count < getMessagesController().maxMegagroupCount);
+            actionsView.set(ProfileActionsView.KEY_ADD_MEMBERS, canAddMembers);
             actionsView.set(ProfileActionsView.KEY_SHARE, shareAction);
             actionsView.set(ProfileActionsView.KEY_CALL, callItemVisible);
             actionsView.set(ProfileActionsView.KEY_VIDEO, videoCallItemVisible);
