@@ -148,8 +148,8 @@ dependencies {
     implementation "androidx.credentials:credentials:1.6.0"
     implementation "androidx.credentials:credentials-play-services-auth:1.6.0"
 
-    // 34.19.0 is the last BoM for minSdk 23: BoM 35.x requires minSdk 24 (33.16.0 was the last for Android 5).
-    // BoM 35.x also brings play-services-measurement 24.0.0 (Kotlin 2.4 metadata) which KGP 2.2.x cannot read.
+    // 34.19.0 is the BoM upstream 13.4.0 is built with. BoM 35.x brings play-services-measurement 24.0.0
+    // (Kotlin 2.4 metadata) which KGP 2.2.x cannot read (see the firebase-analytics pin above).
     api platform('com.google.firebase:firebase-bom:34.19.0')
     implementation 'com.google.firebase:firebase-messaging'
     implementation "com.google.firebase:firebase-pnv"
@@ -227,7 +227,9 @@ android {
     }
 
     defaultConfig {
-        minSdk 23
+        // Stuffygram: 24 is the fork's own floor (upstream 13.4.0 is on 23); the fork's newer libs (webkit 1.17,
+        // billing 8.3, credentials 1.6, wearable 20, ...) are built for minSdk 24. The native code stays on android-23.
+        minSdk 24
 
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 
