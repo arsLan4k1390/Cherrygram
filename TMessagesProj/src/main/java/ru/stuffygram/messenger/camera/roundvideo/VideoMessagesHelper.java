@@ -49,7 +49,7 @@ public class VideoMessagesHelper {
 
     }
 
-    public boolean toggleTorch(InstantCameraView instantCameraView) {
+    public boolean toggleTorch(InstantCameraViewBase instantCameraView) {
         return false;
     }
 

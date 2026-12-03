@@ -384,6 +384,10 @@ public class ItemOptions {
         return add(iconResId, iconDrawable, text, null, iconColorKey, textColorKey, onLongClickListener, onClickListener);
     }
 
+    public ItemOptions add(int iconResId, Drawable iconDrawable, CharSequence text, int iconColorKey, int textColorKey, Runnable onClickListener) {
+        return add(iconResId, iconDrawable, text, null, iconColorKey, textColorKey, null, onClickListener);
+    }
+
     public ItemOptions add(int iconResId, Drawable iconDrawable, CharSequence text, CharSequence subtext, int iconColorKey, int textColorKey, Runnable onLongClickListener, Runnable onClickListener) {
         if (context == null) {
             return this;

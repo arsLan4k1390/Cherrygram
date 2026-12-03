@@ -1503,6 +1503,15 @@ public class FilterTabsView extends FrameLayout {
         return title;
     }
 
+    // Stuffygram: the signatures of the upstream FilterTabsView (NewsActivity and other upstream screens use them)
+    public void addTab(int id, int stableId, String text, ArrayList<TLRPC.MessageEntity> entities, boolean noanimate, boolean isDefault, boolean isLocked) {
+        addTab(id, stableId, text, entities, noanimate, isDefault, isLocked, null);
+    }
+
+    public void addTab(int id, int stableId, CharSequence text, boolean noanimate, boolean isDefault, boolean isLocked) {
+        addTab(id, stableId, text, noanimate, isDefault, isLocked, null);
+    }
+
     public void addTab(int id, int stableId, String text, ArrayList<TLRPC.MessageEntity> entities, boolean noanimate, boolean isDefault, boolean isLocked, String emoticon) {
         int position = tabs.size();
         if (position == 0 && selectedTabId == -1) {

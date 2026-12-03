@@ -41,6 +41,11 @@ public abstract class InstantCameraViewBase extends FrameLayout {
         default boolean isInScheduleMode() {
             return false;
         }
+
+        /** Stuffygram: whether the reply bar is shown above the camera (the fork's camera UI shifts by it) */
+        default boolean hasReplyMessage() {
+            return false;
+        }
     }
 
     /** Receives camera visibility changes used by ChatActivity animations. */

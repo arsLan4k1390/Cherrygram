@@ -1143,6 +1143,15 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         onUserLeaveHintListeners.remove(callback);
     }
 
+    // Stuffygram: the names of upstream 13.4.0 (RtmpStreamActivity); the older ones stay for the fork's callers
+    public void addOnUserLeaveHintListener(Runnable callback) {
+        onUserLeaveHintListeners.add(callback);
+    }
+
+    public void removeOnUserLeaveHintListener(Runnable callback) {
+        onUserLeaveHintListeners.remove(callback);
+    }
+
     private BaseFragment getClientNotActivatedFragment() {
         if (LoginActivity.loadCurrentState(false, currentAccount).getInt("currentViewNum", 0) != 0) {
             return new LoginActivity();
