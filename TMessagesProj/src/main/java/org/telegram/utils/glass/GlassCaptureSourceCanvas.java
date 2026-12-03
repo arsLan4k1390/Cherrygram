@@ -182,6 +182,21 @@ public class GlassCaptureSourceCanvas {
     /** True once a debug view of this capture exists; the debug node is recorded only then. */
     private boolean debugViewCreated;
 
+    /**
+     * The canvas a position is being recorded into, see {@link Position#capture}; null outside of it.
+     * The capture is recorded on the UI thread only, as every display list is.
+     */
+    private static @Nullable Canvas recordingCanvasNow;
+
+    /**
+     * True for the canvas the capture is being recorded into right now. A glass drawn on it is inside the capture:
+     * drawing the capture there would make its node reference itself, a cycle looping the RenderNode graph
+     * (a stack overflow in RenderThread), so the glass draws what it can without the capture.
+     */
+    public static boolean isRecordingCanvas(@Nullable Canvas canvas) {
+        return canvas != null && canvas == recordingCanvasNow;
+    }
+
     public void invalidate() {
         if (rootView == null || capture == null) {
             // the screen has not set its views yet (or is already gone): nothing to record
@@ -226,6 +241,10 @@ public class GlassCaptureSourceCanvas {
             float right,
             float bottom
     ) {
+        if (isRecordingCanvas(canvas)) {
+            // a glass inside the capture: the capture must not draw itself (a cycle of the RenderNode graph)
+            return;
+        }
         for (int a = 0; a < positionsCount; a++) {
             final Position position = positions.get(a);
             if (position.originalPosition.intersects(left, top, right, bottom)) {
@@ -254,6 +273,10 @@ public class GlassCaptureSourceCanvas {
             float targetOriginX,
             float targetOriginY
     ) {
+        if (isRecordingCanvas(canvas)) {
+            // a glass inside the capture: the capture must not draw itself (a cycle of the RenderNode graph)
+            return;
+        }
         for (int a = 0; a < positionsCount; a++) {
             final Position position = positions.get(a);
             if (!RectF.intersects(position.originalPosition, boundsRelativeRoot)) {
@@ -507,7 +530,13 @@ public class GlassCaptureSourceCanvas {
             recordingCanvas.translate(
                     -normalizedPositionGlassWithOffset.left,
                     -normalizedPositionGlassWithOffset.top);
-            capture.capture(recordingCanvas, normalizedPositionGlassWithOffset);
+            final Canvas previousRecordingCanvas = recordingCanvasNow;
+            recordingCanvasNow = recordingCanvas;
+            try {
+                capture.capture(recordingCanvas, normalizedPositionGlassWithOffset);
+            } finally {
+                recordingCanvasNow = previousRecordingCanvas;
+            }
             recordingCanvas.restore();
             renderNode.endRecording();
 

@@ -39,6 +39,7 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorPro
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.Components.blur3.utils.NinePatchBuilder;
+import org.telegram.utils.glass.GlassCaptureSourceCanvas;
 import org.telegram.utils.glass.GlassDrawable;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.GlassSettings;
@@ -831,6 +832,13 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             // a capture into a bitmap: the source's own fallback, drawn as such a source is drawn
             drawn = softwareSource(getUnwrappedSource());
             impl = directImpl(drawn);
+        } else if (impl == renderNodeImpl && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            && GlassCaptureSourceCanvas.isRecordingCanvas(canvas)) {
+            // The glass is drawn inside the capture of its own source, i.e. it is a glass in the captured list:
+            // its node would reference the capture's node, a cycle looping the RenderNode graph (a stack overflow
+            // in RenderThread). The capture shows the glass as one without a capture looks: its fill alone.
+            colorImpl.draw(canvas, softwareSource(getUnwrappedSource()));
+            return;
         }
         impl.draw(canvas, drawn);
         drawRim(canvas, getAlpha() / 255f);

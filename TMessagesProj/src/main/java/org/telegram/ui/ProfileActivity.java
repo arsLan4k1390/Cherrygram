@@ -4415,6 +4415,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (child == sharedMediaLayout) {
                 return true;
             }
+            // Cherrygram: the "CHANNEL" header of the personal channel's preview is a glass of this screen's factory.
+            // A glass in the capture would draw the capture itself, a cycle of the RenderNode graph looping
+            // RenderThread into a stack overflow, so the cell stays out of the capture like the media: the glass
+            // of its header shows the background of the list under it
+            if (child instanceof ProfileChannelCell) {
+                return true;
+            }
             return listView.drawChild(canvas, child, drawingTime);
         });
         ((ViewGroupPartRenderer) listViewCapture).ignoreBlurCap = true;

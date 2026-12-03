@@ -128,7 +128,10 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
 
     @Override
     public void draw(@NonNull Canvas canvas, float left, float top, float right, float bottom) {
-        if (!canvas.isHardwareAccelerated()) {
+        if (!canvas.isHardwareAccelerated()
+            || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && GlassCaptureSourceCanvas.isRecordingCanvas(canvas))) {
+            // a capture into a bitmap, or the glass is inside the capture itself (a glass in the captured list):
+            // the capture must not draw itself there, a cycle of the RenderNode graph (a stack overflow in RenderThread)
             if (fallbackSource != null) {
                 fallbackSource.draw(canvas, left, top, right, bottom);
             }
