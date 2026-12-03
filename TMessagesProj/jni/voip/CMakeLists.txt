@@ -24,7 +24,26 @@ foreach(shim
     list(GET shim_parts 0 shim_link)
     list(GET shim_parts 1 shim_target)
     if (NOT EXISTS ${WEBRTC_SHIMS}/${shim_link})
-        file(CREATE_LINK ${CMAKE_HOME_DIRECTORY}/${shim_target} ${WEBRTC_SHIMS}/${shim_link} SYMBOLIC)
+        set(shim_target_dir ${CMAKE_HOME_DIRECTORY}/${shim_target})
+        if (NOT EXISTS ${shim_target_dir})
+            message(FATAL_ERROR "WebRTC shim source directory is missing: ${shim_target_dir} (run: git submodule update --init --recursive)")
+        endif()
+        file(CREATE_LINK ${shim_target_dir} ${WEBRTC_SHIMS}/${shim_link} SYMBOLIC RESULT shim_link_result)
+        # file(CREATE_LINK) stores "0" on success or an error message otherwise (no fatal error with RESULT)
+        if (NOT shim_link_result STREQUAL "0" AND CMAKE_HOST_WIN32)
+            # Windows without the symlink privilege (Developer Mode off, non-elevated shell):
+            # a directory junction points at the same sources and needs no privilege.
+            file(TO_NATIVE_PATH "${WEBRTC_SHIMS}/${shim_link}" shim_link_native)
+            file(TO_NATIVE_PATH "${shim_target_dir}" shim_target_native)
+            execute_process(COMMAND cmd /c mklink /J "${shim_link_native}" "${shim_target_native}"
+                    RESULT_VARIABLE shim_junction_result OUTPUT_QUIET ERROR_QUIET)
+            if (NOT shim_junction_result EQUAL 0)
+                message(FATAL_ERROR "Cannot link ${shim_link_native} -> ${shim_target_native}: "
+                        "enable Windows Developer Mode (symlinks) or run the build from an elevated shell")
+            endif()
+        elseif (NOT shim_link_result STREQUAL "0")
+            message(FATAL_ERROR "Cannot create symbolic link ${WEBRTC_SHIMS}/${shim_link} -> ${shim_target_dir}")
+        endif()
     endif()
 endforeach()
 
