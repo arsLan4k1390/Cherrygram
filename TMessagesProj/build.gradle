@@ -54,16 +54,18 @@ static def isMacOS() {
 }
 
 def getGitHash = { ->
-    def stdout = new ByteArrayOutputStream()
-    exec {
-        if (isMacOS()) { // Cause git is broken on Android Studio Meerkat Feature Drop | 2024.3.2
-            commandLine '/usr/bin/git', 'rev-parse', /*'--short',*/ 'HEAD'
-        } else {
-            commandLine 'git', 'rev-parse', /*'--short',*/ 'HEAD'
-        }
-        standardOutput = stdout
+    // Project.exec() was removed in Gradle 9; ProviderFactory.exec() is the replacement.
+    try {
+        def git = isMacOS() ? '/usr/bin/git' : 'git' // Cause git is broken on Android Studio Meerkat Feature Drop | 2024.3.2
+        def hash = providers.exec {
+            workingDir = rootDir
+            commandLine git, 'rev-parse', /*'--short',*/ 'HEAD'
+            ignoreExitValue = true
+        }.standardOutput.asText.get().trim()/*.substring(0, 8)*/
+        return hash.length() >= 8 ? hash : '00000000' // AboutPreferencesEntry.java does substring(0, 8)
+    } catch (Exception e) {
+        return '00000000'
     }
-    return stdout.toString().trim()/*.substring(0, 8)*/
 }
 
 static def getCurrentDate() {
