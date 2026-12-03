@@ -142,7 +142,7 @@ android {
 
     defaultConfig {
         // Stuffygram: 24 is the fork's own floor (upstream 13.4.0 is on 23); the fork's newer libs (webkit 1.17,
-        // billing 8.3, credentials 1.6, wearable 20, …) are built for minSdk 24. The native code stays on android-23.
+        // billing 8.3, credentials 1.6, wearable 20, ...) are built for minSdk 24. The native code stays on android-23.
         minSdk 24
         targetSdk 36
         versionName APP_VERSION_NAME
