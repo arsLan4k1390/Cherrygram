@@ -12,9 +12,8 @@ package ru.stuffygram.messenger.core.configs
 import android.app.Activity
 import android.content.SharedPreferences
 import androidx.annotation.Keep
-import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
-import com.google.firebase.analytics.analytics
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -97,9 +96,11 @@ object CherrygramFirebaseConfig: CoroutineScope by CoroutineScope(
         launch {
             FirebaseApp.initializeApp(ApplicationLoader.applicationContext)
             FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = true
-            Firebase.analytics.setUserProperty("stuffygram_version", CGResourcesHelper.getStuffygramVersion())
-            Firebase.analytics.setUserProperty("code_version", CGResourcesHelper.getCodeVersion())
-            Firebase.analytics.setUserProperty("source_code_version", CGResourcesHelper.getSourceCodeVersion())
+            // The KTX extension (Firebase.analytics) is gone from the current firebase-analytics: the plain Java API is used
+            val analytics = FirebaseAnalytics.getInstance(ApplicationLoader.applicationContext)
+            analytics.setUserProperty("stuffygram_version", CGResourcesHelper.getStuffygramVersion())
+            analytics.setUserProperty("code_version", CGResourcesHelper.getCodeVersion())
+            analytics.setUserProperty("source_code_version", CGResourcesHelper.getSourceCodeVersion())
             /*FirebaseRemoteConfigHelper_deprecated.init()
             val success = FirebaseRemoteConfigHelper_deprecated.fetchAndActivate()
             if (success) {

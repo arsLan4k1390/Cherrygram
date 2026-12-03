@@ -121,7 +121,13 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.22.4'
     implementation 'com.google.android.play:review:2.0.2'
-    implementation 'com.google.firebase:firebase-analytics'
+    // Pinned: BoM 34.19.0 ships firebase-analytics 23.2.0, and the newer play-services-measurement it brings is
+    // compiled with a Kotlin too new for KGP 2.2.10 (measurement 24.0.0 has Kotlin 2.4 metadata; 23.0.0 has 2.1).
+    implementation('com.google.firebase:firebase-analytics') {
+        version {
+            strictly '23.0.0'
+        }
+    }
     implementation 'com.google.firebase:firebase-crashlytics'
     implementation 'com.google.ai.client.generativeai:generativeai:0.9.0'
 //    debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.14'
@@ -142,7 +148,9 @@ dependencies {
     implementation "androidx.credentials:credentials:1.6.0"
     implementation "androidx.credentials:credentials-play-services-auth:1.6.0"
 
-    api platform('com.google.firebase:firebase-bom:35.1.0')
+    // 34.19.0 is the last BoM for minSdk 23: BoM 35.x requires minSdk 24 (33.16.0 was the last for Android 5).
+    // BoM 35.x also brings play-services-measurement 24.0.0 (Kotlin 2.4 metadata) which KGP 2.2.x cannot read.
+    api platform('com.google.firebase:firebase-bom:34.19.0')
     implementation 'com.google.firebase:firebase-messaging'
     implementation "com.google.firebase:firebase-pnv"
     implementation 'com.google.firebase:firebase-appindexing:20.0.0'
