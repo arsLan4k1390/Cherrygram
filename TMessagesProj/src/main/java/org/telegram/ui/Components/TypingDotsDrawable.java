@@ -20,7 +20,7 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ChatActivity;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
 
 public class TypingDotsDrawable extends StatusDrawable {
 

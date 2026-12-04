@@ -75,11 +75,11 @@ import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
-import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper;
-import uz.unnarsx.cherrygram.donates.BadgeHelper;
+import ru.stuffygram.messenger.chats.helpers.ChatsHelper2;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramDebugConfig;
+import ru.stuffygram.messenger.core.helpers.CGResourcesHelper;
+import ru.stuffygram.messenger.donates.BadgeHelper;
 
 public class UserCell extends FrameLayout implements NotificationCenter.NotificationCenterDelegate, Theme.Colorable {
 

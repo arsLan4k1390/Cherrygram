@@ -77,6 +77,18 @@ public class GlassEngine {
         viewPositionStates.add(new ViewPositionState(view, drawable));
     }
 
+    /** A glass that goes away before the screen, e.g. of a bulletin: its area is not captured any more. */
+    public void unregisterDrawable(@NonNull GlassDrawable drawable) {
+        for (int a = viewPositionStates.size() - 1; a >= 0; a--) {
+            if (viewPositionStates.get(a).drawable == drawable) {
+                // the capture goes without its area on the next frame
+                if (viewPositionStates.remove(a).visible) {
+                    externalCapturePositionInvalidated = true;
+                }
+            }
+        }
+    }
+
     private final RectF externalCapturePosition = new RectF();
     private boolean externalCapturePositionInvalidated;
 
@@ -157,6 +169,8 @@ public class GlassEngine {
         scrollGenerationId++;
         scrollOffsetX += dx;
         scrollOffsetY += dy;
+        // Cherrygram: блик на стекле, едущий при скролле (LiquidGlassTouch.scrollPhase)
+        org.telegram.ui.Components.blur3.LiquidGlassTouch.onScroll(dx, dy);
     }
 
     private final ReferenceList<RecyclerListView> recyclerListViews = new ReferenceList<>();
@@ -603,7 +617,10 @@ public class GlassEngine {
 
     private static void checkGlassSettings() {
         final boolean isBlurEnabled = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
-        final boolean isLiquidGlassEnabled = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+        // Cherrygram: «Liquid Glass» включён всегда, если так задано в LiquidGlassConfig (иначе его выключает
+        // LiteMode на средних/слабых устройствах и при обновлении со старых версий), сама линза — Android 13+
+        final boolean isLiquidGlassEnabled = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)
+            || org.telegram.ui.Components.blur3.LiquidGlassConfig.forceLiquidGlass;
 
         final boolean glassSettingsInvalidated = glassSettings == null
             || glassSettings.isBlurEnabled != isBlurEnabled

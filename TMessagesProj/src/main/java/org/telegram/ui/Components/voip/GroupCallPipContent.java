@@ -201,6 +201,17 @@ public class GroupCallPipContent implements PipContent {
         return best;
     }
 
+    /** The first participant other than us, or us. */
+    private static long pickParticipant(@NonNull ChatObject.Call call, long selfId) {
+        for (int i = 0; i < call.sortedParticipants.size(); i++) {
+            final long peerId = MessageObject.getPeerId(call.sortedParticipants.get(i).peer);
+            if (peerId != selfId) {
+                return peerId;
+            }
+        }
+        return selfId;
+    }
+
     private void planAspect() {
         if (mosaic != null) {
             return;
@@ -613,9 +624,11 @@ public class GroupCallPipContent implements PipContent {
                 avatarPeerId = speakerId;
             } else if (lastSpeakerId != 0 && call.participants.get(lastSpeakerId) != null) {
                 avatarPeerId = lastSpeakerId;
+            } else if (service.getChat() != null) {
+                avatarPeerId = -service.getChat().id;
             } else {
-                final TLRPC.Chat chat = service.getChat();
-                avatarPeerId = chat != null ? -chat.id : selfId;
+                // a conference call has no chat: someone else in the call, else us
+                avatarPeerId = pickParticipant(call, selfId);
             }
             for (Tile tile : tiles) {
                 tile.updateState(service, call, now, avatarPeerId);

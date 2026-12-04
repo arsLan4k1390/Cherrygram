@@ -41,8 +41,8 @@ import org.telegram.ui.Cells.BaseCell;
 
 import me.vkryl.android.animator.BoolAnimator;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
 
 public class Switch extends View implements Theme.Colorable {
 

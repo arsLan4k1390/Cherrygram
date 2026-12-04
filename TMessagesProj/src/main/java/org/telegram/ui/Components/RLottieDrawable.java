@@ -59,7 +59,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import me.vkryl.core.reference.ReferenceList;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
 
 public class RLottieDrawable extends BitmapDrawable implements Animatable, BitmapsCache.Cacheable {
 

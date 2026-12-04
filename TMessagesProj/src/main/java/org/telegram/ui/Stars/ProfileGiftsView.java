@@ -39,7 +39,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
 public class ProfileGiftsView extends View implements NotificationCenter.NotificationCenterDelegate {
 
@@ -261,11 +261,12 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     public void update() {
         if (CherrygramAppearanceConfig.INSTANCE.getDisablePremiumStatuses()) return;
 
-        if (!MessagesController.getInstance(currentAccount).enableGiftsInProfile) {
+        if (!MessagesController.getInstance(currentAccount).config.enableGiftsInProfile.get()) {
+
             return;
         }
 
-        maxCount = MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit;
+        maxCount = MessagesController.getInstance(currentAccount).config.stargiftsPinnedToTopLimit.get();
         oldGifts.clear();
         oldGifts.addAll(gifts);
         gifts.clear();

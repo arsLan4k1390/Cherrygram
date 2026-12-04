@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
+// Kotlin is compiled by AGP's built-in Kotlin (AGP 9+); applying org.jetbrains.kotlin.android is an error there.
 apply plugin: 'org.telegram.build-plugin'
 apply plugin: 'idea'
 
@@ -19,8 +19,9 @@ idea {
             file('jni/third_party/libvpx'),
             file('jni/third_party/libyuv'),
             file('jni/third_party/openh264'),
+            file('jni/third_party/libsrtp'),
+            file('jni/third_party/sframe'),
             file('jni/third_party/xiph'),
-            file('jni/third_party/wamr'),
             file('jni/third_party/libprisma'),
             file('jni/third_party/boost-regex'),
             file('jni/tgcalls'),
@@ -53,16 +54,18 @@ static def isMacOS() {
 }
 
 def getGitHash = { ->
-    def stdout = new ByteArrayOutputStream()
-    exec {
-        if (isMacOS()) { // Cause git is broken on Android Studio Meerkat Feature Drop | 2024.3.2
-            commandLine '/usr/bin/git', 'rev-parse', /*'--short',*/ 'HEAD'
-        } else {
-            commandLine 'git', 'rev-parse', /*'--short',*/ 'HEAD'
-        }
-        standardOutput = stdout
+    // Project.exec() was removed in Gradle 9; ProviderFactory.exec() is the replacement.
+    try {
+        def git = isMacOS() ? '/usr/bin/git' : 'git' // Cause git is broken on Android Studio Meerkat Feature Drop | 2024.3.2
+        def hash = providers.exec {
+            workingDir = rootDir
+            commandLine git, 'rev-parse', /*'--short',*/ 'HEAD'
+            ignoreExitValue = true
+        }.standardOutput.asText.get().trim()/*.substring(0, 8)*/
+        return hash.length() >= 8 ? hash : '00000000' // AboutPreferencesEntry.java does substring(0, 8)
+    } catch (Exception e) {
+        return '00000000'
     }
-    return stdout.toString().trim()/*.substring(0, 8)*/
 }
 
 static def getCurrentDate() {
@@ -71,12 +74,17 @@ static def getCurrentDate() {
 }
 
 dependencies {
-    implementation 'androidx.core:core-ktx:1.18.0'
-    implementation 'androidx.palette:palette-ktx:1.1.0'
-    implementation 'androidx.exifinterface:exifinterface:1.4.2' // Should be the same version as used for CameraX
-    implementation 'androidx.dynamicanimation:dynamicanimation:1.0.0' // Do not update - breaks animation
+    testImplementation 'junit:junit:4.13.2'
+    implementation 'androidx.core:core:1.16.0'
+    // Used directly (MutableIntList etc.). Since AGP 9 the compile classpath is no longer aligned
+    // with the runtime one, so the version that ships in the APK has to be declared here.
+    implementation 'androidx.collection:collection:1.4.2'
+    implementation 'androidx.palette:palette:1.0.0'
+    implementation 'androidx.exifinterface:exifinterface:1.3.6'
+    implementation 'androidx.dynamicanimation:dynamicanimation:1.0.0'
     implementation "androidx.sharetarget:sharetarget:1.2.0"
     implementation 'androidx.interpolator:interpolator:1.0.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.0.0'
     implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'androidx.webkit:webkit:1.17.0'
 
@@ -106,11 +114,20 @@ dependencies {
 
     // Cherrygram
     implementation 'com.squareup.okhttp3:okhttp:5.4.0'
+    // Stuffygram: бесплатная офлайн-расшифровка голосовых и кружков (Vosk + JNA)
+    implementation 'net.java.dev.jna:jna:5.13.0@aar'
+    implementation 'com.alphacephei:vosk-android:0.3.47'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.22.4'
     implementation 'com.google.android.play:review:2.0.2'
-    implementation 'com.google.firebase:firebase-analytics'
+    // Pinned: BoM 34.19.0 ships firebase-analytics 23.2.0, and the newer play-services-measurement it brings is
+    // compiled with a Kotlin too new for KGP 2.2.10 (measurement 24.0.0 has Kotlin 2.4 metadata; 23.0.0 has 2.1).
+    implementation('com.google.firebase:firebase-analytics') {
+        version {
+            strictly '23.0.0'
+        }
+    }
     implementation 'com.google.firebase:firebase-crashlytics'
     implementation 'com.google.ai.client.generativeai:generativeai:0.9.0'
 //    debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.14'
@@ -131,7 +148,9 @@ dependencies {
     implementation "androidx.credentials:credentials:1.6.0"
     implementation "androidx.credentials:credentials-play-services-auth:1.6.0"
 
-    api platform('com.google.firebase:firebase-bom:35.1.0')
+    // 34.19.0 is the BoM upstream 13.4.0 is built with. BoM 35.x brings play-services-measurement 24.0.0
+    // (Kotlin 2.4 metadata) which KGP 2.2.x cannot read (see the firebase-analytics pin above).
+    api platform('com.google.firebase:firebase-bom:34.19.0')
     implementation 'com.google.firebase:firebase-messaging'
     implementation "com.google.firebase:firebase-pnv"
     implementation 'com.google.firebase:firebase-appindexing:20.0.0'
@@ -145,12 +164,15 @@ dependencies {
         exclude group: 'ru.noties', module: 'jlatexmath-android'
     }
 
-    api project(":TMessagesProj_Modules:media3:media-lib-exoplayer")
-    api project(":TMessagesProj_Modules:media3:media-lib-exoplayer-dash")
-    api project(":TMessagesProj_Modules:media3:media-lib-exoplayer-hls")
-    api project(":TMessagesProj_Modules:media3:media-lib-decoder-ffmpeg")
-    api project(":TMessagesProj_Modules:media3:media-lib-session")
-    api project(':jlatexmath')
+    // Built from TMessagesProj_Modules/media (included build, see settings.gradle).
+    def media3Version = '1.11.1'
+    api "androidx.media3:media3-exoplayer:$media3Version"
+    api "androidx.media3:media3-exoplayer-dash:$media3Version"
+    api "androidx.media3:media3-exoplayer-hls:$media3Version"
+    api "androidx.media3:media3-decoder-ffmpeg:$media3Version"
+    api "androidx.media3:media3-session:$media3Version"
+    api project(':TMessagesProj_Modules:jlatexmath')
+    api project(':TMessagesProj_Modules:webrtc')
 
 //    implementation 'com.google.mlkit:translate:17.0.3'
 
@@ -166,7 +188,7 @@ kotlin {
 }
 
 android {
-    compileSdkVersion 36
+    compileSdk 36
     buildToolsVersion '36.0.0'
     ndkVersion "27.2.12479018"
 
@@ -180,12 +202,11 @@ android {
     // IWidgetEngine: the widget engine's isolated process (WidgetEngineService).
     buildFeatures {
         aidl true
+        buildConfig true
     }
 
-    lintOptions {
-        disable 'MissingTranslation'
-        disable 'ExtraTranslation'
-        disable 'BlockedPrivateApi'
+    lint {
+        disable += ['MissingTranslation', 'ExtraTranslation', 'BlockedPrivateApi']
     }
 
     sourceSets.main {
@@ -206,26 +227,37 @@ android {
     }
 
     defaultConfig {
-        minSdkVersion 24
-        targetSdkVersion 36
+        // Stuffygram: 24 is the fork's own floor (upstream 13.4.0 is on 23); the fork's newer libs (webkit 1.17,
+        // billing 8.3, credentials 1.6, wearable 20, ...) are built for minSdk 24. The native code stays on android-23.
+        minSdk 24
 
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 
         multiDexEnabled true
 
+        // Telegram API credentials stay in the developer's ignored local.properties.
+        // Safe defaults keep CI/debug compilation possible without publishing credentials.
+        def telegramApiId = (getProps("API_ID") ?: "0").toString().trim()
+        if (!(telegramApiId ==~ /\d+/)) {
+            throw new GradleException("API_ID in local.properties must be a non-negative integer")
+        }
+        def telegramApiHash = (getProps("API_HASH") ?: "").toString()
+        buildConfigField "int", "TELEGRAM_API_ID", telegramApiId
+        buildConfigField "String", "TELEGRAM_API_HASH", groovy.json.JsonOutput.toJson(telegramApiHash)
+
         externalNativeBuild {
             cmake {
                 version '3.22.1'
-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 targets 'tmessages.49', 'twidget'
             }
         }
 
-        def cherryVersion = project.getProperty("APP_VERSION_NAME_CHERRY")
+        def stuffygramVersion = project.getProperty("APP_VERSION_NAME_STUFFYGRAM")
         def sourceCodeVersion = project.getProperty("APP_VERSION_CODE_SOURCE")
         def currentCodeVersion = project.getProperty("APP_VERSION_CODE")
 
-        buildConfigField "String", "BUILD_VERSION_STRING_CHERRY", "\"${cherryVersion}\""
+        buildConfigField "String", "BUILD_VERSION_STRING_STUFFYGRAM", "\"${stuffygramVersion}\""
         buildConfigField "String", "BUILD_SOURCE_CODE_VERSION", "\"${sourceCodeVersion}\""
         buildConfigField "String", "BUILD_CODE_VERSION", "\"${currentCodeVersion}\""
         buildConfigField "String", "GIT_COMMIT_HASH", "\"${getGitHash()}\""
@@ -340,7 +372,7 @@ task checkVisibility {
     }
     doLast {
         if (project.gradle.startParameter.taskNames.find { it.contains("HA_public") }) {
-            def privateBuild = file("${projectDir}_AppHockeyApp/afat/HA_private/Telegram-Beta.apk")
+            def privateBuild = file("${projectDir}_AppHockeyApp/afat/HA_private/Stuffygram-Beta.apk")
             if (privateBuild.exists()) {
                 privateBuild.delete()
             }

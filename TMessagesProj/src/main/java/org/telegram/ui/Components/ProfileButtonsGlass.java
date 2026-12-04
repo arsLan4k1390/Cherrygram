@@ -35,8 +35,8 @@ import me.vkryl.core.reference.ReferenceList;
  * over the expanded photo it is the photo under the button, blurred, more saturated and darker. The header's buttons go over
  * to the glass of the simple screens when the header becomes one.
  * <p>
- * The capture is there with the blur off too: the buttons have no other look over the photo, so they ignore the power saving.
- * Without a capture (before Android 12) the photo under them is darkened as the capture has it, without the blur.
+ * Without a capture (before Android 12, or with the blur off in the power saving) the photo under them is darkened
+ * as the capture has it, without the blur: the buttons keep a look over the photo without recording the capture.
  */
 public final class ProfileButtonsGlass {
     /** What the photo under the buttons goes through, as the blur of the photo under the action buttons had it. */
@@ -89,6 +89,8 @@ public final class ProfileButtonsGlass {
     public final BlurredBackgroundDrawableViewFactory actionsFactory;
     /** The header's buttons: the lens of the simple screens, their glass once the header is one. */
     public final BlurredBackgroundDrawableViewFactory headerFactory;
+    /** Cherrygram: the pill of the song and the stars balance: the photo's source like the buttons', the lens allowed. */
+    public final BlurredBackgroundDrawableViewFactory pillFactory;
     /** The menus of the header's buttons: the glass of the button going over to the frosted glass of the open menu. */
     public final BlurredBackgroundDrawableViewFactory menuFactory;
     public final GlassSourceCrossfade menuSource;
@@ -103,7 +105,11 @@ public final class ProfileButtonsGlass {
 
     public ProfileButtonsGlass(@NonNull GlassEngine engine, @NonNull BaseFragmentSimpleGlass simpleGlass) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            simpleGlass.setCaptureIgnoresBlurSetting(true);
+            // The capture respects the blur (power saving) setting like on every other screen:
+            // forcing it to record anyway was the profile's own live RenderNode pipeline,
+            // which crashed in RenderThread on devices with the blur off when a profile opened.
+            // With the blur off {@link Source#draw} falls back to the dim and the fill instead
+            // of the photo, as it does before Android 12.
             captureCanvas = simpleGlass.getCaptureSourceCanvas();
             photoSource = captureCanvas != null ? getFilteredSource(captureCanvas) : null;
         } else {
@@ -117,6 +123,9 @@ public final class ProfileButtonsGlass {
         actionsFactory = createFactory(engine, actionsSource);
         headerFactory = createFactory(engine, headerSource);
         headerFactory.setLiquidGlassEffectAllowed(true);
+
+        pillFactory = createFactory(engine, actionsSource);
+        pillFactory.setLiquidGlassEffectAllowed(true);
 
         menuSource = new GlassSourceCrossfade(headerSource, new SettingsSource(simpleGlass.frostedFactory));
         menuFactory = createFactory(engine, menuSource);
@@ -263,8 +272,10 @@ public final class ProfileButtonsGlass {
         public void draw(@NonNull Canvas canvas, float left, float top, float right, float bottom) {
             final float simple = simpleSource != null ? simpleProgress : 0f;
             if (simple < 1f) {
-                // the photo ignores the blur setting: the button color over the photo is a blot (white in the light theme)
-                final boolean photo = photoSource != null && canvas.isHardwareAccelerated();
+                // with the blur off the capture is not recorded: the dim and the fill under it take its place,
+                // as before Android 12, instead of an unrecorded (empty) photo source
+                final boolean photo = photoSource != null && canvas.isHardwareAccelerated()
+                    && GlassEngine.getCurrentGlassSettings().isBlurEnabled;
                 if (photo) {
                     photoSource.draw(canvas, left, top, right, bottom);
                 } else if (photoProgress > 0) {
@@ -303,6 +314,11 @@ public final class ProfileButtonsGlass {
 
         @Override
         public boolean isDownsampledSourceSupported() {
+            // with the blur off the capture is not recorded, so the lens has nothing to work on:
+            // the drawable then records {@link #draw} at full size, which paints the dim and the fill
+            if (!GlassEngine.getCurrentGlassSettings().isBlurEnabled) {
+                return false;
+            }
             final GlassFadeBlurredDrawable.GlassFadeDownsampledSource photo = photoDownsampled(), simple = simpleDownsampled();
             return photo != null && photo.isDownsampledSourceSupported() && photo.getDownsample() > 1
                 && (simpleSource == null || simple != null && simple.isDownsampledSourceSupported());

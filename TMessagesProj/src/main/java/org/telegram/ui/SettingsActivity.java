@@ -95,6 +95,7 @@ import org.telegram.messenger.UserObject;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.SimpleActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
@@ -115,12 +116,11 @@ import org.telegram.ui.Components.FloatingDebug.FloatingDebugController;
 import org.telegram.ui.Components.HintsController;
 import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.ImageUpdater;
-import org.telegram.ui.Components.InstantCameraView;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LinkSpanDrawable;
 import org.telegram.ui.Components.Paint.PersistColorPalette;
-import org.telegram.ui.Components.Premium.boosts.UserSelectorBottomSheet;
+import org.telegram.ui.Gifts.GiftRecipientSheet;
 import org.telegram.ui.Components.ProfileGooeyView;
 import org.telegram.ui.Components.RadialProgressView;
 import org.telegram.ui.Components.RecyclerListView;
@@ -155,16 +155,17 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.ui.CGBulletinCreator;
-import uz.unnarsx.cherrygram.donates.BadgeHelper;
-import uz.unnarsx.cherrygram.donates.DonatesManager;
-import uz.unnarsx.cherrygram.donates.StarsBadgeDrawable;
-import uz.unnarsx.cherrygram.helpers.ui.MonetHelper;
-import uz.unnarsx.cherrygram.misc.Constants;
-import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator;
-import uz.unnarsx.cherrygram.preferences.helpers.TelegramSettingsHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.ui.CGBulletinCreator;
+import ru.stuffygram.messenger.donates.BadgeHelper;
+import ru.stuffygram.messenger.donates.DonatesManager;
+import ru.stuffygram.messenger.donates.StarsBadgeDrawable;
+import ru.stuffygram.messenger.helpers.ui.MonetHelper;
+import ru.stuffygram.messenger.misc.Constants;
+import ru.stuffygram.messenger.preferences.CherrygramPreferencesNavigator;
+import ru.stuffygram.messenger.preferences.helpers.GlassSectionCards;
+import ru.stuffygram.messenger.preferences.helpers.TelegramSettingsHelper;
 
 public class SettingsActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, ImageUpdater.ImageUpdaterDelegate, MainTabsActivity.TabFragmentDelegate, FactorAnimator.Target {
 
@@ -175,6 +176,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     private SizeNotifierFrameLayout contentView;
     private UniversalRecyclerView listView;
+    private GlassSectionCards glassSectionCards;
 
     public ActionBarMenuItem searchItem, otherItem;
     private String query;
@@ -223,7 +225,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             observersGroup = null;
         }
 
-        observersGroup = NotificationCenter.getGlobalInstance()
+        observersGroup = getNotificationCenter()
             .createObserversGroup(this)
             .add(NotificationCenter.updateInterfaces)
             .add(NotificationCenter.starBalanceUpdated)
@@ -241,9 +243,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private boolean ignoreClearViews;
+
+    private void releaseGlassSectionCards() {
+        if (glassSectionCards != null) {
+            glassSectionCards.close();
+            glassSectionCards = null;
+        }
+    }
+
     @Override
     public void clearViews() {
         if (ignoreClearViews) return;
+        releaseGlassSectionCards();
         super.clearViews();
     }
 
@@ -254,6 +265,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public View createView(Context context) {
+        releaseGlassSectionCards();
         setHasOwnBackground(true);
         contentView = new SizeNotifierFrameLayout(context) {
             @Override
@@ -343,8 +355,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
-        listView.setSections();
+        listView.setSections(dp(12), dp(20), false);
         listView.setSectionsDrawBackground(true);
+        // Settings has many simultaneously attached rows; a color-backed surface avoids per-row live RenderNode blur
+        // work while retaining the translucent, rounded grouped-card appearance.
+        glassSectionCards = new GlassSectionCards(listView, getBaseSimpleGlass().factoryColor, getResourceProvider());
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -549,6 +564,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public void onFragmentDestroy() {
+        releaseGlassSectionCards();
         super.onFragmentDestroy();
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
@@ -780,6 +796,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private ArrayList<Integer> accountNumbers = new ArrayList<>();
+    // Stuffygram: the ids of the rows added to the settings
+    private static final int ST_ROW_SAVED = 30;
+    private static final int ST_ROW_CALLS = 31;
+
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (searchItem.isSearchFieldVisible2()) {
             items.add(UItem.asSpace(ActionBar.getCurrentActionBarHeight()));
@@ -818,7 +838,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 getString(R.string.GraceSuggestionMessage),
                 null, null,
                 getString(R.string.GraceSuggestionButton), v -> {
-                    Browser.openUrl(getContext(), getMessagesController().premiumManageSubscriptionUrl);
+                    Browser.openUrl(getContext(), getMessagesController().config.premiumManageSubscriptionUrl.get());
                     getMessagesController().removeSuggestion(0, "PREMIUM_GRACE");
                 }
             ));
@@ -875,14 +895,19 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         telegramSettingsHelper.injectAccounts(adapter, items, accountNumbers, getUserConfig().getCurrentUser());
         telegramSettingsHelper.injectCherryItems(items, getUserConfig().getCurrentUser());
 
-        items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
-        items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
+        // Stuffygram: the iOS-like groups: Saved / Recent calls / Devices / Folders, then Notifications / Privacy /
+        // Data / Theme / Power saving / Language
+        items.add(SettingCell.Factory.of(ST_ROW_SAVED, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.outline_saved_24, getString(R.string.SavedMessages)));
+        items.add(SettingCell.Factory.of(ST_ROW_CALLS, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_calls, getString(R.string.RecentCalls)));
+        items.add(SettingCell.Factory.of(8, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
+        items.add(SettingCell.Factory.of(7, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.SettingsFoldersInfo)));
+        items.add(UItem.asShadow(null));
         items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
-        items.add(SettingCell.Factory.of(6, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_data, getString(R.string.SettingsData), getString(R.string.SettingsDataInfo)));
-        items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.SettingsFoldersInfo)));
-        items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
-        items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
-        items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
+        items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
+        items.add(SettingCell.Factory.of(6, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_data, getString(R.string.SettingsData), getString(R.string.SettingsDataInfo)));
+        items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.Theme), getString(R.string.SettingsChatInfo)));
+        items.add(SettingCell.Factory.of(9, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
+        items.add(SettingCell.Factory.of(10, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
 
         items.add(UItem.asShadow(null));
         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -899,11 +924,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             long balance = c.getBalance().amount;
             items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512, R.drawable.settings_stars, getString(R.string.TelegramStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
         }
-        StarsController.getInstance(currentAccount, true).getBalance();
-        if (ApplicationLoader.isBetaBuild() || ApplicationLoader.isStandaloneBuild() || ApplicationLoader.isHuaweiStoreBuild() || (StarsController.getInstance(currentAccount, true).balanceAvailable() && (StarsController.getInstance(currentAccount, true).hasTransactions() || StarsController.getInstance(currentAccount, true).getBalance().positive()))) {
-            final StarsController c = StarsController.getTonInstance(currentAccount);
-            final long balance = c.getBalance().amount;
-            items.add(SettingCell.Factory.of(13, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, getString(R.string.GramEarnings), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
+        final StarsController tonEarnings = StarsController.getTonInstance(currentAccount);
+        final TL_stars.StarsAmount tonBalance = tonEarnings.getBalance();
+        if (tonEarnings.balanceAvailable() && tonBalance.positive()) {
+            items.add(SettingCell.Factory.of(13, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, getString(R.string.GramEarnings), null, StarsIntroActivity.formatStarsAmount(tonBalance, 0.85f, ' ')));
         }
 
         if (!getMessagesController().premiumFeaturesBlocked()) {
@@ -1013,6 +1037,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             case 2:
                 presentSettingFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
                 break;
+            // Stuffygram: the iOS-like groups of the settings
+            case ST_ROW_SAVED:
+                presentSettingFragment(ChatActivity.of(getUserConfig().getClientUserId()));
+                break;
+            case ST_ROW_CALLS:
+                presentSettingFragment(new CallLogActivity());
+                break;
             case 3:
                 presentSettingFragment(new PrivacySettingsActivity());
                 break;
@@ -1051,7 +1082,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new PremiumPreviewFragment(PremiumPreviewFragment.FEATURES_BUSINESS, "settings"));
                 break;
             case 16:
-                UserSelectorBottomSheet.open(0, BirthdayController.getInstance(UserConfig.selectedAccount).getState());
+                GiftRecipientSheet.open(BirthdayController.getInstance(UserConfig.selectedAccount).getState());
                 break;
 
             case 17:
@@ -1582,8 +1613,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             applyCgSettings(cgSettings);
 
             hasBackground = iconColorTop != 0 || iconColorBottom != 0;
+            // Cherrygram: the Stuffygram rows keep their own colors and follow the theme (Monet) exactly like the Telegram ones
             final boolean monet = allowMonet && hasBackground;
-
             if (monet) {
                 iconColorTop = MonetHelper.getSettingsIconBackgroundColor(iconColorTop);
                 iconColorBottom = MonetHelper.getSettingsIconBackgroundColor(iconColorBottom);

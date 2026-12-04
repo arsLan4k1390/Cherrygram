@@ -1,56 +1,41 @@
-# 🍒 Cherrygram
+# Stuffygram
 
-Cherrygram is a third-party Telegram client with not many but useful modifications.
+Stuffygram is an unofficial Android messaging client based on Telegram for Android and Cherrygram-derived code. It is not affiliated with Telegram FZ-LLC or the original Cherrygram maintainers. Original copyright notices and upstream license terms are retained.
 
-This is an unofficial fork of the original [Telegram App for Android](https://github.com/DrKLO/Telegram).
+This checkout is hosted at [DranikTT/EclipseGram](https://github.com/DranikTT/EclipseGram); the GitHub repository slug has not yet been renamed to match the Stuffygram app branding.
 
-This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
+## Upstream projects and attribution
 
-## Current Maintainers
+- [Telegram for Android](https://github.com/DrKLO/Telegram)
+- [Cherrygram source project](https://github.com/arsLan4k1390/Cherrygram)
+- Additional upstream projects and their licenses are acknowledged in the source and retained notices.
 
-- [arsLan4k1390](https://github.com/arsLan4k1390)
-- You? :)
+Official Stuffygram community, release/OTA, translation, website, privacy-policy, and donation destinations have not been provided. Community and OTA controls are disabled, and no Cherrygram remote-config or deleted-gifts feed is used. The known repository URL is used only for project links; configure official endpoints before publishing public builds.
 
-## Contributors
+## API and protocol documentation
 
-- [arsLan4k1390](https://github.com/arsLan4k1390)
+- Telegram API: https://core.telegram.org/api
+- MTProto: https://core.telegram.org/mtproto
 
+## Compilation
 
-## Discussion
+You will need Android Studio 2025.1.4, Android NDK 27.2.12479018, and Android SDK 36.
 
-Join the [Cherrygram official channel](https://t.me/cherrygram)
-
-Join the [Cherrygram official group](https://t.me/CherrygramSupport)
-
-
-## API, Protocol documentation
-
-Telegram API manuals: https://core.telegram.org/api
-
-MTproto protocol manuals: https://core.telegram.org/mtproto
-
-
-## Compilation Guide
-
-You will require Android Studio 2025.1.4, Android NDK 27.2.12479018 and Android SDK 36.
-
-1. Clone the Cherrygram source code with its submodules:
+1. Clone this repository with its submodules:
    ```bash
-   git clone --recursive --shallow-submodules https://github.com/arslan4k1390/Cherrygram.git Cherrygram
+   git clone --recursive --shallow-submodules https://github.com/DranikTT/EclipseGram.git Stuffygram
    ```
-   In case you forgot the `--recursive` flag, change to the `Telegram` directory and run:
+2. Open the project in Android Studio (open the project; do not import it).
+3. Put your Telegram `API_ID` and `API_HASH` in the ignored root `local.properties` file. Do not commit these values.
+4. For Firebase/Google services, register an Android app with package ID `ru.stuffygram.messenger` and replace the corresponding `google-services.json` with the configuration generated for that app. Register `ru.stuffygram.messenger.beta` as well if you build the beta variant. The checked-in service JSON files still contain upstream Firebase project credentials; changing their package names does not make those credentials Stuffygram's. Huawei builds likewise require project-owned AGConnect configuration.
+5. Configure your own release signing keys in the relevant app module Gradle files before making a release build.
+6. Build the debug APK with:
    ```bash
-   git submodule init && git submodule update --init --recursive --depth=1
+   ./gradlew :TMessagesProj_App:assembleAfatDebug
    ```
-2. Switch to `main_Reproducible_Builds` branch and follow the instructions listed in `README.md`
-3. Fill out storeFile, storePassword, keyAlias, keyPassword in all module build.gradle files (TMessagesProj_App, TMessagesProj_AppHuawei, TMessagesProj_AppStandalone) to sign your app.
-4. Go to https://console.firebase.google.com/, create two android apps with application IDs uz.unnarsx.cherrygram and uz.unnarsx.cherrygram.beta, enable Firebase Messaging and download `google-services.json`, which should be copied into `TMessagesProj` folder.
-5. Open the project in the Studio (note that it should be opened, NOT imported).
-6. Fill out values in `TMessagesProj/src/main/java/uz/unnarsx/cherrygram/Extra.kt` – each variable contains a link explaining where to get the required data.
-7. You are ready to compile and use Cherrygram.
 
+The application ID is `ru.stuffygram.messenger`. It installs as a separate Android app from older builds that used the previous application ID.
 
-## Thanks to:
-- [Catogram](https://github.com/Catogram/Catogram) and [Nekogram](https://gitlab.com/Nekogram/Nekogram)
-- [exteraGram](https://github.com/exteraSquad/exteraGram) and [OwlGram](https://github.com/OwlGramDev/OwlGram)
-- [Telegraher](https://github.com/nikitasius/Telegraher) and [Telegram Monet](https://github.com/c3r5b8/Telegram-Monet)
+## Thanks
+
+Thanks to the Telegram, Cherrygram, Catogram, Nekogram, exteraGram, OwlGram, Telegraher, and Telegram Monet projects and their contributors. Please retain the original copyright and license notices when redistributing derived code.

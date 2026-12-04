@@ -49,6 +49,10 @@ public class LiquidGlassEffect {
     private float arrowAxisX, arrowAxisY, arrowDirX, arrowDirY;
     private boolean arrowChanged;
 
+    // Cherrygram: uniform'ы, которые меняются каждый кадр (рябь от касания, блик при скролле). Эффект RenderEffect
+    // хранит значения на момент создания, поэтому при их изменении эффект пересоздаётся (см. update).
+    private float animTouchX = Float.NaN, animTouchY = Float.NaN, animTouchTime = Float.NaN, animSweep = Float.NaN;
+
     /**
      * An arrow on a side of the shape (a hint), see {@link org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable#setArrow}.
      * In the pixels of the screen: the point of the edge on the arrow's axis from the shape's center, the direction out of
@@ -90,6 +94,29 @@ public class LiquidGlassEffect {
 
         float nodeOffsetX, float nodeOffsetY,
         int downsample
+    ) {
+        // Cherrygram: без ряби
+        update(width, height, bodyX, bodyY, radiusLeftTop, radiusRightTop, radiusRightBottom, radiusLeftBottom,
+            thickness, intensity, index, foregroundColor, nodeOffsetX, nodeOffsetY, downsample, 0, 0, -1);
+    }
+
+    /**
+     * Cherrygram: то же, плюс рябь от касания: {@code touchX, touchY} — точка касания в пикселях узла,
+     * {@code touchTime} — ход ряби 0..1, меньше 0 — ряби нет.
+     */
+    public void update(
+        float width, float height,
+        float bodyX, float bodyY,
+        float radiusLeftTop, float radiusRightTop, float radiusRightBottom, float radiusLeftBottom,
+
+        float thickness,
+        float intensity,
+        float index,
+        int foregroundColor,
+
+        float nodeOffsetX, float nodeOffsetY,
+        int downsample,
+        float touchX, float touchY, float touchTime
     ) {
         if (radiusLeftTop + radiusLeftBottom > height) {
             float a = radiusLeftTop / (radiusLeftTop + radiusLeftBottom);
@@ -153,6 +180,20 @@ public class LiquidGlassEffect {
                 shader.setFloatUniform("arrow_axis", arrowAxisX * scale, arrowAxisY * scale, arrowDirX, arrowDirY);
             }
 
+            // Cherrygram: параметры «iOS 26» — аберрация, объём, блики, светящаяся граница, рябь (LiquidGlassConfig)
+            shader.setFloatUniform("u_aberration", LiquidGlassConfig.aberration);
+            shader.setFloatUniform("u_blur", LiquidGlassConfig.px(LiquidGlassConfig.extraBlurDp, scale));
+            shader.setFloatUniform("u_frost", LiquidGlassConfig.frost);
+            shader.setFloatUniform("u_depth", LiquidGlassConfig.depth);
+            shader.setFloatUniform("u_specular", LiquidGlassConfig.specular);
+            shader.setFloatUniform("u_light_angle", LiquidGlassConfig.lightAngle());
+            shader.setFloatUniform("u_sweep_strength", LiquidGlassConfig.highlightStrength);
+            shader.setFloatUniform("u_glow", LiquidGlassConfig.edgeGlow);
+            shader.setFloatUniform("u_glow_width", LiquidGlassConfig.px(LiquidGlassConfig.edgeGlowWidthDp, scale));
+            shader.setFloatUniform("u_glow_color", LiquidGlassConfig.glowR, LiquidGlassConfig.glowG, LiquidGlassConfig.glowB);
+            shader.setFloatUniform("u_ripple", LiquidGlassConfig.ripple);
+            shader.setFloatUniform("u_ripple_radius", LiquidGlassConfig.px(LiquidGlassConfig.rippleRadiusDp, scale));
+
             // and the last one for a node off the grid of the screen, e.g. a view on its way
             final int poolSize = downsample * downsample + 1;
             if (effectPool == null || effectPool.length != poolSize) {
@@ -160,6 +201,23 @@ public class LiquidGlassEffect {
                 effectPoolCenterX = new float[poolSize];
                 effectPoolCenterY = new float[poolSize];
             } else {
+                Arrays.fill(effectPool, null);
+            }
+        }
+
+        // Cherrygram: покадровые uniform'ы — всегда; когда они изменились, все эффекты пула устарели
+        final float sweep = LiquidGlassTouch.scrollPhase();
+        shader.setFloatUniform("u_sweep", sweep);
+        shader.setFloatUniform("u_touch", touchX, touchY);
+        shader.setFloatUniform("u_touch_time", touchTime);
+        final boolean animChanged = animTouchX != touchX || animTouchY != touchY || animTouchTime != touchTime
+            || !(Math.abs(animSweep - sweep) <= 0.002f);
+        if (animChanged) {
+            animTouchX = touchX;
+            animTouchY = touchY;
+            animTouchTime = touchTime;
+            animSweep = sweep;
+            if (effectPool != null) {
                 Arrays.fill(effectPool, null);
             }
         }

@@ -40,7 +40,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import java.util.Arrays;
 import java.util.Locale;
 
-import uz.unnarsx.cherrygram.camera.CameraXDualSource;
+import ru.stuffygram.messenger.camera.CameraXDualSource;
 
 public class DualCameraView extends CameraView {
 
@@ -170,7 +170,7 @@ public class DualCameraView extends CameraView {
 
     private void log(boolean success) {
         final boolean vendor = DualCameraView.dualAvailableDefault(ApplicationLoader.applicationContext, false);
-        if (MessagesController.getInstance(UserConfig.selectedAccount).collectDeviceStats) {
+        if (MessagesController.getInstance(UserConfig.selectedAccount).config.collectDeviceStats.get()) {
             try {
                 TLRPC.TL_help_saveAppLog req = new TLRPC.TL_help_saveAppLog();
                 TLRPC.TL_inputAppEvent event = new TLRPC.TL_inputAppEvent();

@@ -79,7 +79,7 @@ import java.util.ArrayList;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
 public class CommunityEditActivity extends BaseFragment implements ImageUpdater.ImageUpdaterDelegate,
         NotificationCenter.NotificationCenterDelegate, FactorAnimator.Target {

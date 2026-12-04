@@ -40,7 +40,7 @@ import org.telegram.ui.Components.voip.CellFlickerDrawable;
 
 import java.util.Locale;
 
-import uz.unnarsx.cherrygram.core.updater.UpdateHelper;
+import ru.stuffygram.messenger.core.updater.UpdateHelper;
 
 public class BlockingUpdateView extends FrameLayout implements NotificationCenter.NotificationCenterDelegate, Theme.Colorable {
 

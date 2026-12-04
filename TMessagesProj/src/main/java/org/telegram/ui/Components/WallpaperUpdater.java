@@ -35,7 +35,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 
-import uz.unnarsx.cherrygram.core.PermissionsUtils;
+import ru.stuffygram.messenger.core.PermissionsUtils;
 
 public class WallpaperUpdater {
 

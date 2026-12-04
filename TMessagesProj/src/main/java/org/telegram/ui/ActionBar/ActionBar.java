@@ -85,8 +85,8 @@ import org.telegram.ui.MainTabsLayout;
 
 import java.util.ArrayList;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
@@ -97,8 +97,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.helpers.ui.FontHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.helpers.ui.FontHelper;
 
 public class ActionBar extends FrameLayout implements FactorAnimator.Target, Theme.Colorable, MenuOverlayHost {
 
@@ -227,6 +227,50 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         glassOnlyBack = true;
     }
 
+    /* Stuffygram: every visible item of the menu sits on a glass pill of its own (the main screen: the search and
+    the "Edit"), instead of one common pill under the whole menu */
+    private boolean glassPerMenuItem;
+    private final ArrayList<BlurredBackgroundDrawable> menuItemGlass = new ArrayList<>();
+
+    public void setGlassPerMenuItem(boolean value) {
+        glassPerMenuItem = value;
+        if (menu != null) {
+            menu.setGlassItemSpacing(value);
+            menu.requestLayout();
+        }
+        invalidate();
+    }
+
+    private void drawMenuItemGlass(Canvas canvas, int t, int b, int alpha, boolean inCrossfade) {
+        final int count = menu.getChildCount();
+        final float menuX = menu.getX();
+        int used = 0;
+        for (int i = 0; i < count; i++) {
+            final View child = menu.getChildAt(i);
+            if (!(child instanceof ActionBarMenuItem) || child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0) {
+                continue;
+            }
+            while (menuItemGlass.size() <= used) {
+                menuItemGlass.add(glassFactory.create(this)
+                        .setColorProvider(glassColorProvider)
+                        .setRadius(dp(29))
+                        .setPadding(dp(6)));
+            }
+            final BlurredBackgroundDrawable glass = menuItemGlass.get(used++);
+            final float left = menuX + child.getX(), right = left + child.getWidth();
+            glass.setBounds((int) (left - dp(6)), t, (int) (right + dp(6)), b);
+            if (inCrossfade) {
+                crossfadeGlassMenu = true;
+            } else {
+                glass.setAlpha(alpha);
+                glass.draw(canvas);
+            }
+        }
+        for (; used < menuItemGlass.size(); used++) {
+            menuItemGlass.get(used).setBounds(0, 0, 0, 0);
+        }
+    }
+
     public void setChatAvatarContainer(ChatAvatarContainer chatAvatarContainer) {
         this.chatAvatarContainer = chatAvatarContainer;
     }
@@ -251,18 +295,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (isForum && !isTitleCentered()) {
             glassDrawable.setRadius(dp(18.33f), dp(23), dp(23), dp(18.33f));
         } else {
-            glassDrawable.setRadius(dp(23));
+            glassDrawable.setRadius(dp(29)); // Stuffygram: пилюля полностью скруглённая
         }
 
 
         glassDrawableBack = factory.create(this)
                 .setColorProvider(colorProvider)
-                .setRadius(dp(23))
+                .setRadius(dp(29))
                 .setPadding(dp(6));
 
         glassDrawableMenu = factory.create(this)
                 .setColorProvider(colorProvider)
-                .setRadius(dp(23))
+                .setRadius(dp(29))
                 .setPadding(dp(6));
 
         if (menu != null) {
@@ -2456,6 +2500,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private boolean doNotDrawChild;
 
+    /**
+     * The visible glass pill of the title (the chat's avatar and name) as last drawn, in this bar's coordinates: what a
+     * screen opened from the title grows out of (BotProfileWidgetActivity). False when the bar draws none.
+     */
+    public boolean getCenterGlassRect(Rect out) {
+        if (glassDrawable == null || glassOnlyBack || !drawGlassTitle) {
+            return false;
+        }
+        glassDrawable.getBoundsWithPaddingInset(out);
+        return out.width() > 0 && out.height() > 0;
+    }
+
     public void setSkipDrawChild(boolean skip) {
         if (doNotDrawChild != skip) {
             doNotDrawChild = skip;
@@ -2734,12 +2790,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
         if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
-            glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
-            glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
-            if (inCrossfade) {
-                crossfadeGlassMenu = true;
+            if (glassPerMenuItem && menu != null && !isActionModeShowed()) {
+                drawMenuItemGlass(canvas, t, b, hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()), inCrossfade);
             } else {
-                glassDrawableMenu.draw(canvas);
+                glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
+                glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
+                if (inCrossfade) {
+                    crossfadeGlassMenu = true;
+                } else {
+                    glassDrawableMenu.draw(canvas);
+                }
             }
         }
 
@@ -2766,19 +2826,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         isAnimationsAllowed = true;
         if (doNotDrawChild) {
-            if (fadeBackCounter && skipDrawChildProgress < 1f) {
-                final long drawingTime = getDrawingTime();
-                canvas.save();
-                canvas.clipRect(0, t, backPillWidth, b);
-                canvas.saveLayerAlpha(0, t, backPillWidth, b, (int) (255 * (1f - skipDrawChildProgress)), Canvas.ALL_SAVE_FLAG);
-                canvas.translate(cgSkipBackIconShift, 0);
-                drawChild(canvas, backButtonImageView, drawingTime);
-                canvas.translate(-cgSkipBackIconShift, 0);
-                if (countLayout != null && countLayout.getVisibility() == View.VISIBLE) {
-                    drawChild(canvas, countLayout, drawingTime);
-                }
-                canvas.restore();
-                canvas.restore();
+            // the back button stays until the header of the next screen comes in over it
+            if (backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE) {
+                drawChild(canvas, backButtonImageView, getDrawingTime());
             }
             return;
         }

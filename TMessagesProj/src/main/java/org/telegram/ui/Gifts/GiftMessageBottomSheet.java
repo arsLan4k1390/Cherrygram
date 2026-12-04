@@ -95,12 +95,12 @@ public class GiftMessageBottomSheet extends BottomSheet {
     private final long toDialogId;
 
     public GiftMessageBottomSheet(Context context, Theme.ResourcesProvider resourcesProvider, TL_stars.TL_starGiftUnique gift, long toDialogId) {
-        super(context, true, true, null);
+        super(context, true, true, resourcesProvider);
         AndroidUtilities.enableEdgeToEdge(getWindow());
 
         this.gift = gift;
         this.toDialogId = toDialogId;
-        this.captionLimit = MessagesController.getInstance(currentAccount).stargiftsMessageLengthMax;
+        this.captionLimit = MessagesController.getInstance(currentAccount).config.stargiftsMessageLengthMax.get();
 
         navbarContentSourceWallpaper = new GlassSourceWrapped();
         navbarContentDrawableFactory = new BlurredBackgroundDrawableViewFactory(navbarContentSourceWallpaper);
@@ -157,7 +157,8 @@ public class GiftMessageBottomSheet extends BottomSheet {
         rootAnimatedInsetsListener = new WindowAnimatedInsetsProvider(container);
         windowInsetsStateHolder.setupAnimatedInsetsProvider(rootAnimatedInsetsListener, containerView);
 
-        backgroundDrawable = PreviewView.getBackgroundDrawable(null, currentAccount, toDialogId, Theme.isCurrentThemeDark());
+        final boolean isDarkTheme = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        backgroundDrawable = PreviewView.getBackgroundDrawable(null, currentAccount, toDialogId, isDarkTheme);
         sizeNotifierFrameLayout.setBackgroundImage(backgroundDrawable, false);
 
         starGiftUniqueActionView = new StarGiftUniqueActionView(context, currentAccount, resourcesProvider);
@@ -441,7 +442,11 @@ public class GiftMessageBottomSheet extends BottomSheet {
         // starGiftUniqueActionView.getLayout().getMessageDrawable().setAvatarVisible(!hideMyName, false);
         publicCheckboxView.setDrawBackgroundAsArc(10);
         publicCheckboxButton.addView(publicCheckboxView, LayoutHelper.createFrame(18, 18, Gravity.CENTER_VERTICAL | Gravity.LEFT, 10, 0, 0, 0));
-        publicCheckboxButton.setBackground(Theme.createServiceDrawable(AndroidUtilities.dp(16), publicCheckboxButton, containerView, getThemedPaint(Theme.key_paint_chatActionBackground)));
+        // Stuffygram: "Hide my name" is on glass: the wallpaper of the sheet under the pill, with the lens when Liquid Glass is on
+        publicCheckboxButton.setBackground(navbarContentDrawableFactory
+            .create(publicCheckboxButton, BlurredBackgroundProviderImpl.hideNamePill(resourcesProvider))
+            .setRadius(dp(16))
+            .setPadding(dp(4)));
         publicCheckboxButton.setOnClickListener(v -> {
             hideMyName = !hideMyName;
             publicCheckboxView.setChecked(!hideMyName, true);

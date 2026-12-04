@@ -1,4 +1,16 @@
 cmake_minimum_required(VERSION 3.16)
+project(StuffygramNative LANGUAGES C CXX)
+
+# This integrity module is local-only and intentionally excluded from public checkouts.
+set(SECURE_VALIDATOR_AVAILABLE FALSE)
+if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/security/secure_validator.cpp"
+        AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/security/secure_validator.hpp"
+        AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/security/skCrypter.hpp")
+    set(SECURE_VALIDATOR_AVAILABLE TRUE)
+    message(STATUS "Optional local secure validator found; enabling integrity hooks")
+else()
+    message(STATUS "Optional local secure validator not found; building without local integrity hooks")
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,14 +35,23 @@ add_subdirectory(
         ${CMAKE_CURRENT_BINARY_DIR}/libyuv
         EXCLUDE_FROM_ALL)
 
-# Abseil
+# Abseil (WebRTC M159 needs C++20; absl picks its std:: aliases by the language level, so it is built as C++20 too)
+set(CMAKE_CXX_STANDARD 20)
 set(ABSL_PROPAGATE_CXX_STD ON)
 set(ABSL_BUILD_TESTING OFF)
 set(ABSL_ENABLE_INSTALL OFF)
+# NDEBUG in every build type, as WebRTC and tgcalls are compiled (voip/CMakeLists.txt): absl's containers change their
+# behaviour by NDEBUG (raw_hash_set's kIsDebug), so its compiled part must agree with the inline code in WebRTC, or a
+# Debug build corrupts hash tables (a crash in WebRtcVoiceEngine::RegisterSendChannel when a call starts)
+get_directory_property(ABSL_SAVED_COMPILE_DEFINITIONS COMPILE_DEFINITIONS)
+add_compile_definitions(NDEBUG)
 add_subdirectory(
         third_party/absl
         ${CMAKE_CURRENT_BINARY_DIR}/absl
         EXCLUDE_FROM_ALL)
+set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${ABSL_SAVED_COMPILE_DEFINITIONS}")
+
+set(CMAKE_CXX_STANDARD 17)
 
 add_library(webrtc_absl INTERFACE)
 target_link_libraries(webrtc_absl INTERFACE
@@ -105,7 +126,6 @@ add_subdirectory(
 
 #tgnet
 add_library(tgnet STATIC
-        security/secure_validator.cpp
         openssl/aes_ige.c
         tgnet/ApiScheme.cpp
         tgnet/BuffersStorage.cpp
@@ -127,6 +147,10 @@ add_library(tgnet STATIC
         tgnet/ProxyCheckInfo.cpp
         tgnet/Handshake.cpp
         tgnet/Config.cpp)
+if (SECURE_VALIDATOR_AVAILABLE)
+    target_sources(tgnet PRIVATE security/secure_validator.cpp)
+    target_compile_definitions(tgnet PUBLIC STUFFYGRAM_HAS_SECURE_VALIDATOR)
+endif()
 target_compile_options(tgnet PUBLIC
         -Wall -frtti -finline-functions -ffast-math -Oz)
 set_target_properties(tgnet PROPERTIES
@@ -138,6 +162,16 @@ target_include_directories(tgnet PUBLIC
         openssl/include)
 target_link_libraries(tgnet
         crypto)
+
+# tinylid (prebuilt Rust static library, prebuild/build_tinylid.sh)
+add_library(tinylid STATIC IMPORTED)
+set_target_properties(tinylid PROPERTIES
+        IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/prebuild/lib/${ANDROID_ABI}/libtinylid.a)
+
+# tinyasr (prebuilt Rust static library, prebuild/build_tinyasr.sh)
+add_library(tinyasr STATIC IMPORTED)
+set_target_properties(tinyasr PROPERTIES
+        IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/prebuild/lib/${ANDROID_ABI}/libtinyasr.a)
 
 # tlottie (prebuilt Rust static library)
 add_library(tlottie STATIC IMPORTED)
@@ -168,14 +202,15 @@ target_compile_features(wallet_engine_jni PRIVATE cxx_std_20)
 set_target_properties(wallet_engine_jni PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(wallet_engine_jni PRIVATE wallet_engine_cpp)
 
-#sqlite
-add_library(sqlite STATIC
-        sqlite/sqlite3.c)
-target_compile_options(sqlite PUBLIC
-        -fno-strict-aliasing -Oz)
+# sqlite (prebuilt from the third_party/sqlite submodule, prebuild/build_sqlite.sh)
+add_library(sqlite STATIC IMPORTED)
 set_target_properties(sqlite PROPERTIES
-        ANDROID_ARM_MODE arm)
-target_compile_definitions(sqlite PUBLIC
+        IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/prebuild/lib/${ANDROID_ABI}/libsqlite.a)
+# The in-tree sqlite target published these as PUBLIC, so every target linking it
+# (tmessages) is compiled with them. Kept as they were so that code builds unchanged.
+set_property(TARGET sqlite PROPERTY INTERFACE_COMPILE_OPTIONS
+        -fno-strict-aliasing -Oz)
+set_property(TARGET sqlite PROPERTY INTERFACE_COMPILE_DEFINITIONS
         NULL=0 SOCKLEN_T=socklen_t LOCALE_NOT_USED ANDROID_NDK DISABLE_IMPORTGL AVOID_TABLES ANDROID_TILE_BASED_DECODE HAVE_STRCHRNUL=0 ANDROID_ARMV6_IDCT)
 
 #breakpad
@@ -211,13 +246,19 @@ target_include_directories(breakpad PUBLIC
 
 #voip
 include(${CMAKE_HOME_DIRECTORY}/voip/CMakeLists.txt)
-include(${CMAKE_HOME_DIRECTORY}/colorado/CMakeLists.txt)
+
+# Colorado is an optional local-only module and is not included in public checkouts.
+if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/colorado/CMakeLists.txt")
+    include("${CMAKE_CURRENT_SOURCE_DIR}/colorado/CMakeLists.txt")
+else()
+    add_library(colorado INTERFACE)
+    message(STATUS "Optional colorado module not found; continuing without it")
+endif()
 
 set(NATIVE_LIB "tmessages.49")
 
 #tmessages
 add_library(${NATIVE_LIB} SHARED
-        security/secure_validator.cpp
         jni.c
         audio.c
         webm_encoder.c
@@ -235,6 +276,10 @@ add_library(${NATIVE_LIB} SHARED
         tde2e/bridge.cpp
         tests.cpp
 )
+if (SECURE_VALIDATOR_AVAILABLE)
+    target_sources(${NATIVE_LIB} PRIVATE security/secure_validator.cpp)
+    target_compile_definitions(${NATIVE_LIB} PRIVATE STUFFYGRAM_HAS_SECURE_VALIDATOR)
+endif()
 
 # HTML widgets are libtwidget.so, apart from the client library: the isolated engine process loads only it
 # (WidgetEngineService), the client never does. What the client needs of the same code (the gesture policy, the CPU
@@ -245,6 +290,11 @@ twidget_target_sources(twidget)
 twidget_client_sources(${NATIVE_LIB})
 target_link_options(twidget PRIVATE "-Wl,-z,max-page-size=16384")
 target_link_options(twidget PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/twidget/exports.map")
+
+# [DICTATION] tinylid: spoken language identification (Rust, C API) — JNI bridge; the library is prebuilt (tinylid below)
+target_sources(${NATIVE_LIB} PRIVATE tinylid_jni.c)
+# [DICTATION] tinyasr: speech recognition for en / ru / uk (Rust, C API) — JNI bridge; the library is prebuilt (tinyasr below)
+target_sources(${NATIVE_LIB} PRIVATE tinyasr_jni.c)
 
 # Compile JNI directly into the shared library so archive extraction cannot drop its exports.
 set(PRISMA_BRIDGE_SOURCES
@@ -262,7 +312,7 @@ target_compile_options(${NATIVE_LIB} PUBLIC
         -ffast-math -Oz -funroll-loops -ffast-math -fno-strict-aliasing -fno-math-errno)
 
 target_compile_definitions(${NATIVE_LIB} PUBLIC
-        BSD=1 NULL=0 SOCKLEN_T=socklen_t ANDROID_NDK DISABLE_IMPORTGL AVOID_TABLES ANDROID_TILE_BASED_DECODE __STDC_CONSTANT_MACROS ANDROID_ARMV6_IDCT OPUS_BUILD FIXED_POINT USE_ALLOCA restrict= __EMX__ LOCALE_NOT_USED HAVE_LRINT HAVE_LRINTF)
+        BSD=1 NULL=0 SOCKLEN_T=socklen_t ANDROID_NDK DISABLE_IMPORTGL AVOID_TABLES ANDROID_TILE_BASED_DECODE __STDC_CONSTANT_MACROS ANDROID_ARMV6_IDCT OPUS_BUILD USE_ALLOCA restrict= __EMX__ LOCALE_NOT_USED HAVE_LRINT HAVE_LRINTF)
 
 target_sources(${NATIVE_LIB} PRIVATE
 
@@ -276,7 +326,7 @@ target_sources(${NATIVE_LIB} PRIVATE
 target_include_directories(${NATIVE_LIB} PUBLIC
         third_party/xiph/opus/include
         third_party/xiph/opus/silk
-        third_party/xiph/opus/silk/fixed
+        third_party/xiph/opus/silk/float
         third_party/xiph/opus/celt
         third_party/xiph/opus
         third_party/xiph/opusfile/include
@@ -293,6 +343,8 @@ target_include_directories(${NATIVE_LIB} PUBLIC
         exoplayer/include
         intro
         tlottie/include
+        tinylid/include
+        prebuild/include/tinyasr
         tgcalls/
         webrtc/
         td/tde2e
@@ -306,11 +358,12 @@ target_link_libraries(${NATIVE_LIB}
         -Wl,--whole-archive rnnoise openh264 voipandroid -Wl,--no-whole-archive
         webrtc_absl
         tgcalls
-        wasm
         tgcalls_tp
         tgnet
         prisma
         tlottie
+        tinylid
+        tinyasr
         wallet_engine_jni
         wallet_engine_cpp
         sqlite

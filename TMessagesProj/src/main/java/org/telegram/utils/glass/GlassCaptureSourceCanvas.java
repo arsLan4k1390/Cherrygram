@@ -48,6 +48,9 @@ public class GlassCaptureSourceCanvas {
             GlassFadeBlurredDrawable.GlassFadeDownsampledSource {
     }
 
+    // Keep chat glass crisp enough for the content beneath it to remain recognizable.
+    private static final float GLASS_BLUR_RADIUS_DP = 6f;
+    private static final float FROSTED_GLASS_BLUR_RADIUS_DP = 24f;
     private static final int GLASS_DOWNSAMPLE = 5;
     private static final ColorFilter IDENTITY_FILTER = new ColorMatrixColorFilter(new ColorMatrix());
     private static final int FROSTED_GLASS_DOWNSAMPLE = 10;
@@ -176,12 +179,38 @@ public class GlassCaptureSourceCanvas {
         }
     }
 
+    /** True once a debug view of this capture exists; the debug node is recorded only then. */
+    private boolean debugViewCreated;
+
+    /**
+     * The canvas a position is being recorded into, see {@link Position#capture}; null outside of it.
+     * The capture is recorded on the UI thread only, as every display list is.
+     */
+    private static @Nullable Canvas recordingCanvasNow;
+
+    /**
+     * True for the canvas the capture is being recorded into right now. A glass drawn on it is inside the capture:
+     * drawing the capture there would make its node reference itself, a cycle looping the RenderNode graph
+     * (a stack overflow in RenderThread), so the glass draws what it can without the capture.
+     */
+    public static boolean isRecordingCanvas(@Nullable Canvas canvas) {
+        return canvas != null && canvas == recordingCanvasNow;
+    }
+
     public void invalidate() {
+        if (rootView == null || capture == null) {
+            // the screen has not set its views yet (or is already gone): nothing to record
+            return;
+        }
         for (int a = 0; a < positionsCount; a++) {
             final Position position = positions.get(a);
             position.capture(capture, frostedFilteredRequested, rootView.getWidth(), rootView.getHeight());
         }
 
+        if (!debugViewCreated) {
+            // recording a full-screen debug node on every invalidation is pure RenderThread load in release
+            return;
+        }
         debugRenderNode.setPosition(0, 0, rootView.getWidth(), rootView.getHeight());
         final RecordingCanvas recordingCanvas = debugRenderNode.beginRecording();
         for (int a = 0; a < positionsCount; a++) {
@@ -212,6 +241,10 @@ public class GlassCaptureSourceCanvas {
             float right,
             float bottom
     ) {
+        if (isRecordingCanvas(canvas)) {
+            // a glass inside the capture: the capture must not draw itself (a cycle of the RenderNode graph)
+            return;
+        }
         for (int a = 0; a < positionsCount; a++) {
             final Position position = positions.get(a);
             if (position.originalPosition.intersects(left, top, right, bottom)) {
@@ -240,6 +273,10 @@ public class GlassCaptureSourceCanvas {
             float targetOriginX,
             float targetOriginY
     ) {
+        if (isRecordingCanvas(canvas)) {
+            // a glass inside the capture: the capture must not draw itself (a cycle of the RenderNode graph)
+            return;
+        }
         for (int a = 0; a < positionsCount; a++) {
             final Position position = positions.get(a);
             if (!RectF.intersects(position.originalPosition, boundsRelativeRoot)) {
@@ -336,6 +373,7 @@ public class GlassCaptureSourceCanvas {
 
 
     public View createDebugView(Context context) {
+        debugViewCreated = true;
         return new GlassCaptureDebugView(context, debugRenderNode);
     }
 
@@ -422,14 +460,14 @@ public class GlassCaptureSourceCanvas {
         ) {
             if (this.glassDownsample != glassDownsample) {
                 this.glassDownsample = glassDownsample;
-                glassRadius = blurRadiusForDownsample(dpf2(7), glassDownsample);
+                glassRadius = blurRadiusForDownsample(dpf2(GlassCaptureSourceCanvas.GLASS_BLUR_RADIUS_DP), glassDownsample);
                 renderNode.setRenderEffect(RenderEffect.createBlurEffect(
                         glassRadius, glassRadius, Shader.TileMode.CLAMP));
             }
             if (this.frostedGlassDownsample != frostedGlassDownsample) {
                 this.frostedGlassDownsample = frostedGlassDownsample;
                 frostedGlassRadius = blurRadiusForDownsample(
-                        dpf2(36), frostedGlassDownsample);
+                        dpf2(GlassCaptureSourceCanvas.FROSTED_GLASS_BLUR_RADIUS_DP), frostedGlassDownsample);
                 renderNodeGlassFrosted.setRenderEffect(RenderEffect.createBlurEffect(
                         frostedGlassRadius, frostedGlassRadius, Shader.TileMode.CLAMP));
                 renderNodeFrostedFiltered.setRenderEffect(RenderEffect.createBlurEffect(
@@ -479,8 +517,8 @@ public class GlassCaptureSourceCanvas {
                     frostedGlassOffsetX, frostedGlassOffsetY);
             clipToRoot(normalizedPositionFrostedGlassWithOffset, frostedGlassDownsample, rootWidth, rootHeight);
 
-            glassWidth = normalizedPosition.width() / glassDownsample;
-            glassHeight = normalizedPosition.height() / glassDownsample;
+            glassWidth = Math.max(1, normalizedPosition.width() / glassDownsample);
+            glassHeight = Math.max(1, normalizedPosition.height() / glassDownsample);
             frostedGlassWidth = Math.max(1, Math.round(normalizedPositionFrostedGlassWithOffset.width() / frostedGlassDownsample));
             frostedGlassHeight = Math.max(1, Math.round(normalizedPositionFrostedGlassWithOffset.height() / frostedGlassDownsample));
 
@@ -492,7 +530,13 @@ public class GlassCaptureSourceCanvas {
             recordingCanvas.translate(
                     -normalizedPositionGlassWithOffset.left,
                     -normalizedPositionGlassWithOffset.top);
-            capture.capture(recordingCanvas, normalizedPositionGlassWithOffset);
+            final Canvas previousRecordingCanvas = recordingCanvasNow;
+            recordingCanvasNow = recordingCanvas;
+            try {
+                capture.capture(recordingCanvas, normalizedPositionGlassWithOffset);
+            } finally {
+                recordingCanvasNow = previousRecordingCanvas;
+            }
             recordingCanvas.restore();
             renderNode.endRecording();
 

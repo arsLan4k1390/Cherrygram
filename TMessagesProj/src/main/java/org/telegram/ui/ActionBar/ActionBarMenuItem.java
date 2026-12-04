@@ -460,6 +460,20 @@ public class ActionBarMenuItem extends FrameLayout {
     private PorterDuffColorFilter iconColorFilter;
     private int iconColorFilterColor;
 
+    /** Stuffygram: красный пункт меню действия (например, «Удалить» в режиме выбора). */
+    private boolean red;
+
+    public void setRed(boolean value) {
+        red = value;
+        if (value) {
+            setIconColor(Theme.getColor(Theme.key_text_RedRegular, resourcesProvider));
+        }
+    }
+
+    public boolean isRed() {
+        return red;
+    }
+
     public void setIconColor(int color) {
         if (iconColorFilter == null || iconColorFilterColor != color) {
             iconColorFilter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
@@ -2871,7 +2885,11 @@ public class ActionBarMenuItem extends FrameLayout {
         return lazyMap.get(id);
     }
 
-    void layoutLazyItems() {
+    /**
+     * Cherrygram: the sub items added lazily are put into the popup now. The popup of an item that is never laid out
+     * (a hidden one, whose items a menu of another place is built from) keeps them lazy otherwise.
+     */
+    public void layoutLazyItems() {
         if (lazyList == null) {
             return;
         }

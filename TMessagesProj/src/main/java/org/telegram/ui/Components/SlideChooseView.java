@@ -19,7 +19,7 @@ import androidx.core.math.MathUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 
-import uz.unnarsx.cherrygram.misc.CherrygramExtras;
+import ru.stuffygram.messenger.misc.CherrygramExtras;
 
 public class SlideChooseView extends View {
 

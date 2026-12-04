@@ -177,7 +177,6 @@ import org.telegram.ui.Components.ForegroundDetector;
 import org.telegram.ui.Components.HideViewAfterAnimation;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.MotionBackgroundDrawable;
-import org.telegram.ui.Components.PipRoundVideoView;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.ShareAlert;
 import org.telegram.ui.Components.TableView;
@@ -193,6 +192,7 @@ import org.telegram.ui.Stories.StoryMediaAreasView;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 import org.telegram.ui.ThemePreviewActivity;
 import org.telegram.ui.WallpapersListActivity;
+import org.telegram.utils.pip.PipCoordinator;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -241,13 +241,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPOutputStream;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper;
-import uz.unnarsx.cherrygram.helpers.ui.FontHelper;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.helpers.CGResourcesHelper;
+import ru.stuffygram.messenger.helpers.ui.FontHelper;
 
 import me.vkryl.core.BitwiseUtils;
-import uz.unnarsx.cherrygram.misc.CherrygramExtras;
+import ru.stuffygram.messenger.misc.CherrygramExtras;
 
 public class AndroidUtilities {
     public final static int REPLACING_TAG_TYPE_LINK = 0;
@@ -6128,7 +6128,7 @@ public class AndroidUtilities {
             }
             if (!(
                 lastGlobalView instanceof AlertDialog.AlertDialogView ||
-                lastGlobalView instanceof PipRoundVideoView.PipFrameLayout
+                PipCoordinator.isFloatingWindow(lastGlobalView)
             )) break;
         }
         return lastGlobalView != getRootView(fragment.getParentLayout().getView());
@@ -6183,7 +6183,7 @@ public class AndroidUtilities {
             canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
             for (int i = 0; i < finalViews.size(); ++i) {
                 View view = finalViews.get(i);
-                if (view instanceof PipRoundVideoView.PipFrameLayout || (exclude != null && exclude.contains(view))) {
+                if (PipCoordinator.isFloatingWindow(view) || (exclude != null && exclude.contains(view))) {
                     continue;
                 }
 

@@ -38,7 +38,7 @@ import org.telegram.ui.DialogsActivity;
 
 import java.util.ArrayList;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
 
 public class RichEditorToolbar extends FrameLayout implements Theme.Colorable {
 

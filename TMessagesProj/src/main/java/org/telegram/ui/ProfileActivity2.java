@@ -89,7 +89,7 @@ import java.time.Period;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramAppearanceConfig;
 
 public class ProfileActivity2 extends BaseFragment implements
     NotificationCenter.NotificationCenterDelegate,

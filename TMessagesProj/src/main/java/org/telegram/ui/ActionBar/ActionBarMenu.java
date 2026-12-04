@@ -66,7 +66,12 @@ public class ActionBarMenu extends LinearLayout {
         for (int a = 0; a < count; a++) {
             View view = getChildAt(a);
             if (view instanceof ActionBarMenuItem) {
-                ((ActionBarMenuItem) view).setIconColor(isActionMode ? parentActionBar.itemsActionModeColor : parentActionBar.itemsColor);
+                final ActionBarMenuItem item = (ActionBarMenuItem) view;
+                if (item.isRed()) { // Stuffygram: красный пункт остаётся красным при смене темы
+                    item.setIconColor(Theme.getColor(Theme.key_text_RedRegular));
+                } else {
+                    item.setIconColor(isActionMode ? parentActionBar.itemsActionModeColor : parentActionBar.itemsColor);
+                }
             }
         }
     }
@@ -636,17 +641,25 @@ public class ActionBarMenu extends LinearLayout {
         this.glassMode = glassMode;
     }
 
+    /* Stuffygram: the items get a pill each, so they stand apart instead of overlapping under one common pill */
+    private boolean glassItemSpacing;
+
+    public void setGlassItemSpacing(boolean value) {
+        glassItemSpacing = value;
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         if (glassMode) {
+            final int margin = glassItemSpacing ? dp(7) : -dp(5);
             for (int a = 0, N = getChildCount(); a < N; a++) {
                 final View view = getChildAt(a);
                 if (view instanceof ActionBarMenuItem) {
                     final ViewGroup.LayoutParams lp = view.getLayoutParams();
                     if (lp instanceof MarginLayoutParams) {
                         MarginLayoutParams mlp = (MarginLayoutParams) lp;
-                        mlp.leftMargin = -dp(5);
-                        mlp.rightMargin = -dp(5);
+                        mlp.leftMargin = margin;
+                        mlp.rightMargin = margin;
                     }
                 }
             }

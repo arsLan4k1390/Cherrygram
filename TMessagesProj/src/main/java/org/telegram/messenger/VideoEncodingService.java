@@ -20,7 +20,7 @@ import androidx.core.app.NotificationManagerCompat;
 
 import org.telegram.tgnet.TLRPC;
 
-import uz.unnarsx.cherrygram.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
+import ru.stuffygram.messenger.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
 
 public class VideoEncodingService extends Service implements NotificationCenter.NotificationCenterDelegate {
 
@@ -53,6 +53,18 @@ public class VideoEncodingService extends Service implements NotificationCenter.
                     instance.stopSelf();
                 }
             }
+        }
+    }
+
+    public static void onConversionFinished(MediaController.VideoConvertMessage message) {
+        if (instance == null || instance.currentMessage != message) {
+            return;
+        }
+        MediaController.VideoConvertMessage messageInController = MediaController.getInstance().getCurrentForegroundConverMessage();
+        if (messageInController != null) {
+            instance.setCurrentMessage(messageInController);
+        } else {
+            instance.stopSelf();
         }
     }
 

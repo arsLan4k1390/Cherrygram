@@ -101,10 +101,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Hashtable;
 
-import uz.unnarsx.cherrygram.camera.BaseCameraView;
-import uz.unnarsx.cherrygram.camera.CameraXController;
-import uz.unnarsx.cherrygram.camera.CameraXUtils;
-import uz.unnarsx.cherrygram.camera.CameraXView;
+import ru.stuffygram.messenger.camera.BaseCameraView;
+import ru.stuffygram.messenger.camera.CameraXController;
+import ru.stuffygram.messenger.camera.CameraXUtils;
+import ru.stuffygram.messenger.camera.CameraXView;
 
 public class CameraScanActivity extends BaseFragment {
 

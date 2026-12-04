@@ -1632,6 +1632,8 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                 break;
             case VIEW_TYPE_GRAY_SECTION:
                 view = new GraySectionCell(mContext);
+                // Stuffygram: the search list is glass; a solid gray/white strip of the "Recent" header stands out
+                ((GraySectionCell) view).setNoBackground(true);
                 break;
             case VIEW_TYPE_DIALOG_CELL:
             case VIEW_TYPE_PUBLIC_POST:

@@ -67,7 +67,7 @@ import org.telegram.ui.Components.URLSpanNoUnderline;
 
 import java.util.concurrent.atomic.AtomicReference;
 
-import uz.unnarsx.cherrygram.helpers.ui.MonetHelper;
+import ru.stuffygram.messenger.helpers.ui.MonetHelper;
 
 public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
 

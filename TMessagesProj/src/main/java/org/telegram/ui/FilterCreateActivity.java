@@ -110,8 +110,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Collections;
 
-import uz.unnarsx.cherrygram.preferences.folders.helpers.FolderIconHelper;
-import uz.unnarsx.cherrygram.preferences.folders.IconSelectorAlert;
+import ru.stuffygram.messenger.preferences.folders.helpers.FolderIconHelper;
+import ru.stuffygram.messenger.preferences.folders.IconSelectorAlert;
 
 public class FilterCreateActivity extends BaseFragment {
 
@@ -701,7 +701,7 @@ public class FilterCreateActivity extends BaseFragment {
                 }
             }
 
-            final int maxCount = getUserConfig().isPremium() ? getMessagesController().dialogFiltersChatsLimitPremium : getMessagesController().dialogFiltersChatsLimitDefault;
+            final int maxCount = getUserConfig().isPremium() ? getMessagesController().config.dialogFiltersChatsLimitPremium.get() : getMessagesController().config.dialogFiltersChatsLimitDefault.get();
             if (peers.size() > maxCount) {
                 showDialog(new LimitReachedBottomSheet(this, getContext(), LimitReachedBottomSheet.TYPE_CHATS_IN_FOLDER, currentAccount, null));
                 return;

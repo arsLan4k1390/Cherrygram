@@ -57,7 +57,6 @@ import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.Layout;
-import android.text.Selection;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
@@ -70,7 +69,6 @@ import android.text.style.ImageSpan;
 import android.util.Property;
 import android.util.TypedValue;
 import android.view.ActionMode;
-import android.view.DisplayCutout;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
@@ -230,12 +228,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 
-import uz.unnarsx.cherrygram.chats.gemini.GeminiButtonsLayout;
-import uz.unnarsx.cherrygram.chats.gemini.GeminiSDKImplementation;
-import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.chats.translator.BaseTranslator;
-import uz.unnarsx.cherrygram.chats.translator.Translator;
-import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
+import ru.stuffygram.messenger.chats.gemini.GeminiButtonsLayout;
+import ru.stuffygram.messenger.chats.gemini.GeminiSDKImplementation;
+import ru.stuffygram.messenger.chats.translator.BaseTranslator;
+import ru.stuffygram.messenger.chats.translator.Translator;
+import ru.stuffygram.messenger.core.configs.CherrygramChatsConfig;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
@@ -300,7 +297,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     public interface ChatActivityEnterViewDelegate {
 
         default void onEditTextScroll() {}
-
+        
         default void onContextMenuOpen() {}
 
         default void onContextMenuClose() {}
@@ -499,7 +496,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private HashMap<View, Float> animationParamsX = new HashMap<>();
 
-    private class SlowModeBtn extends FrameLayout {
+    private static class SlowModeBtn extends FrameLayout {
         private final SimpleTextView textView;
         private final RectF bgRect = new RectF();
         private final Paint gradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -556,16 +553,12 @@ public class ChatActivityEnterView extends FrameLayout implements
         @Override
         protected void onDraw(Canvas canvas) {
             if (isPremiumMode) {
-                int heightRect = dp(iOSMessageInputFieldAvailable() ? 34 : 26);
-                int xOffset = dp(iOSMessageInputFieldAvailable() ? 10 : 5);
-                float closeButtonPadding = iOSMessageInputFieldAvailable() ? (heightRect - closeDrawable.getIntrinsicHeight()) / 2f : dp(5);
-
                 canvas.save();
-                canvas.translate(xOffset, ((getMeasuredHeight() - heightRect) / 2f));
+                int heightRect = dp(26);
+                canvas.translate(dp(5), ((getMeasuredHeight() - heightRect) / 2f));
                 bgRect.set(-dp(5), 0f, (float) getMeasuredWidth() - getPaddingEnd(), (float) heightRect);
                 canvas.drawRoundRect(bgRect, heightRect / 2f, heightRect / 2f, gradientPaint);
-                canvas.translate(getMeasuredWidth() - getPaddingEnd() - dp(6) - closeDrawable.getIntrinsicWidth(), closeButtonPadding);
-
+                canvas.translate(getMeasuredWidth() - getPaddingEnd() - dp(6) - closeDrawable.getIntrinsicWidth(), dp(5));
                 closeDrawable.draw(canvas);
                 canvas.restore();
             }
@@ -577,7 +570,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 SimpleTextView simpleTextView = (SimpleTextView) child;
                 canvas.save();
                 canvas.scale(0.8f, 0.8f);
-                canvas.translate(-dp(iOSMessageInputFieldAvailable() ? 4 : 12), dp(6));
+                canvas.translate(-dp(12), dp(6));
                 int oldColor = simpleTextView.getTextPaint().getColor();
                 simpleTextView.getTextPaint().setColor(Color.WHITE);
                 boolean result = super.drawChild(canvas, child, drawingTime);
@@ -639,6 +632,97 @@ public class ChatActivityEnterView extends FrameLayout implements
     @SuppressWarnings("FieldCanBeLocal")
     private RLottieImageView recordDeleteImageView;
     protected RecordedAudioPlayerView audioTimelineView;
+    // [DICTATION] 45° "→A" target in the record gesture + the dictation controller
+    private org.telegram.ui.Dictation.DictationController dictation;
+    // [DICT-VOICE] voice messages forbidden here + a speech model for the keyboard's languages: the mic is a dictation
+    // button (its own icon) running the voice recording flow (hold, lock, pause / resume, slide to cancel) with the live
+    // text in the pill instead of the timer / waveform; what gets sent is the text, never the voice
+    private boolean dictVoiceForbidden, dictHoldMode, dictModelsListening;
+    /** [DICT-HOLD] voice and round videos both forbidden here (the button's state before the dictation takes the voice slot) */
+    private boolean dictAvForbidden;
+    /** [DICT-HOLD] round videos are allowed here though voices aren't: the button switches between them and dictation */
+    private boolean dictVideoAllowed;
+
+    /** [DICT-HOLD] the button dictates now: the voice slot is the dictation's, and it's in that mode (not round video) */
+    private boolean dictHold() {
+        return dictHoldMode && !(hasRecordVideo && isInVideoMode());
+    }
+    private Drawable dictHoldIcon;
+    private final Runnable dictModelsChanged = () -> {
+        final ChatActivityEnterView v = ChatActivityEnterView.this;
+        if (v.parentFragment != null && !v.destroyed) v.updateRecordButton(v.parentFragment.getCurrentChat(), v.parentFragment.getCurrentUserInfo());
+    };
+    private org.telegram.ui.VoiceLive.VoiceLiveController voiceLive; // [VOICE-LIVE] live transcript of a locked voice recording
+    private boolean voiceLiveClipHidden;
+    private boolean voiceLiveMenuOpen; // [VOICE-LIVE-AI] the styles menu is open over a running recording
+    private float dictDownX, dictDownY, dictAim;
+    private boolean dictAiming, dictHover;
+    private float dictationButtonsHidden, sendButtonContainerBaseAlpha = 1f;
+    /** [DICTATION] the smiley comes back early (cross-morph with the ✕) while the other native buttons stay hidden. */
+    private float dictationEmojiShown;
+    private int dictEmojiTint;
+    private final android.util.SparseArray<android.graphics.ColorFilter> dictEmojiFilters = new android.util.SparseArray<>();
+    private boolean dictCancelling; // [DICTATION] the recording is being cancelled in favour of dictation
+    private boolean dictExit;       // [DICTATION] the record circle's exit is the hand-off to the dictation stop button
+    private boolean dictTopFade;
+    /** [DICTATION] the composer's line-count height animation follows the Enhance rebuild's clock / curve while set. */
+    // [DICTATION] Enhance master window: inside it EVERY composer height change animates to end exactly at dictWinEnd
+    private long dictWinEnd;
+    private android.view.animation.Interpolator dictWinCurve;
+
+    private boolean dictWindowActive() {
+        return dictWinEnd > 0 && SystemClock.uptimeMillis() < dictWinEnd;
+    }
+
+    public long getLineAnimationDelay() {
+        return 0;
+    }
+
+    /** Inside the window: the time left until its end (so the height always finishes with the rebuild). */
+    public long getLineAnimationDuration(long def) {
+        return dictWindowActive() ? Math.max(16, dictWinEnd - SystemClock.uptimeMillis()) : def;
+    }
+
+    public android.view.animation.Interpolator getLineAnimationInterpolator(android.view.animation.Interpolator def) {
+        return dictWindowActive() && dictWinCurve != null ? dictWinCurve : def;
+    }    // [DICTATION] fade the first visible line while the dictated text scrolls
+    private long sendAppearSuppressUntil; // [DICTATION] a morph lands on the send button: skip its own fly-in
+
+    /** [DICTATION] the native send circle + icon in window coords: {cx, cy, r, iconLeft, iconTop}; false if unknown. */
+    public boolean getSendRestInWindow(float[] out) {
+        if (!(sendButton instanceof SendButton) || !((SendButton) sendButton).restValid) return false;
+        final SendButton b = (SendButton) sendButton;
+        final int[] loc = new int[2];
+        b.getLocationInWindow(loc);
+        // [DICT-REST-ONSCREEN] user 11-12: after a voice note is recorded and deleted the send button can be left slid off
+        // to the right (its own translation) — the dictation button landed there, invisible for the whole session. The
+        // rest place is the layout one: the button's own temporary shift is not part of it; off screen = unknown.
+        loc[0] -= Math.round(b.getTranslationX());
+        loc[1] -= Math.round(b.getTranslationY());
+        final View root = b.getRootView();
+        if (root != null && root.getWidth() > 0 && (loc[0] + b.restCx - b.restR > root.getWidth() || loc[0] + b.restCx + b.restR < 0)) return false;
+        out[0] = loc[0] + b.restCx;
+        out[1] = loc[1] + b.restCy;
+        out[2] = b.restR;
+        out[3] = loc[0] + b.restIconL;
+        out[4] = loc[1] + b.restIconT;
+        return true;
+    }
+    private boolean dictGestureCommitted; // [DICTATION] the 45° gesture committed mid-touch: swallow the rest of it
+    // --- New Voice (Settings › Design › New Voice) ---
+    private boolean newVoiceActive;
+    private BlurredBackgroundDrawableViewFactory newVoiceGlassFactory;
+    private org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable newVoiceTrashIsland, newVoiceCenterIsland;
+    private final Paint newVoiceIslandFallbackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float newVoiceIslandsT;
+    private ValueAnimator newVoiceIslandsAnimator;
+    private final int[] newVoiceLoc1 = new int[2], newVoiceLoc2 = new int[2];
+    private org.telegram.ui.Components.voice.VoiceTextPanel voiceTextPanel;
+    private boolean voiceTextMode;
+    private float voiceModeT; // 0 = voice, 1 = text
+    private ValueAnimator voiceModeAnimator;
+    private org.telegram.ui.Components.voice.VoiceTranscriber voiceTranscriber;
+    private final Runnable startVoiceTranscriptionRunnable = this::startVoiceTranscription;
     private long millisecondsRecorded;
     private boolean roundVideoUiFrameClockActive;
     @Nullable
@@ -756,6 +840,138 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private Activity parentActivity;
     /** The hints on the glass of the chat, when in one. */
+/** [PAUSE-HINT-TAIL] from Anim: the hold hints with one solid shape (body + chevron / tail), no CornerPathEffect
+ *  corner gaps; the stock dark tooltip fill in both themes (Anim's Night float-glass is not ported) */
+    private static class TailHint extends HintView2 {
+        private final RectF body = new RectF();
+        private final Path shape = new Path(), drawShape = new Path();
+        private float shapeW = -1, shapeH = -1, shapeTip = -1, jointY;
+        private int textColor = 0xFFFFFFFF;
+
+        @Override
+        public HintView2 setJointPx(float joint, float px) {
+            jointY = px; // the port positions the hint by margins and sets the joint from outside
+            return super.setJointPx(joint, px);
+        }
+
+        TailHint(Context context) {
+            super(context, HintView2.DIRECTION_RIGHT);
+            setArrowSize(8, 7); // the tail: 16 dp base, 7 dp long (HintView2's own arrow path is never drawn)
+        }
+
+        /** centred on {@code pill} (ControlsView coordinates), the tip 4 dp left of it */
+        void place(RectF pill) {
+            jointY = pill.centerY() - getTop();
+            setJointPx(0, jointY);
+            setTranslationX(pill.left - dpf2(4) - (getLeft() + getWidth()));
+            invalidate();
+        }
+
+        // [HINT-CHEVRON] a single-line hint: the whole right end is one chevron pointing at the pill — straight top /
+        // bottom edges to x = R, two straight edges converging on a 3 dp round tip at the vertical centre, 4 dp round
+        // (tangent) corners where they meet; the rounded tip's apex = R + 0.36·h = HintView2's arrow end (the place()
+        // point 4 dp from the pill and the show / hide pivot). Multi-line hints keep the small tail below.
+        private float arrowLen = dpf2(7);
+        private final Paint dayFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        private boolean chevron(float h) {
+            return h < dpf2(44); // one line ≈ 32–36 dp, two lines ≈ 50 dp
+        }
+
+        /** [HINT-CHEVRON] the tangent-continuous round corner at vertex (vx, vy): in along (ax, ay), out along (bx, by)
+         *  (unit vectors), radius r — line to its start, then one cubic arc; the pen ends on the outgoing edge */
+        private void corner(Path p, float vx, float vy, float ax, float ay, float bx, float by, float r) {
+            final double turn = Math.acos(Utilities.clamp(ax * bx + ay * by, 1f, -1f));
+            final float t = (float) (r * Math.tan(turn / 2)), k = (float) (4.0 / 3.0 * Math.tan(turn / 4)) * r;
+            final float x1 = vx - ax * t, y1 = vy - ay * t, x2 = vx + bx * t, y2 = vy + by * t;
+            p.lineTo(x1, y1);
+            p.cubicTo(x1 + ax * k, y1 + ay * k, x2 - bx * k, y2 - by * k, x2, y2);
+        }
+
+        private void buildChevron(float w, float h) {
+            final float rad = h / 2f, cy = h / 2f, len = arrowLen;
+            final float rc = dpf2(7), rt = dpf2(4); // [HINT-CHEVRON-SOFT] user 11-09: the end looked cut — softer joints (was 4 / 3)
+            // the vertex sits past the rounded apex by r / sin(half angle) − r, so the visible tip ends at w + len
+            final double half = Math.atan2(len, cy); // half the tip's inner angle
+            final float tipX = w + len - dpf2(2) + (float) (rt / Math.sin(half) - rt); // [HINT-CHEVRON-SOFT] apex 2 dp inside the view's edge (it was clipped: a vertical cut)
+            final float el = (float) Math.hypot(tipX - w, cy), ux = (tipX - w) / el, uy = cy / el;
+            final Path p = shape;
+            p.rewind();
+            p.moveTo(rad, 0);
+            corner(p, w, 0, 1, 0, ux, uy, rc);          // top edge → upper chevron edge
+            corner(p, tipX, cy, ux, uy, -ux, uy, rt);   // the round tip
+            corner(p, w, h, -ux, uy, -1, 0, rc);        // lower chevron edge → bottom edge
+            p.lineTo(rad, h);
+            p.arcTo(0, 0, 2 * rad, h, 90, 180, false);  // the full left semicircle
+            p.close();
+        }
+
+        private void buildShape(float w, float h, float tipY) {
+            shapeW = w; shapeH = h; shapeTip = tipY;
+            if (chevron(h)) { buildChevron(w, h); return; } // [HINT-CHEVRON]
+            final float base = dpf2(8), len = dpf2(7);
+            final float rad = Math.min(h / 2f, dpf2(18));
+            // the right corners shrink so the straight right side always holds the 16 dp tail base
+            final float radR = Math.max(dpf2(4), Math.min(rad, Math.min(tipY - base, h - tipY - base)));
+            final Path p = shape;
+            p.rewind();
+            p.moveTo(rad, 0);
+            p.lineTo(w - radR, 0);
+            p.quadTo(w, 0, w, radR); // top-right corner
+            final float y0 = Math.max(radR, tipY - base), y1 = Math.min(h - radR, tipY + base);
+            p.lineTo(w, y0);
+            // [TAIL-TRIANGLE] a plain smoothed triangle: straight sides from the body to the tip, a 2 dp round tip
+            // (its apex at w + len, = HintView2's arrow end, 4 dp from the pill), 1.5 dp tangent fillets at the base
+            final float rt = dpf2(2), rb = dpf2(1.5f);
+            final double half = Math.atan2(base, len);
+            final float tipX = w + len - dpf2(2) + (float) (rt / Math.sin(half) - rt); // [HINT-CHEVRON-SOFT] apex 2 dp inside the view's edge (it was clipped: a vertical cut)
+            final float e0 = (float) Math.hypot(tipX - w, tipY - y0), ax = (tipX - w) / e0, ay = (tipY - y0) / e0;
+            final float e1 = (float) Math.hypot(tipX - w, y1 - tipY), bx = -(tipX - w) / e1, by = (y1 - tipY) / e1;
+            corner(p, w, y0, 0, 1, ax, ay, rb);
+            corner(p, tipX, tipY, ax, ay, bx, by, rt);
+            corner(p, w, y1, bx, by, 0, 1, rb);
+            p.lineTo(w, h - radR);
+            p.quadTo(w, h, w - radR, h); // bottom-right corner
+            p.lineTo(rad, h);
+            p.arcTo(0, h - 2 * rad, 2 * rad, h, 90, 90, false);
+            p.lineTo(0, rad);
+            p.arcTo(0, 0, 2 * rad, 2 * rad, 180, 90, false);
+            p.close();
+        }
+
+        @Override
+        protected void drawBgPath(Canvas canvas, float alpha) {
+            final int tc = 0xFFFFFFFF; // [HINT-CHEVRON] Day: back to the stock dark tooltip → white text in both themes
+            if (tc != textColor) {
+                textColor = tc;
+                setTextColor(tc);
+            }
+            path.computeBounds(body, true);
+            body.right -= arrowLen; // HintView2's path = body + its arrow on the right
+            // [HINT-CHEVRON] single line → the arrow = the chevron (0.36·h), else the 7 dp tail; a change re-lays
+            // HintView2 (bounds / text / pivot) and skips this frame (only on the first frame of the show)
+            final float wantLen = chevron(body.height()) ? Math.round(body.height() * .36f) : dpf2(7);
+            if (Math.abs(wantLen - arrowLen) > .5f) {
+                arrowLen = wantLen;
+                setArrowSize(8, wantLen / AndroidUtilities.density);
+                setJointPx(0, jointY + .01f); // forces HintView2's path rebuild
+                shapeW = -1;
+                invalidate();
+                return;
+            }
+            final float tipY = Utilities.clamp(jointY, body.bottom - dpf2(8), body.top + dpf2(8)) - body.top;
+            if (Math.abs(body.width() - shapeW) > .5f || Math.abs(body.height() - shapeH) > .5f || Math.abs(tipY - shapeTip) > .5f) {
+                buildShape(body.width(), body.height(), tipY);
+            }
+                // [HINT-CHEVRON] Day: the stock HintView2 dark tooltip fill (its backgroundPaint colour) in the same
+                // shape — no glass, tint, rim or shadow (own paint: backgroundPaint's CornerPathEffect would re-round it)
+                shape.offset(body.left, body.top, drawShape);
+                dayFill.setColor(backgroundPaint.getColor());
+                dayFill.setAlpha((int) (Color.alpha(backgroundPaint.getColor()) * alpha));
+                canvas.drawPath(drawShape, dayFill);
+        }
+    }
+
     private void setHintGlass(HintView2 hint) {
         if (parentFragment != null) {
             hint.setGlass(parentFragment.getGlassHintFactory());
@@ -901,15 +1117,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     private AnimatedArrowDrawable stickersArrow;
     private boolean removeEmojiViewAfterAnimation;
 
-    private Runnable onFinishInitCameraRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (delegate != null) {
-                delegate.needStartRecordVideo(0, true, 0, 0, 0, 0, 0);
-            }
-        }
-    };
-
     private boolean recordAudioVideoRunnableStarted;
     private boolean calledRecordRunnable;
     private Runnable recordAudioVideoRunnable = new Runnable() {
@@ -945,11 +1152,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         return;
                     }
                 }
-                if (!CameraController.getInstance().isCameraInitied()) {
-                    CameraController.getInstance().initCamera(onFinishInitCameraRunnable);
-                } else {
-                    onFinishInitCameraRunnable.run();
-                }
+                delegate.needStartRecordVideo(0, true, 0, 0, 0, 0, 0);
                 if (!recordingAudioVideo) {
                     recordingAudioVideo = true;
                     updateRecordInterface(RECORD_STATE_ENTER, true);
@@ -965,8 +1168,24 @@ public class ChatActivityEnterView extends FrameLayout implements
                     parentActivity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 3);
                     return;
                 }
+                if (dictHoldMode) { // [DICT-VOICE] the recording's UI, the dictation's microphone — no voice is recorded
+                    startDictRecording();
+                    return;
+                }
 
                 delegate.needStartRecordAudio(1);
+                // [DICTATION] the chat's languages from the server (messages.getTranscriptionLangs) — off for now: the local
+                // candidates (app, keyboard, device, phone number) are used
+                // org.telegram.ui.Dictation.DictationLanguages.request(currentAccount, dialog_id);
+                if (org.telegram.ui.Dictation.DictationAsr.isUsable()) { // [DICTATION] none of it without the server's models / a model here or auto-download on
+                    final java.util.ArrayList<String> dictationLanguages = org.telegram.ui.Dictation.DictationLanguages.collect(getContext(), currentAccount, dialog_id);
+                    final org.telegram.ui.Dictation.DictationAsr.Route asrRoute = org.telegram.ui.Dictation.DictationAsr.route(dictationLanguages);
+                    if (asrRoute != null) {
+                        // [DICTATION] tinyasr's model (recognizer + VAD) for the languages the dictation will be in
+                        org.telegram.ui.Dictation.DictationAsr.ensure(asrRoute);
+                        org.telegram.ui.Dictation.DictationLid.ensureForAsr(getContext()); // [DICTATION] tinylid picks its language
+                    }
+                }
                 startedDraggingX = -1;
                 TL_stories.StoryItem storyItem = delegate != null ? delegate.getReplyToStory() : null;
                 MediaController.getInstance().startRecording(currentAccount, dialog_id, replyingMessageObject, getThreadMessage(), storyItem, recordingGuid, true, parentFragment != null ? parentFragment.getMessageChatSendParams() : null, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
@@ -1032,8 +1251,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             int greyColor = getThemedColor(Theme.key_chat_messagePanelVoiceDelete);
             redDotPaint.setColor(dotColor);
             drawable.beginApplyLayerColors();
-            drawable.setLayerColor("Cup Red", dotColor);
-            drawable.setLayerColor("Box Red", dotColor);
+            // [DICTATION] no red bin: the red recording dot cross-fades into a grey bin (see onDraw)
+            drawable.setLayerColor("Cup Red", greyColor);
+            drawable.setLayerColor("Box Red", greyColor);
             drawable.setLayerColor("Cup Grey", greyColor);
             drawable.setLayerColor("Box Grey", greyColor);
             drawable.setLayerColor("Box_Grey 2", greyColor);
@@ -1044,16 +1264,141 @@ public class ChatActivityEnterView extends FrameLayout implements
             drawable.setLayerColor("Line 2 Dup", background);
             drawable.setLayerColor("Line 3 Dup", background);
             drawable.commitApplyLayerColors();
+            // [DICTATION] the lid / box keep their red in cached frames → desaturate the whole bin (grey stays grey, the
+            // background-coloured line cut-outs stay background)
+            final android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+            cm.setSaturation(0f);
+            drawable.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
         }
 
         public void resetAlpha() {
+            redDotPaint.setColor(getThemedColor(Theme.key_chat_recordedVoiceDot));
             alpha = 1.0f;
             lastUpdateTime = System.currentTimeMillis();
+            pulseStartMs = -1L;
             externalBlinkStartMs = -1L;
             isIncr = false;
             playing = false;
             drawable.stop();
+            vtMode = false; // [VOICE-TRASH]
+            vtOpen = vtClose = vtSwap = 0f;
             invalidate();
+        }
+
+        // [VOICE-TRASH] ------------------------------------------- red dot → the OUTLINE bin (the preview-delete glyph)
+        // The dot shrinks into the bin's centre and drains to grey while the outline bin (chat_audio_record_delete_outline,
+        // same Lottie as the preview's delete) grows out of it; its lid opens (frames 0-8) and the whole bin leans toward
+        // the dust, the lid closes (30-44) over the last grains, then the bin turns out as the smiley turns in.
+        private boolean vtMode;
+        private long vtStartMs;
+        private float vtR0, vtOpen, vtClose, vtSwap;
+        private static final float VT_MORPH_MS = 240f;
+        private RLottieDrawable vtBin;
+        private final float[] vtOut = new float[3];
+        static final float VT_TILT_DEG = 12f;
+
+        private RLottieDrawable vtBin() {
+            if (vtBin == null) {
+                vtBin = new RLottieDrawable(R.raw.chat_audio_record_delete_outline, dp(28), dp(28), false, null);
+                vtBin.setAllowDecodeSingleFrame(true);
+                vtBin.setInvalidateOnProgressSet(false); // keep the last frame while the next decodes (no blank)
+                final int grey = getThemedColor(Theme.key_chat_messagePanelVoiceDelete);
+                vtBin.beginApplyLayerColors();
+                vtBin.setLayerColor("Cup Grey", grey);
+                vtBin.setLayerColor("Box_Grey 2", grey);
+                vtBin.setLayerColor("Box Grey", grey);
+                vtBin.commitApplyLayerColors();
+                vtBin.setMasterParent(this);
+                vtBin.setProgress(0f);
+            }
+            return vtBin;
+        }
+
+        // [DICT-VOICE] dictation: the closed bin instead of the red dot (it's no voice recording); a tap discards once locked
+        private boolean dictBin;
+
+        void setDictBin(boolean on) {
+            if (dictBin == on) return;
+            dictBin = on;
+            if (on) vtBin();
+            invalidate();
+        }
+
+        /** warm up: decode the closed bin's first frame while recording, so the morph never waits for it */
+        void prepareTrash() {
+            vtBin();
+        }
+
+        void startTrashMorph() {
+            final long now = android.os.SystemClock.uptimeMillis();
+            final float pulse = playing || enterAnimation ? 1f : (externalFrameClock ? alpha : dotPulse(now - (pulseStartMs < 0 ? now : pulseStartMs)));
+            vtR0 = dp(5) * lerp(0.85f, 1f, pulse);
+            vtMode = true;
+            // [DICT-VOICE] the bin is already there (no red dot to shrink into it): straight to the lid
+            vtStartMs = dictBin ? now - (long) VT_MORPH_MS : now;
+            vtOpen = vtClose = vtSwap = 0f;
+            playing = false;
+            drawable.stop();
+            vtBin().setProgress(0f);
+            invalidate();
+        }
+
+        /** open: 0..1 (lid opening), close: 0..1 (lid closing) */
+        void setTrashLid(float open, float close) {
+            vtOpen = open;
+            vtClose = close;
+            invalidate();
+        }
+
+        void setSwapProgress(float t) {
+            vtSwap = t;
+            invalidate();
+        }
+
+        /** how far the bin leans (degrees) right now — the dust's landing point follows the opening */
+        float trashTiltDeg() {
+            final float lean = vtOpen * (1f - Utilities.clamp(vtClose / 0.8f, 1f, 0f));
+            return VT_TILT_DEG * lean * lean * (3f - 2f * lean);
+        }
+
+        /** the bin's opening (where the dust goes in), in this view's coordinates (as the preview's bin: 3 dp above centre) */
+        float trashMouthY() {
+            return getMeasuredHeight() / 2f - dp(3);
+        }
+
+        private void drawTrash(Canvas canvas) {
+            final float t = Math.min(1f, (android.os.SystemClock.uptimeMillis() - vtStartMs) / VT_MORPH_MS);
+            vtBinOut(vtSwap, vtOut);
+            final float cx = getMeasuredWidth() / 2f, cy = getMeasuredHeight() / 2f;
+            final RLottieDrawable bin = vtBin();
+            final float frame = vtClose > 0f ? 30f + 14f * Math.min(1f, vtClose) : 8f * vtOpen;
+            bin.setProgress(frame / 52f);
+            bin.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight());
+            canvas.save();
+            canvas.scale(vtOut[1], vtOut[1], cx, cy);
+            canvas.rotate(vtOut[2], cx, cy);
+            canvas.rotate(trashTiltDeg(), cx, cy + dp(12)); // leans about its bottom centre, as the preview's bin
+            // the dot: shrinks into the centre, drains red → grey, fades as the bin takes over
+            final float drain = Math.min(1f, t * 1.8f);
+            final float dotA = 1f - vtSmooth(0.25f, 0.85f, t);
+            final float e = CubicBezierInterpolator.EASE_OUT.getInterpolation(t);
+            if (dotA > 0f) {
+                redDotPaint.setColor(ColorUtils.blendARGB(getThemedColor(Theme.key_chat_recordedVoiceDot), getThemedColor(Theme.key_chat_messagePanelVoiceDelete), drain));
+                redDotPaint.setAlpha((int) (255 * dotA * vtOut[0]));
+                canvas.drawCircle(cx, cy + dp(2) * e, lerp(vtR0, dp(1.5f), e), redDotPaint);
+            }
+            // the outline bin grows out of the dot (soft overshoot) and fades in over it
+            final float binA = vtSmooth(0.05f, 0.6f, t) * vtOut[0];
+            if (binA > 0f && bin.hasBitmap()) {
+                final float bs = lerp(0.45f, 1f, vtOutBack(t));
+                canvas.save();
+                canvas.scale(bs, bs, cx, cy + dp(2));
+                bin.setAlpha((int) (255 * binA));
+                bin.draw(canvas);
+                canvas.restore();
+            }
+            canvas.restore();
+            if (t < 1f || !bin.hasBitmap()) invalidate();
         }
 
         void setExternalFrameClock(boolean enabled) {
@@ -1069,10 +1414,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 externalBlinkStartMs = durationMs;
                 alpha = 1f;
             } else if (!playing) {
-                long phaseMs = Math.max(0L, durationMs - externalBlinkStartMs) % 1200L;
-                alpha = phaseMs < 600L
-                        ? 1f - phaseMs / 600f
-                        : (phaseMs - 600L) / 600f;
+                alpha = dotPulse(Math.max(0L, durationMs - externalBlinkStartMs));
             }
             invalidate();
         }
@@ -1083,46 +1425,76 @@ public class ChatActivityEnterView extends FrameLayout implements
             drawable.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight());
         }
 
+        private final long DOT_PULSE_MS = 1300L;
+        private long pulseStartMs = -1L;
+        private final Paint dotGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        /** Calm breathing: 1 at rest, 0 at the soft low point; a smooth cosine, never a blink. */
+        private float dotPulse(long elapsedMs) {
+            final float ph = (elapsedMs % DOT_PULSE_MS) / (float) DOT_PULSE_MS;
+            return 0.5f + 0.5f * (float) Math.cos(ph * Math.PI * 2);
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
-            if (playing) {
-                drawable.setAlpha((int) (255 * alpha));
+            if (vtMode) { // [VOICE-TRASH]
+                drawTrash(canvas);
+                return;
             }
-            redDotPaint.setAlpha((int) (255 * alpha));
-
+            if (dictBin) { // [DICT-VOICE]
+                final RLottieDrawable b = vtBin();
+                b.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight());
+                b.setAlpha(255);
+                b.draw(canvas);
+                return;
+            }
             if (!externalFrameClock) {
-                long now = System.currentTimeMillis();
-                long dt = now - lastUpdateTime;
-                if (enterAnimation) {
-                    alpha = 1;
-                } else {
-                    if (!isIncr && !playing) {
-                        alpha -= dt / 600.0f;
-                        if (alpha <= 0) {
-                            alpha = 0;
-                            isIncr = true;
-                        }
-                    } else {
-                        alpha += dt / 600.0f;
-                        if (alpha >= 1) {
-                            alpha = 1;
-                            isIncr = false;
-                        }
-                    }
+                final long now = android.os.SystemClock.uptimeMillis();
+                if (enterAnimation || pulseStartMs < 0L) {
+                    pulseStartMs = now;
                 }
+                alpha = enterAnimation || playing ? 1f : dotPulse(now - pulseStartMs);
                 lastUpdateTime = now;
             }
+            // [DICTATION] delete: the grey bin fades in over the first 160 ms while the red dot shrinks and fades out
+            final float binK = playing ? Math.min(1f, (android.os.SystemClock.uptimeMillis() - playStartMs) / 160f) : 0f;
             if (playing) {
+                drawable.setAlpha((int) (255 * binK));
                 drawable.draw(canvas);
+                if (binK < 1f) invalidate();
             }
-            if (!playing || !drawable.hasBitmap()) {
-                canvas.drawCircle(this.getMeasuredWidth() >> 1, this.getMeasuredHeight() >> 1, dp(5), redDotPaint);
+            if (!playing || binK < 1f || !drawable.hasBitmap()) {
+                // stays red: scale 0.85..1 and alpha 0.6..1 breathe together, a faint halo breathes with them
+                final float pulse = playing ? 1f : alpha;
+                final float dotK = playing && drawable.hasBitmap() ? 1f - binK : 1f;
+                if (dotK <= 0f) {
+                    if (!externalFrameClock) invalidate();
+                    return;
+                }
+                canvas.save();
+                final float ds = lerp(.4f, 1f, dotK);
+                canvas.scale(ds, ds, getMeasuredWidth() / 2f, getMeasuredHeight() / 2f);
+                final float cxDot = getMeasuredWidth() / 2f, cyDot = getMeasuredHeight() / 2f;
+                final float r = dp(5) * lerp(0.85f, 1f, pulse);
+                if (playing) {
+                    // [DICTATION] the dot drains to the bin grey as it shrinks (no red over the grey bin)
+                    redDotPaint.setColor(ColorUtils.blendARGB(getThemedColor(Theme.key_chat_recordedVoiceDot), getThemedColor(Theme.key_chat_messagePanelVoiceDelete), Math.min(1f, binK * 2.5f)));
+                }
+                dotGlowPaint.setColor(redDotPaint.getColor());
+                dotGlowPaint.setAlpha((int) (255 * 0.16f * pulse * dotK));
+                canvas.drawCircle(cxDot, cyDot, r * lerp(1.35f, 1.75f, pulse), dotGlowPaint);
+                redDotPaint.setAlpha((int) (255 * lerp(0.6f, 1f, pulse) * dotK));
+                canvas.drawCircle(cxDot, cyDot, r, redDotPaint);
+                canvas.restore();
             }
-            if (!externalFrameClock && getScaleX() > 0f) invalidate();
+            if (!externalFrameClock) invalidate();
         }
+
+        private long playStartMs;
 
         public void playDeleteAnimation() {
             playing = true;
+            playStartMs = android.os.SystemClock.uptimeMillis();
             drawable.setProgress(0);
             if (attachedToWindow) {
                 drawable.start();
@@ -1266,6 +1638,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             periodDrawable = new CaptionContainerView.PeriodDrawable();
             periodDrawable.setCallback(this);
+            periodDrawable.onceMorph = true; // [ONCE-MORPH] (from Anim) the toggle turns its ring and bursts grains on fill
             periodDrawable.setValue(1, voiceOnce, false);
 
             lockOutlinePaint.setStyle(Paint.Style.STROKE);
@@ -1304,12 +1677,14 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (MessagesController.getGlobalMainSettings().getInt("voicepausehint", 0) > 3) {
                 return;
             }
+            // [VOICE-LIVE] hidden while the live transcript is on (low contrast over its blur); the hint code stays
+            if (org.telegram.ui.VoiceLive.VoiceLive.isAvailable(dialog_id)) return;
             hideHintView();
-            pauseHint = new HintView2(getContext(), HintView2.DIRECTION_RIGHT);
+            pauseHint = new TailHint(getContext()); // [PAUSE-HINT-TAIL] one solid shape (the glass hint's tail had gaps at its corners)
             pauseHint.setJoint(1, 0);
             pauseHint.setMultilineText(true);
+            pauseHint.setInnerPadding(15, 8, 8, 8); // [HINT-CHEVRON-SOFT] the chevron already adds room on the right
             pauseHint.setText(getString(R.string.VoicePauseHint));
-            setHintGlass(pauseHint);
             MessagesController.getGlobalMainSettings().edit().putInt("voicepausehint", MessagesController.getGlobalMainSettings().getInt("voicepausehint", 0) + 1).apply();
             addView(pauseHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 0, 0, 54, 58));
             final HintView2 thisHintView = pauseHint;
@@ -1324,10 +1699,10 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         public void showOnceHint() {
             hideHintView();
-            onceHint = new HintView2(getContext(), HintView2.DIRECTION_RIGHT);
+            onceHint = new TailHint(getContext()); // [ONCE-HINT-TAIL] the pause hint's style
             onceHint.setJoint(1, 0);
-            setHintGlass(onceHint);
             onceHint.setMultilineText(true);
+            onceHint.setInnerPadding(15, 8, 8, 8);
             int text;
             if (isInVideoMode) {
                 text = voiceOnce ? R.string.VideoSetOnceHintEnabled : R.string.VideoSetOnceHint;
@@ -1406,6 +1781,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         @Override
         protected void onDraw(Canvas canvas) {
+            ensureIslandGlass(); // [DICTATION]
             float sc;
             if (scale <= 0.5f) {
                 sc = scale / 0.5f;
@@ -1419,7 +1795,10 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             float yAdd = 0;
             if (lockAnimatedTranslation != 10000) {
-                yAdd = Math.max(0, (int) (startTranslation - lockAnimatedTranslation));
+                // [DICTATION] 5 dp dead-zone (a still finger's jitter never moves / rotates the lock), then the full 57 dp travel
+                final float raw = Math.max(0, startTranslation - lockAnimatedTranslation);
+                final float dz = dp(5);
+                yAdd = raw <= dz ? 0 : Math.round((raw - dz) * dp(57) / (float) (dp(57) - dz));
                 if (yAdd > dp(57)) {
                     yAdd = dp(57);
                 }
@@ -1448,10 +1827,12 @@ public class ChatActivityEnterView extends FrameLayout implements
 
                 transformToPauseProgress = moveProgress;
             } else {
-                lockSize = dp(36) + (int) (dp(14) * moveProgress);
-                lockY = dp(60) + multilinTooltipOffset + (int) (dp(30) * (1.0f - sc)) - (int) yAdd + (moveProgress) * idleProgress * -dp(8);
-                lockMiddleY = lockY + lockSize / 2f - dpf2(8) + dpf2(2) + dpf2(2) * moveProgress;
-                lockTopY =    lockY + lockSize / 2f - dpf2(16) + dpf2(2) + dpf2(2) * moveProgress;
+                // [DICTATION] hold state: an elongated pill (64 dp at rest, was 50) that grows upwards; the lock sits near its
+                // top, the ^ hint below it towards the mic. No idle bob — the chevron hints the drag.
+                lockSize = dp(36) + (int) (dp(28) * moveProgress);
+                lockY = dp(60) - dp(14) * moveProgress + multilinTooltipOffset + (int) (dp(30) * (1.0f - sc)) - (int) yAdd;
+                lockMiddleY = lockY + lockSize / 2f - dpf2(8) + dpf2(2) + dpf2(2) * moveProgress - dpf2(10) * moveProgress;
+                lockTopY =    lockY + lockSize / 2f - dpf2(16) + dpf2(2) + dpf2(2) * moveProgress - dpf2(10) * moveProgress;
                 lockRotation = 9 * (1f - moveProgress);
                 snapAnimationProgress = 0;
             }
@@ -1545,8 +1926,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                 exitProgress2 = CubicBezierInterpolator.EASE_BOTH.getInterpolation(exitProgress2);
             }
 
+            if (dictHoldMode) post(ChatActivityEnterView.this::dictUpdateControlsShift); // [DICT-VOICE] follows the ⚙ row
             canvas.save();
-            canvas.clipRect(0, 0, getMeasuredWidth(), getMeasuredHeight() - textFieldContainer.getMeasuredHeight());
+            // [DICT-VOICE] lifted with the growing field (dictControlsShift): the clip, above the field, moves with the view
+            // already — it mustn't rise with the field's height a second time
+            canvas.clipRect(0, 0, getMeasuredWidth(), getMeasuredHeight() - textFieldContainer.getMeasuredHeight() + (isNewVoicePreview() ? Math.max(0, messageEditTextContainer.getMeasuredHeight() - dp(DEFAULT_HEIGHT)) : 0) - dictControlsShift);
             float translation = 0;
             if (1f - controlsScale != 0) {
                 translation = 1f - controlsScale;
@@ -1555,22 +1939,17 @@ public class ChatActivityEnterView extends FrameLayout implements
             } else if (exitProgress2 != 0) {
                 translation = exitProgress2;
             }
-            if (slideToCancelProgress < 0.7f || canceledByGesture) {
-                showTooltip = false;
-                if (slideToCancelLockProgress != 0) {
-                    slideToCancelLockProgress -= 0.12f;
-                    if (slideToCancelLockProgress < 0) {
-                        slideToCancelLockProgress = 0;
-                    }
-                }
-            } else {
-                if (slideToCancelLockProgress != 1f) {
-                    slideToCancelLockProgress += 0.12f;
-                    if (slideToCancelLockProgress > 1f) {
-                        slideToCancelLockProgress = 1f;
-                    }
-                }
-            }
+            // [LOCK-HIDE-SMOOTH] user 11-25: a small left-right wiggle hid / showed the lock island abruptly (0.12 a frame ≈
+            // 70 ms at 120 Hz, flipping at one threshold): a time-based 240 ms smoothstep with hysteresis (0.65 / 0.75)
+            final long lkNow = SystemClock.uptimeMillis();
+            final float lkDt = lockHideMs == 0 ? 16f : Math.min(48f, lkNow - lockHideMs);
+            lockHideMs = lkNow;
+            if (canceledByGesture || slideToCancelProgress < 0.65f) lockHideWant = false;
+            else if (slideToCancelProgress > 0.75f) lockHideWant = true;
+            if (!lockHideWant) showTooltip = false;
+            lockHideRaw = Utilities.clamp(lockHideRaw + (lockHideWant ? 1f : -1f) * lkDt / 240f, 1f, 0f);
+            slideToCancelLockProgress = lockHideRaw * lockHideRaw * (3f - 2f * lockHideRaw);
+            if (lockHideRaw > 0f && lockHideRaw < 1f) invalidate();
 
             float maxTranslationDy = dpf2(72);
             float dy = (
@@ -1586,7 +1965,9 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             rectF.set(cx - dpf2(18), lockY + dy, cx + dpf2(18), lockY + dy + lockSize);
 
-            if (lockBackgroundDrawable != null){
+            if (useGlassDesign) { // [DICTATION] floating-pill style that reads over light bubbles too
+                drawFloatPill(canvas, rectF, dpf2(18), 0, 0, 0, 1f);
+            } else if (lockBackgroundDrawable != null){
                 lockBackgroundDrawable.setBounds(
                         (int) (rectF.left - dpf2(3)), (int) (rectF.top - dpf2(3)),
                         (int) (rectF.right + dpf2(3)), (int) (rectF.bottom + dpf2(3))
@@ -1620,34 +2001,55 @@ public class ChatActivityEnterView extends FrameLayout implements
             float locCy = rectF.centerY();
             canvas.save();
 
-            final float transformToResume = Utilities.clamp(transformToSeekbar * 2f, 1, 0);
+            final float transformToResume = Utilities.clamp(Math.max(transformToSeekbar, dictPausedT) * 2f, 1, 0); // [DICT-VOICE] paused: the mic
             final int wasAlpha = lockPaint.getAlpha();
-            final int saveToLayer = canvas.saveLayerAlpha(
+            final Paint vibL = nightGlyphLayer(); // [LOCK-VIBRANT] user 11-25: the lock in the attach / emoji style (Night)
+            final int saveToLayer;
+            if (vibL != null) {
+                lockVibPaint.set(vibL);
+                lockVibPaint.setAlpha((int) (vibL.getAlpha() * (wasAlpha / 255f) * (1f - transformToResume)));
+                saveToLayer = canvas.saveLayer(locCx - dp(24), locCy - dp(24), locCx + dp(24), locCy + dp(24), lockVibPaint);
+            } else {
+                saveToLayer = canvas.saveLayerAlpha(
                     locCx - dp(24),
                     locCy - dp(24),
                     locCx + dp(24),
                     locCy + dp(24), (int) (wasAlpha * (1f - transformToResume)), Canvas.ALL_SAVE_FLAG);
+            }
             lockOutlinePaint.setAlpha(255);
             lockPaint.setAlpha(255);
 
             canvas.translate(0, dpf2(2) * (1f - moveProgress));
             canvas.rotate(lockRotation, locCx, locCy);
 
-            if (transformToPauseProgress != 1f) {
+            // lock → pause: one eased progress drives every part of the morph.
+            // The shackle sinks into the body (clipped at its top edge, fading), the keyhole closes,
+            // then the body splits from the centre into the two pause bars.
+            final float morph = CubicBezierInterpolator.EASE_BOTH.getInterpolation(Utilities.clamp(transformToPauseProgress, 1f, 0f));
+            final float keyholeT = Utilities.clamp(morph / 0.4f, 1f, 0f);
+            final float splitT = CubicBezierInterpolator.EASE_OUT.getInterpolation(Utilities.clamp((morph - 0.3f) / 0.7f, 1f, 0f));
+            final float shackleAlpha = 1f - Utilities.clamp((morph - 0.15f) / 0.7f, 1f, 0f);
+            if (morph < 1f && shackleAlpha > 0f) {
                 AndroidUtilities.rectTmp.set(0, 0, dpf2(8), dpf2(8));
                 canvas.save();
-                canvas.clipRect(0, 0, getMeasuredWidth(), dy + lockBottom + dpf2(2) * (1f - moveProgress));
-                canvas.translate(cx - dpf2(4), rectF.top - dp(6) - lerp(dpf2(2), dpf2(1.5f) * (1f - idleProgress), moveProgress) + dpf2(12) * transformToPauseProgress + dpf2(2) * snapAnimationProgress);
+                final float clipBottom = dy + lockBottom + dpf2(2) * (1f - moveProgress);
+                canvas.clipRect(0, 0, getMeasuredWidth(), transformToPauseProgress > 0 ? Math.min(clipBottom, rectF.top + dpf2(0.5f)) : clipBottom);
+                // [DICTATION] the shackle lifts ~1.75 dp in sync with the lock pill's ^ (same period/phase, eased); the body stays
+                final float shackleLift = dpf2(1.75f) * lockHintVis * hintEase(0);
+                canvas.translate(cx - dpf2(4), rectF.top - dp(6) - lerp(dpf2(2), dpf2(1.5f), moveProgress) /* [DICTATION] was * (1 - idleProgress): shackle drifted in idle */ + dpf2(11) * morph + dpf2(2) * snapAnimationProgress - shackleLift);
                 if (lockRotation > 0) {
                     canvas.rotate(lockRotation, dp(8), dp(8));
                 }
-                canvas.drawLine(dpf2(8), dpf2(4), dpf2(8), dpf2(6) + dpf2(4) * (1f - transformToPauseProgress), lockOutlinePaint);
+                lockOutlinePaint.setAlpha((int) (255 * shackleAlpha));
+                // the leg grows by the lift so the shackle never separates from the body (one clean vector)
+                canvas.drawLine(dpf2(8), dpf2(4), dpf2(8), dpf2(6) + dpf2(4) * (1f - morph) + shackleLift, lockOutlinePaint);
                 canvas.drawArc(AndroidUtilities.rectTmp, 0, -180, false, lockOutlinePaint);
                 canvas.drawLine(
                         0, dpf2(4),
-                        0, dpf2(4) + dpf2(4) * idleProgress * (moveProgress) * (sendButtonVisible ? 0 : 1) + dpf2(4) * snapAnimationProgress * (1f - moveProgress),
+                        0, dpf2(4) + dpf2(4) * snapAnimationProgress * (1f - moveProgress), // [DICTATION] idle leg growth removed
                         lockOutlinePaint
                 );
+                lockOutlinePaint.setAlpha(255);
                 canvas.restore();
             }
 
@@ -1660,21 +2062,29 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (periodBackgroundDrawable == null) {
                     canvas.drawRoundRect(rectF, dpf2(3), dpf2(3), lockBackgroundPaint);
                 }
-
+                // the body narrows (rectF) while a gap opens from its centre; outer corners 3 → 1.5,
+                // inner corners grow with the gap so the halves read as bars, never as a cut box
+                final float gapHalf = dpf2(1.66f) * splitT;
+                final float outerR = lerp(dpf2(3), dpf2(1.5f), morph);
+                final float innerR = dpf2(1.5f) * splitT;
                 path2.rewind();
                 AndroidUtilities.rectTmp.set(rectF);
-                AndroidUtilities.rectTmp.right = rectF.centerX() - dp(1.66f) * transformToPauseProgress;
-                radiiLeft[0] = radiiLeft[1] = radiiLeft[6] = radiiLeft[7] = lerp(dp(3), dp(1.5f), transformToPauseProgress);
-                radiiLeft[2] = radiiLeft[3] = radiiLeft[4] = radiiLeft[5] = dp(1.5f) * transformToPauseProgress;
+                AndroidUtilities.rectTmp.right = rectF.centerX() - gapHalf;
+                radiiLeft[0] = radiiLeft[1] = radiiLeft[6] = radiiLeft[7] = outerR;
+                radiiLeft[2] = radiiLeft[3] = radiiLeft[4] = radiiLeft[5] = innerR;
                 path2.addRoundRect(AndroidUtilities.rectTmp, radiiLeft, Path.Direction.CW);
                 AndroidUtilities.rectTmp.set(rectF);
-                AndroidUtilities.rectTmp.left = rectF.centerX() + dp(1.66f) * transformToPauseProgress;
-                radiiRight[2] = radiiRight[3] = radiiRight[4] = radiiRight[5] = lerp(dp(3), dp(1.5f), transformToPauseProgress);
-                radiiRight[0] = radiiRight[1] = radiiRight[6] = radiiRight[7] = dp(1.5f) * transformToPauseProgress;
+                AndroidUtilities.rectTmp.left = rectF.centerX() + gapHalf;
+                radiiRight[2] = radiiRight[3] = radiiRight[4] = radiiRight[5] = outerR;
+                radiiRight[0] = radiiRight[1] = radiiRight[6] = radiiRight[7] = innerR;
                 path2.addRoundRect(AndroidUtilities.rectTmp, radiiRight, Path.Direction.CW);
                 canvas.drawPath(path2, lockPaint);
             } else {
                 canvas.drawRoundRect(rectF, dpf2(3), dpf2(3), lockPaint);
+            }
+            // keyhole: drawn in the same transform as the body (no 2dp offset), closes before the split opens
+            if (keyholeT < 1f) {
+                canvas.drawCircle(rectF.centerX(), rectF.centerY(), dpf2(2) * (1f - keyholeT), vibL != null ? keyholeClearPaint : lockBackgroundPaint); // [LOCK-VIBRANT] a real hole in the added layer
             }
             lockPaint.setAlpha(wasAlpha);
             lockOutlinePaint.setAlpha(wasAlpha);
@@ -1693,15 +2103,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                 resumeDrawable.draw(canvas);
             }
 
-            if (transformToPauseProgress != 1) {
-                canvas.drawCircle(locCx, locCy, dpf2(2) * (1f - transformToPauseProgress), lockBackgroundPaint);
-            }
+            drawLockChevron(canvas, cx, lockY + dy, lockSize, moveProgress, s); // [DICTATION]
             canvas.restore();
             canvas.restore();
 
+            drawDictationTarget(canvas, cx, multilinTooltipOffset, (1f - hidePause) * controlsScale * (1f - exitProgress2) * slideToCancelLockProgress, dy); // [DICTATION]
+
             final float cy = lerp(lockY, getMeasuredHeight() - dp(118), Math.max(exitTransition, Math.min(progressToSeekbarStep1, slideToCancelLockProgress))) + dy + dp(38) * hidePause;
             rectF.set(cx - dpf2(18), cy, cx + dpf2(18), cy + lockSize);
-            onceVisible = delegate != null && delegate.onceVoiceAvailable();
+            onceVisible = delegate != null && delegate.onceVoiceAvailable() && !dictHold(); // [DICT-VOICE] text has no view-once
             if (onceVisible) {
                 final float onceOffset = dpf2(12);
                 rectF.set(
@@ -1716,7 +2126,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                 final float s2 = controlsScale * (1f - exitTransition) * slideToCancelLockProgress * snapAnimationProgress;
                 canvas.scale(s2, s2, rectF.centerX(), rectF.centerY());
 
-                if (periodBackgroundDrawable != null) {
+                if (useGlassDesign) { // [DICTATION]
+                    drawFloatPill(canvas, rectF, dpf2(18), 0, 0, 0, 1f, floatGlass(1));
+                } else if (periodBackgroundDrawable != null) {
                     periodBackgroundDrawable.setBounds(
                         (int) (rectF.left - dpf2(3)), (int) (rectF.top - dpf2(3)),
                         (int) (rectF.right + dpf2(3)), (int) (rectF.bottom + dpf2(3))
@@ -1734,6 +2146,352 @@ public class ChatActivityEnterView extends FrameLayout implements
                 periodDrawable.draw(canvas);
                 canvas.restore();
             }
+            drawNewVoiceOverlay(canvas);
+        }
+
+        // [DICTATION] the "→A" target, diagonally up-left of the mic; appears with the lock pill, grows + fills blue when aimed at
+        private final RectF dictTargetRect = new RectF();
+        private boolean dictTapPressed;
+        private BlurredBackgroundDrawable dictTargetGlass;
+        private final Paint dictFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint dictGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint dictGlyphPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final AnimatedFloat dictShownT = new AnimatedFloat(this, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
+        private final AnimatedFloat dictHoverT = new AnimatedFloat(this, 0, 260, CubicBezierInterpolator.EASE_OUT_BACK);
+        private final AnimatedFloat dictAimT = new AnimatedFloat(this, 0, 60, CubicBezierInterpolator.EASE_OUT_QUINT);
+        private final AnimatedFloat dictCommitT = new AnimatedFloat(this, 0, 180, CubicBezierInterpolator.EASE_OUT_QUINT);
+        private boolean dictCommitFlash;
+
+        /** [DICTATION] committed: the pill finishes its collapse, fills blue and folds away with the recording UI. */
+        void dictCommitFlash() {
+            dictCommitFlash = true;
+            invalidate();
+        }
+
+        private final Path dictGlyphPath = new Path(), dictArrowPath = new Path(), hintChevronPath = new Path();
+        private final Paint hintArrowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final AnimatedFloat lockChevronT = new AnimatedFloat(this, 0, 220, CubicBezierInterpolator.EASE_OUT_QUINT);
+        private final AnimatedFloat dictChevronT = new AnimatedFloat(this, 0, 220, CubicBezierInterpolator.EASE_OUT_QUINT);
+        /** Same family as "‹ Slide to cancel": a linear back-and-forth, 1 s each way. */
+        private static final long HINT_PERIOD = 2000;
+        private static final float PILL_W = 36, PILL_L = 64; // dp, both pills
+        private float dictPillCx, dictPillCy; // A pill centre (this view's coords), for the rotated hit test
+
+        /** "A" as one path around (0,0); the hint chevron = the slide-to-cancel "‹" turned to point UP (tip at 0,0). */
+        private void buildDictPaths() {
+            if (!dictGlyphPath.isEmpty()) return;
+            // "→A" as ONE vector (the iPhone's glyph), optically centred on (0,0)
+            final float ox = dpf2(0.3f);
+            final float ax = ox + dpf2(3.9f), top = -dpf2(6.2f), bot = dpf2(6.2f), half = dpf2(4.6f);
+            final Path p = dictGlyphPath; // the "A" (still)
+            p.moveTo(ax - half, bot); p.lineTo(ax, top); p.lineTo(ax + half, bot);
+            p.moveTo(ax - half * 0.6f, dpf2(2.1f)); p.lineTo(ax + half * 0.6f, dpf2(2.1f));
+            final float ay = -dpf2(0.6f), arR = ox - dpf2(2.6f);
+            final Path q = dictArrowPath; // the "→" (moves towards the A with the pill's chevron)
+            q.moveTo(ox - dpf2(9.2f), ay); q.lineTo(arR, ay);
+            // the slide-to-cancel arrowhead (4 : 5 proportions) at 80 %, pointing right — sits inside the A's height
+            q.moveTo(arR - dpf2(3.2f), ay - dpf2(4f)); q.lineTo(arR, ay); q.lineTo(arR - dpf2(3.2f), ay + dpf2(4f));
+            // the slide-to-cancel "‹" (arms 4 dp deep, ±5 dp wide), stored pointing UP; rotated per use
+            // ONE arrow everywhere = the "‹ Slide to cancel" arrow (SlideTextView.arrowPath: 4 dp deep, ±5 dp, 1.6 dp stroke),
+            // stored pointing UP (tip at 0,0) and only rotated per use (lock pill: up; →A pill: −45°, along the slide axis)
+            hintChevronPath.moveTo(-dpf2(5f), dpf2(4f)); hintChevronPath.lineTo(0, 0); hintChevronPath.lineTo(dpf2(5f), dpf2(4f));
+        }
+
+        private final Paint dictRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint dictShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path dictShadowPath = new Path();
+        private final Matrix dictShadowMatrix = new Matrix();
+
+        private float lockHintVis;
+
+        private final Paint lockVibPaint = new Paint(), hintVibPaint = new Paint();
+        private final Paint keyholeClearPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        {
+            keyholeClearPaint.setXfermode(new android.graphics.PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        }
+        private final RectF hintVibBounds = new RectF();
+
+        /** [LOCK-VIBRANT] the ^ chevron added through the Night glyph layer (as attach / emoji) */
+        private void drawHintChevron(Canvas canvas) {
+            final Paint vib = nightGlyphLayer();
+            if (vib == null) {
+                canvas.drawPath(hintChevronPath, hintArrowPaint);
+                return;
+            }
+            hintChevronPath.computeBounds(hintVibBounds, true);
+            hintVibBounds.inset(-dp(3), -dp(3));
+            hintVibPaint.set(vib);
+            final int s = canvas.saveLayer(hintVibBounds, hintVibPaint);
+            canvas.drawPath(hintChevronPath, hintArrowPaint);
+            canvas.restoreToCount(s);
+        }
+
+        private boolean isDarkUi() {
+            return AndroidUtilities.computePerceivedBrightness(getThemedColor(Theme.key_windowBackgroundWhite)) < .5f;
+        }
+
+        /** 0..1 eased (ease-in-out) version of {@link #hintWave}: same period and phase — 1 when the chevron is at its top. */
+        private float hintEase(long phaseOffset) {
+            final float u = (hintWave(phaseOffset) + 1f) / 2f;
+            return u * u * (3f - 2f * u);
+        }
+
+        /** −1..1 linear back-and-forth like the slide-to-cancel chevron. */
+        private float hintWave(long phaseOffset) {
+            final float t = ((System.currentTimeMillis() + phaseOffset) % HINT_PERIOD) / (float) HINT_PERIOD;
+            return t < .5f ? -1f + 4f * t : 3f - 4f * t;
+        }
+
+        private void setupHintPaint(float alpha) {
+            hintArrowPaint.setStyle(Paint.Style.STROKE);
+            hintArrowPaint.setStrokeWidth(dpf2(1.6f)); // = slide-to-cancel arrow
+            hintArrowPaint.setStrokeCap(Paint.Cap.ROUND);
+            hintArrowPaint.setStrokeJoin(Paint.Join.ROUND);
+            // Dark: the lock icon's grey for every hold-state element; Light unchanged
+            final int c = isDarkUi() ? lockPaint.getColor() : getThemedColor(Theme.key_chat_recordTime);
+            hintArrowPaint.setColor(c);
+            hintArrowPaint.setAlpha((int) (Color.alpha(c) * alpha));
+        }
+
+        /** [DICTATION] ^ in the lower part of the lock pill (towards the mic), moving like "‹ Slide to cancel"; fades
+         *  as the finger heads up, gone once the lock engages. */
+        private void drawLockChevron(Canvas canvas, float cx, float pillTop, float pillHeight, float moveProgress, float scale) {
+            // [LOCK-CHEVRON] the lock's ^ is about locking, not dictation: shown even when no speech model is downloaded
+            // (Dictation.isEnabled() is false then and the arrow was missing) — as in Anim; round video too
+            final boolean show = (parentFragment != null && messageEditText != null && sendVoiceEnabled || hasRecordVideo && isInVideoMode())
+                && !sendButtonVisible && !dictAiming && !canceledByGesture
+                && transformToSeekbar == 0 && recordingAudioVideo;
+            final float vis = lockChevronT.set(show) * Utilities.clamp((moveProgress - 0.55f) / 0.45f, 1f, 0f);
+            lockHintVis = vis;
+            if (vis <= 0.01f) return;
+            buildDictPaths();
+            setupHintPaint(vis);
+            final float baseY = pillTop + pillHeight - dp(17);
+            canvas.save();
+            canvas.translate(Math.round(cx), baseY - dpf2(2.5f) * hintWave(0));
+            drawHintChevron(canvas); // [LOCK-VIBRANT]
+            canvas.restore();
+            invalidate();
+        }
+
+        /** Rotated-pill hit test (the A pill's long axis runs up-left at 45°). */
+        private boolean hitDictTarget(float x, float y, float slop) {
+            if (dictTargetRect.isEmpty()) return false;
+            final float dx = x - dictPillCx, dy = y - dictPillCy;
+            final float c = (float) Math.cos(Math.PI / 4), sn = (float) Math.sin(Math.PI / 4);
+            final float u = (dx + dy) * c; // along the axis (towards the mic = +)
+            final float v = (dx - dy) * sn; // across
+            final float hl = dp(PILL_L) / 2f - dp(PILL_W) / 2f, r = dp(PILL_W) / 2f + slop;
+            final float uu = Math.max(0, Math.abs(u) - hl);
+            return uu * uu + v * v <= r * r;
+        }
+
+        private void drawDictationTarget(Canvas canvas, float cx, float offset, float s, float dy) {
+            // only during the UNLOCKED hold: locking, cancelling, sending or any end of recording folds it away
+            final boolean avail = dictationSlideAvailable() && !canceledByGesture && transformToSeekbar == 0 && recordingAudioVideo && !sendButtonVisible;
+            final float shown = dictShownT.set(avail);
+            final float vis = Math.max(0f, s) * shown;
+            if (vis <= 0.01f) {
+                dictTargetRect.setEmpty();
+                return;
+            }
+            buildDictPaths();
+            final float hover = Math.max(dictHoverT.set(dictHover), dictCommitT.set(dictCommitFlash));
+            final float aim = Math.max(dictAimT.set(dictAim), dictCommitFlash ? 1f : 0f);
+            final float w = dp(PILL_W), r = w / 2f;
+            // like the lock pill: it shortens towards its far ("→A") end as the finger travels, 1:1; at the commit it is a
+            // round button with the A. The far end stays put; the near end (and its chevron) come towards the A.
+            final float l = lerp(dp(PILL_L), w, aim);
+            final float diag = dp(79);
+            final float shift = (dp(PILL_L) - l) / 2f * (float) Math.sqrt(0.5); // centre moves up-left as the near end retracts
+            final float tx = Math.round(cx - diag) - shift, ty = Math.round(offset + dp(170) - diag + dy) - shift;
+            dictPillCx = tx;
+            dictPillCy = ty;
+            dictTargetRect.set(tx - l / 2f, ty - l / 2f, tx + l / 2f, ty + l / 2f);
+            final float sc = (0.6f + 0.4f * vis) * (1f + 0.04f * aim + 0.08f * Math.max(0f, hover));
+            canvas.save();
+            // appears / hides like the lock pill: scale + fade, gathering towards the mic (pivot on the gesture axis,
+            // between the pill and the mic) so it reads as folding back into it
+            final float micY = offset + dp(170) + dy;
+            final int dictLayer = vis < 0.999f ? canvas.saveLayerAlpha(tx - l, ty - l, cx + dp(30), micY + dp(30), (int) (255 * vis)) : -1;
+            canvas.scale(sc, sc, lerp(tx, cx, 0.6f), lerp(ty, micY, 0.6f));
+            final int accent = getThemedColor(Theme.key_chat_messagePanelSend);
+            if (hover > 0.01f) {
+                dictGlowPaint.setShader(new android.graphics.RadialGradient(tx, ty, l * 0.95f, new int[]{Theme.multAlpha(accent, .5f), Theme.multAlpha(accent, .16f), 0}, new float[]{0.3f, 0.62f, 1f}, Shader.TileMode.CLAMP));
+                dictGlowPaint.setAlpha((int) (255 * Math.min(1f, hover)));
+                canvas.drawCircle(tx, ty, l * 0.95f, dictGlowPaint);
+            }
+            // the pill: same glass / size as the lock pill, long axis along the up-left diagonal
+            final boolean darkUi = AndroidUtilities.computePerceivedBrightness(getThemedColor(Theme.key_windowBackgroundWhite)) < .5f;
+            // the standard island shadow (identical to the lock pill's / composer's glass: same provider colour, 1 dp blur,
+            // 1/3 dp down) — drawn from the ROTATED shape but with an UNROTATED offset, so the light still comes from the top
+            AndroidUtilities.rectTmp.set(tx - r, ty - l / 2f, tx + r, ty + l / 2f);
+            if (useGlassDesign) drawFloatPill(canvas, AndroidUtilities.rectTmp, r, -45, tx, ty, 1f);
+            final int shadowC = islandGlassApplied ? dictIslandShadowColor : (colorProvider != null ? colorProvider.getShadowColor() : 0);
+            if (!useGlassDesign && Color.alpha(shadowC) > 0) {
+                dictShadowPath.rewind();
+                AndroidUtilities.rectTmp.set(tx - r, ty - l / 2f, tx + r, ty + l / 2f); // the visible glass shape (bounds − 3 dp padding)
+                dictShadowPath.addRoundRect(AndroidUtilities.rectTmp, r, r, Path.Direction.CW);
+                dictShadowMatrix.setRotate(-45, tx, ty);
+                dictShadowPath.transform(dictShadowMatrix);
+                dictShadowPaint.setColor(0);
+                dictShadowPaint.setShadowLayer(dpf2(1), 0, dpf2(1 / 3f), shadowC);
+                canvas.drawPath(dictShadowPath, dictShadowPaint);
+            }
+            canvas.save();
+            // −45° (canvas angles are clockwise): the top end goes up-LEFT → a "\" pill along the gesture from the mic.
+            // Glass (its own shadow off — drawn above), rim and hover fill are drawn inside this rotation; the hit test uses
+            // the same axis.
+            canvas.rotate(-45, tx, ty);
+            AndroidUtilities.rectTmp.set(tx - r, ty - l / 2f, tx + r, ty + l / 2f);
+            if (useGlassDesign) {
+                // drawn above (drawFloatPill)
+            } else if (dictTargetGlass != null) {
+                dictTargetGlass.setBounds((int) (AndroidUtilities.rectTmp.left - dpf2(3)), (int) (AndroidUtilities.rectTmp.top - dpf2(3)), (int) (AndroidUtilities.rectTmp.right + dpf2(3)), (int) (AndroidUtilities.rectTmp.bottom + dpf2(3)));
+                dictTargetGlass.setAlpha(255);
+                dictTargetGlass.draw(canvas);
+            } else {
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, lockBackgroundPaint);
+            }
+            final float fill = Utilities.clamp(hover, 1f, 0f); // blue only when hovered / committed
+            if (fill > 0) {
+                dictFillPaint.setColor(accent);
+                dictFillPaint.setAlpha((int) (Color.alpha(accent) * fill));
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, dictFillPaint);
+            }
+            dictRimPaint.setStyle(Paint.Style.STROKE);
+            dictRimPaint.setStrokeWidth(dpf2(.66f));
+            dictRimPaint.setColor(darkUi ? 0x26FFFFFF : 0x1A000000);
+            dictRimPaint.setAlpha((int) (Color.alpha(dictRimPaint.getColor()) * (1f - fill)));
+            AndroidUtilities.rectTmp.inset(dpf2(.33f), dpf2(.33f));
+            canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, dictRimPaint);
+            canvas.restore();
+            // axis unit vector towards the far (up-left) end
+            final float ax = -(float) Math.sqrt(0.5), ay = ax;
+            final float endOff = l / 2f - r; // centre of each rounded end
+            // "A" upright on the far end
+            dictGlyphPaint.setStyle(Paint.Style.STROKE);
+            dictGlyphPaint.setStrokeWidth(dpf2(1.9f)); // reads as heavy as the lock's filled body
+            dictGlyphPaint.setStrokeCap(Paint.Cap.ROUND);
+            dictGlyphPaint.setStrokeJoin(Paint.Join.ROUND);
+            dictGlyphPaint.setColor(ColorUtils.blendARGB(lockPaint.getColor(), 0xFFFFFFFF, fill)); // = the lock icon colour
+            canvas.save();
+            canvas.translate(tx + ax * (endOff - dpf2(2)), ty + ay * (endOff - dpf2(2)));
+            canvas.drawPath(dictGlyphPath, dictGlyphPaint);
+            // the → nudges ~1.5 dp towards the A, phase-locked to this pill's chevron (half a period after the lock's)
+            final float arrowVis = dictChevronT.get() * (1f - Utilities.clamp(aim * 1.4f, 1f, 0f));
+            canvas.translate(dpf2(1.5f) * arrowVis * hintEase(0), 0); // [DICTATION] same phase as every hold hint
+            dictGlyphPaint.setStrokeWidth(dpf2(1.6f)); // the → at the slide-to-cancel arrow's weight
+            canvas.drawPath(dictArrowPath, dictGlyphPaint);
+            dictGlyphPaint.setStrokeWidth(dpf2(1.9f));
+            canvas.restore();
+            // the "‹" chevron on the near end, pointing up-left along the axis, half a period after the lock's
+            final float chev = dictChevronT.set(!dictHover && !dictCommitFlash && recordingAudioVideo && !sendButtonVisible) * (1f - Utilities.clamp(aim * 1.4f, 1f, 0f));
+            if (chev > 0.01f) {
+                setupHintPaint(chev);
+                final float along = -(endOff - dpf2(3)) + dpf2(2.5f) * hintWave(0); // in phase with the lock ^ and slide-to-cancel
+                canvas.save();
+                canvas.translate(tx + ax * along, ty + ay * along);
+                canvas.rotate(-45);
+                drawHintChevron(canvas); // [DICTATION] one chevron everywhere (= the lock pill's) [LOCK-VIBRANT]
+                canvas.restore();
+            }
+            if (dictLayer >= 0) canvas.restoreToCount(dictLayer); // the fade layer (and the scale inside it)
+            canvas.restore(); // the outer save
+            invalidate();
+        }
+
+        // --- New Voice: round "→A" convert-to-text button + trim time bubble ---
+        private BlurredBackgroundDrawable tabsBackgroundDrawable;
+        private final RectF tabsRect = new RectF();
+        private final TextPaint bubblePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bubbleBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bubbleRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint toTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path bubblePath = new Path();
+        private final Path bubbleTailPath = new Path();
+        private final AnimatedFloat tabsShownT = new AnimatedFloat(this, 0, 380, CubicBezierInterpolator.EASE_OUT_QUINT);
+        private final AnimatedFloat tabSelectT = new AnimatedFloat(this, 0, 300, CubicBezierInterpolator.EASE_OUT_QUINT);
+        private final AnimatedFloat tabPressT = new AnimatedFloat(this, 0, 180, CubicBezierInterpolator.EASE_OUT_QUINT);
+        private int tabPressed = -1;
+        private final int[] tmpLoc1 = new int[2], tmpLoc2 = new int[2];
+
+        private static final boolean RECORDED_VOICE_TO_TEXT = false; // [DICTATION]
+
+        private void drawNewVoiceOverlay(Canvas canvas) {
+            // [DICTATION] scope: converting an already-recorded voice message to text is not part of the product — the
+            // "→A" (voice → text) tab on the recorded strip is disabled; live dictation starts from the hold / lock gesture.
+            final boolean show = RECORDED_VOICE_TO_TEXT && newVoiceActive && audioToSend != null && recordedAudioPanel != null && recordedAudioPanel.getVisibility() == VISIBLE && transformToSeekbar > 0.55f && !recordIsCanceled
+                && !pauseRect.isEmpty() && (audioTimelineView == null || !audioTimelineView.isVacuuming());
+            final float shown = tabsShownT.set(show);
+            final float sel = tabSelectT.set(voiceTextMode);
+            final float press = tabPressT.set(tabPressed >= 0);
+            if (shown > 0 && !pauseRect.isEmpty()) {
+                // mirror of the resume (mic) button on the left edge
+                final float w = pauseRect.width();
+                final float left = getMeasuredWidth() - pauseRect.right;
+                tabsRect.set(left, pauseRect.top, left + w, pauseRect.bottom);
+                final float s = lerp(0.6f, 1f, shown) * (1f - 0.06f * press);
+                canvas.save();
+                canvas.scale(s, s, tabsRect.centerX(), tabsRect.centerY());
+                final int alpha = (int) (0xFF * shown);
+                if (tabsBackgroundDrawable != null) {
+                    tabsBackgroundDrawable.setBounds((int) (tabsRect.left - dpf2(3)), (int) (tabsRect.top - dpf2(3)), (int) (tabsRect.right + dpf2(3)), (int) (tabsRect.bottom + dpf2(3)));
+                    tabsBackgroundDrawable.setAlpha(alpha);
+                    tabsBackgroundDrawable.draw(canvas);
+                } else {
+                    final int was = lockBackgroundPaint.getAlpha();
+                    lockBackgroundPaint.setAlpha((int) (was * shown));
+                    canvas.drawRoundRect(tabsRect, tabsRect.width() / 2f, tabsRect.width() / 2f, lockBackgroundPaint);
+                    lockBackgroundPaint.setAlpha(was);
+                }
+                final float cx = tabsRect.centerX(), cy = tabsRect.centerY();
+                // "→A" (voice → text); in text mode the button turns into a mic (back to voice)
+                if (sel < 1f) {
+                    toTextPaint.setStyle(Paint.Style.STROKE);
+                    toTextPaint.setStrokeWidth(dpf2(1.66f));
+                    toTextPaint.setStrokeCap(Paint.Cap.ROUND);
+                    toTextPaint.setStrokeJoin(Paint.Join.ROUND);
+                    toTextPaint.setColor(lockPaint.getColor());
+                    toTextPaint.setAlpha((int) (Color.alpha(lockPaint.getColor()) * shown * (1f - sel)));
+                    canvas.save();
+                    final float gs = lerp(1f, 0.6f, sel);
+                    canvas.scale(gs, gs, cx, cy);
+                    final float ax = cx + dpf2(3.6f), top = cy - dpf2(5.85f), bot = cy + dpf2(5.85f), half = dpf2(4.3f);
+                    canvas.drawLine(ax - half, bot, ax, top, toTextPaint);
+                    canvas.drawLine(ax, top, ax + half, bot, toTextPaint);
+                    canvas.drawLine(ax - half * 0.6f, cy + dpf2(1.9f), ax + half * 0.6f, cy + dpf2(1.9f), toTextPaint);
+                    final float ay = cy - dpf2(0.6f), arR = cx - dpf2(2.6f);
+                    canvas.drawLine(cx - dpf2(9.4f), ay, arR, ay, toTextPaint);
+                    canvas.drawLine(arR - dpf2(2.6f), ay - dpf2(2.6f), arR, ay, toTextPaint);
+                    canvas.drawLine(arR - dpf2(2.6f), ay + dpf2(2.6f), arR, ay, toTextPaint);
+                    canvas.restore();
+                }
+                if (sel > 0f) {
+                    final float gs = lerp(0.6f, 1f, sel) * 0.9285f;
+                    final int iw = (int) (micDrawable.getIntrinsicWidth() / 2f * gs), ih = (int) (micDrawable.getIntrinsicHeight() / 2f * gs);
+                    micDrawable.setBounds((int) cx - iw, (int) cy - ih, (int) cx + iw, (int) cy + ih);
+                    micDrawable.setAlpha((int) (0xFF * shown * sel));
+                    micDrawable.draw(canvas);
+                    micDrawable.setAlpha(0xFF);
+                }
+                canvas.restore();
+            } else {
+                tabsRect.setEmpty();
+            }
+
+            // trim time bubble: the part above the input container is drawn here, the rest by the
+            // enter view itself (the input container paints over this view below its top edge)
+            getLocationInWindow(tmpLoc2);
+            ChatActivityEnterView.this.getLocationInWindow(tmpLoc1);
+            drawNewVoiceTrimBubble(this, canvas, tmpLoc2[0], tmpLoc2[1], -100000, tmpLoc1[1]);
+        }
+
+        private int hitTab(float x, float y) {
+            if (tabsRect.isEmpty() || tabsShownT.get() < 0.8f) return -1;
+            AndroidUtilities.rectTmp.set(tabsRect);
+            AndroidUtilities.rectTmp.inset(-dp(6), -dp(6));
+            return AndroidUtilities.rectTmp.contains(x, y) ? 0 : -1;
         }
 
         @Override
@@ -1748,6 +2506,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         public void setBlurredBackgroundFactory(BlurredBackgroundDrawableViewFactory factory) {
             useGlassDesign = true;
+            newVoiceGlassFactory = factory;
 
             if (colorProvider == null) {
                 colorProvider = new BlurredBackgroundColorProviderThemed(resourcesProvider, Theme.key_chat_messagePanelVoiceLockBackground);
@@ -1761,7 +2520,122 @@ public class ChatActivityEnterView extends FrameLayout implements
             periodBackgroundDrawable.setRadius(dp(18));
             periodBackgroundDrawable.setPadding(dp(3));
 
+            tabsBackgroundDrawable = factory.create(this, colorProvider);
+            tabsBackgroundDrawable.setRadius(dp(18));
+            tabsBackgroundDrawable.setPadding(dp(3));
+
+            dictTargetGlass = factory.create(this, colorProvider); // [DICTATION]
+            dictTargetGlass.setRadius(dp(18)); // = lock pill
+            dictTargetGlass.setShadowAlpha(0f); // its shadow is drawn unrotated by drawDictationTarget
+            dictTargetGlass.setPadding(dp(3));
+            islandGlassApplied = false;
+
             updateColors();
+        }
+
+        /** [DICTATION] the hold-state pills (lock / pause / once / "→A") use the composer island's own glass (same fill,
+         *  rim and shadow) — the voice-lock provider was near-white glass that vanished over light bubbles. */
+        private boolean islandGlassApplied;
+
+        private void ensureIslandGlass() {
+            if (islandGlassApplied || newVoiceGlassFactory == null) return;
+            final org.telegram.ui.Components.chat.ChatInputViewsContainer c = findInputViewsContainer();
+            if (c == null || c.blurredBackgroundDrawable == null || c.blurredBackgroundDrawable.getColorProvider() == null) return;
+            final org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider p = c.blurredBackgroundDrawable.getColorProvider();
+            lockBackgroundDrawable = newVoiceGlassFactory.create(this, p);
+            lockBackgroundDrawable.setRadius(dp(18));
+            lockBackgroundDrawable.setPadding(dp(3));
+            lockBackgroundDrawable.setShadowAlpha(0f);
+            periodBackgroundDrawable = newVoiceGlassFactory.create(this, p);
+            periodBackgroundDrawable.setRadius(dp(18));
+            periodBackgroundDrawable.setPadding(dp(3));
+            periodBackgroundDrawable.setShadowAlpha(0f);
+            dictTargetGlass = newVoiceGlassFactory.create(this, p);
+            dictTargetGlass.setRadius(0);
+            dictTargetGlass.setShadowAlpha(0f);
+            dictTargetGlass.setPadding(dp(3));
+            dictIslandShadowColor = p.getShadowColor();
+            islandGlassApplied = true;
+        }
+
+        private int dictIslandShadowColor;
+
+        private final Paint floatFill = new Paint(Paint.ANTI_ALIAS_FLAG), floatRim = new Paint(Paint.ANTI_ALIAS_FLAG),
+            floatShadow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path floatPath = new Path();
+        private final Matrix floatMatrix = new Matrix();
+
+        /** [DICTATION] the hold-state pills (lock / pause / once / "→A"): a solid, slightly grey pill with a hairline rim
+         *  and a soft shadow (light from the top — the offset is never rotated), so they read over white / green bubbles
+         *  and the wallpaper alike. {@code rotation} rotates the SHAPE about (px, py). */
+        private void drawFloatPill(Canvas canvas, RectF shape, float radius, float rotation, float px, float py, float alpha) {
+            drawFloatPill(canvas, shape, radius, rotation, px, py, alpha, floatGlass(rotation != 0 ? 2 : 0));
+        }
+
+        /** Real glass: the blur3 backdrop (screen space, never rotated) clipped by the — possibly rotated — pill path, a
+         *  light tint so it reads over white / green bubbles, a hairline rim and a soft top-lit shadow. */
+        private void drawFloatPill(Canvas canvas, RectF shape, float radius, float rotation, float px, float py, float alpha, BlurredBackgroundDrawable glass) {
+            final boolean dark = AndroidUtilities.computePerceivedBrightness(getThemedColor(Theme.key_windowBackgroundWhite)) < .5f;
+            floatPath.rewind();
+            floatPath.addRoundRect(shape, radius, radius, Path.Direction.CW);
+            if (rotation != 0) {
+                floatMatrix.setRotate(rotation, px, py);
+                floatPath.transform(floatMatrix);
+            }
+            // 1. shadow only (outside the shape), so the glass inside stays see-through
+            canvas.save();
+            if (Build.VERSION.SDK_INT >= 26) canvas.clipOutPath(floatPath); else canvas.clipPath(floatPath, android.graphics.Region.Op.DIFFERENCE);
+            floatShadow.setColor(0xFF000000);
+            if (voiceLive != null && voiceLive.isLive()) {
+                // [VOICE-LIVE] user 11-13: over the transcript's frost no wide shadow — a neat thin dark outline instead
+                floatShadow.setShadowLayer(dpf2(1.2f), 0, 0, Theme.multAlpha(0xFF000000, (dark ? .36f : .12f) * alpha)); // user 11-13: softer
+            } else {
+                floatShadow.setShadowLayer(dpf2(8), 0, dpf2(2), Theme.multAlpha(0xFF000000, (dark ? .40f : .16f) * alpha));
+            }
+            canvas.drawPath(floatPath, floatShadow);
+            canvas.restore();
+            // 2. backdrop blur through the shape (bounds = the shape's screen-space box; the clip does the shape)
+            canvas.save();
+            canvas.clipPath(floatPath);
+            if (glass != null) {
+                floatPath.computeBounds(floatBounds, true);
+                glass.setBounds((int) floatBounds.left - dp(3), (int) floatBounds.top - dp(3), (int) floatBounds.right + dp(3), (int) floatBounds.bottom + dp(3));
+                glass.setAlpha((int) (255 * alpha));
+                glass.draw(canvas);
+            }
+            // 3. light tint over the blur: still reads over white / green bubbles
+            floatFill.setColor(dark ? 0x8C262A30 : 0xC4FFFFFF); // Light: ~77 % white over the blur — separates from wallpaper and bubbles
+            floatFill.setAlpha((int) (Color.alpha(floatFill.getColor()) * alpha));
+            canvas.drawPaint(floatFill);
+            canvas.restore();
+            // 4. hairline rim
+            floatRim.setStyle(Paint.Style.STROKE);
+            floatRim.setStrokeWidth(Math.max(1f, dpf2(.5f)));
+            floatRim.setColor(dark ? 0x24FFFFFF : 0x17000000);
+            floatRim.setAlpha((int) (Color.alpha(floatRim.getColor()) * alpha));
+            canvas.drawPath(floatPath, floatRim);
+        }
+
+        private final RectF floatBounds = new RectF();
+
+        // [DICTATION] the hold pills' backdrop: pure blur (a colourless provider — the composer island's provider paints
+        // a near-opaque fill that hid the blur); the tint + rim + shadow are drawn by drawFloatPill
+        private final BlurredBackgroundDrawable[] floatGlass = new BlurredBackgroundDrawable[3]; // lock, pause, →A
+        private final org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider floatGlassColors = new org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider() {
+            @Override public int getShadowColor() { return 0; }
+            @Override public int getBackgroundColor() { return 0; }
+            @Override public int getStrokeColorTop() { return 0; }
+            @Override public int getStrokeColorBottom() { return 0; }
+        };
+
+        private BlurredBackgroundDrawable floatGlass(int i) {
+            if (newVoiceGlassFactory == null) return null;
+            if (floatGlass[i] == null) {
+                floatGlass[i] = newVoiceGlassFactory.create(this, floatGlassColors);
+                floatGlass[i].setRadius(0);
+                floatGlass[i].setShadowAlpha(0f);
+            }
+            return floatGlass[i];
         }
 
         @Override
@@ -1777,6 +2651,12 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             if (periodBackgroundDrawable != null) {
                 periodBackgroundDrawable.updateColors();
+            }
+            if (tabsBackgroundDrawable != null) {
+                tabsBackgroundDrawable.updateColors();
+            }
+            if (dictTargetGlass != null) { // [DICTATION]
+                dictTargetGlass.updateColors();
             }
 
             periodDrawable.updateColors(
@@ -1829,15 +2709,74 @@ public class ChatActivityEnterView extends FrameLayout implements
             final int x = (int) event.getX();
             final int y = (int) event.getY();
 
+            // [DICTATION] while locked, tapping the "→A" target switches the recording to dictation
+            // [DICTATION] (disabled by design: locking a recording hides the A pill — no tap-to-dictate while locked)
+            if (false && (sendButtonVisible && !dictTargetRect.isEmpty() || dictTapPressed)) {
+                final int a = event.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN && hitDictTarget(x, y, dp(8))) {
+                    dictTapPressed = true;
+                    dictHover = true;
+                    invalidate();
+                    return true;
+                } else if (dictTapPressed) {
+                    if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                        dictTapPressed = false;
+                        dictHover = false;
+                        invalidate();
+                        if (a == MotionEvent.ACTION_UP && hitDictTarget(x, y, dp(8))) {
+                            startDictationFromRecording();
+                        }
+                    }
+                    return true;
+                }
+            }
+
+            if (newVoiceActive) {
+                final int a = event.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) {
+                    tabPressed = hitTab(x, y);
+                    if (tabPressed >= 0) {
+                        invalidate();
+                        return true;
+                    }
+                } else if (tabPressed >= 0) {
+                    if (a == MotionEvent.ACTION_UP) {
+                        final int t = hitTab(x, y);
+                        if (t >= 0) {
+                            setVoiceTextMode(!voiceTextMode, true);
+                            try {
+                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                            } catch (Exception ignore) {}
+                        }
+                        tabPressed = -1;
+                        invalidate();
+                    } else if (a == MotionEvent.ACTION_CANCEL) {
+                        tabPressed = -1;
+                        invalidate();
+                    }
+                    return true;
+                }
+            }
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
                 if (sendButtonVisible) {
-                    pausePressed = pauseRect.contains(x, y);
+                    // [DICTATION] the whole visual pill + 10 dp slop is the pause target, and it consumes the touch, so a tap
+                    // on it never falls through to the message list underneath
+                    AndroidUtilities.rectTmp.set(pauseRect);
+                    AndroidUtilities.rectTmp.inset(-dp(10), -dp(10));
+                    pausePressed = !pauseRect.isEmpty() && AndroidUtilities.rectTmp.contains(x, y);
                 }
                 if (onceVisible && (recordCircle != null && snapAnimationProgress > .1f)) {
                     oncePressed = onceRect.contains(x, y);
                 }
             } else if (event.getAction() == MotionEvent.ACTION_UP) {
-                if (pausePressed && pauseRect.contains(x, y)) {
+                AndroidUtilities.rectTmp.set(pauseRect);
+                AndroidUtilities.rectTmp.inset(-dp(10), -dp(10));
+                if (pausePressed && AndroidUtilities.rectTmp.contains(x, y)) {
+                    if (dictHoldMode && !isInVideoMode()) { // [DICT-VOICE] ⏸ / 🎤: listening stops / goes on, the recording UI stays
+                        pausePressed = oncePressed = false;
+                        dictTogglePause();
+                        return true;
+                    }
                     if (isInVideoMode()) {
                         if (slideText != null) {
                             slideText.setEnabled(false);
@@ -1859,6 +2798,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                         };
                         if (pauseHint != null && pauseHint.shown()) {
                             hideHintView();
+                        }
+                        if (newVoiceActive) {
+                            setVoiceTextMode(false, false);
+                            cancelVoiceTranscription();
+                            setNewVoiceIslands(false, true);
                         }
                         if (audioTimelineView != null) {
                             audioTimelineView.setPlaying(false);
@@ -1971,6 +2915,9 @@ public class ChatActivityEnterView extends FrameLayout implements
     private float transformToSeekbar;
     private float progressToSeekbarStep1, progressToSeekbarStep2;
     private float slideToCancelLockProgress;
+    private float lockHideRaw = 1f; // [LOCK-HIDE-SMOOTH]
+    private boolean lockHideWant = true;
+    private long lockHideMs;
     private boolean canceledByGesture;
     private boolean sendButtonVisible;
     private int slideDelta;
@@ -2001,6 +2948,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             distance = dp(140);
         }
         slideDelta = (int) (-distance * (1f - slideToCancelProgress));
+        trackSlideVelocity(); // [VOICE-THROW]
         if (recordCircle != null) {
             recordCircle.invalidate();
         }
@@ -2064,6 +3012,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         public boolean voiceEnterTransitionInProgress;
         public boolean skipDraw;
+        public boolean vtDustMode; // [VOICE-TRASH] the button has crumbled: draw only its dust
         private int lastSize;
 
         public RecordCircle(Context context) {
@@ -2098,7 +3047,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             cameraDrawable = getResources().getDrawable(R.drawable.input_video_pressed).mutate();
             ThemeBind.drawableColorFilter(this, cameraDrawable, Theme.key_chat_messagePanelVoicePressed, ChatActivityEnterView.this.resourcesProvider, PorterDuff.Mode.MULTIPLY);
 
-            sendDrawable = getResources().getDrawable(R.drawable.attach_send).mutate();
+            sendDrawable = getResources().getDrawable(R.drawable.send_plane_24).mutate(); // [DICTATION] = the native send button's glyph
             ThemeBind.drawableColorFilter(this, sendDrawable, Theme.key_chat_messagePanelVoicePressed, ChatActivityEnterView.this.resourcesProvider, PorterDuff.Mode.MULTIPLY);
 
             micOutline = getResources().getDrawable(R.drawable.input_mic).mutate();
@@ -2153,12 +3102,13 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         public void resetLockTranslation(boolean toLock) {
+            vtDustMode = false; // [VOICE-TRASH]
             if (!toLock) {
                 sendButtonVisible = false;
                 lockAnimatedTranslation = -1;
                 startTranslation = -1;
                 slideToCancelProgress = 1f;
-                slideToCancelLockProgress = 1f;
+                slideToCancelLockProgress = 1f; lockHideRaw = 1f; lockHideWant = true; lockHideMs = 0; // [LOCK-HIDE-SMOOTH]
                 snapAnimationProgress = 0;
                 controlsScale = 0f;
             }
@@ -2218,6 +3168,11 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (skipDraw) {
                 return;
             }
+            if (vtDustMode) { // [VOICE-TRASH]
+                drawRecordCancelDust(canvas, this);
+                lastUpdateTime = System.currentTimeMillis();
+                return;
+            }
             float multilinTooltipOffset = 0;
 //            if (tooltipLayout != null && tooltipLayout.getLineCount() > 1) {
 //                multilinTooltipOffset = tooltipLayout.getHeight() - tooltipLayout.getLineBottom(0);
@@ -2267,6 +3222,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             float radius = (circleRadius + circleRadiusAmplitude * amplitude) * sc * slideToCancelScale;
 
+            final float dropBaseRadius = radius; // [DICTATION] drop effect starts from the live circle
             progressToSeekbarStep3 = 0f;
             float progressToSeekbarStep1 = 0f;
             float progressToSeekbarStep2 = 0;
@@ -2288,6 +3244,13 @@ public class ChatActivityEnterView extends FrameLayout implements
 
                 float toRadius = dp(8);
                 radius = toRadius + (radius - toRadius) * (1f - progressToSeekbarStep2);
+            } else if (exitTransition != 0 && dictExit) {
+                // [DICTATION] the record circle shrinks straight into the dictation stop button (same centre), then
+                // dissolves under it — no grow-then-pop
+                // the dictation controls draw the shrinking circle (same place, same frame) — ours is hidden at once
+                exitProgress2 = 1f;
+                circleAlpha = 0f;
+                radius = 0;
             } else if (exitTransition != 0) {
                 float step1Time = 0.6f;
                 float step2Time = 0.4f;
@@ -2298,7 +3261,17 @@ public class ChatActivityEnterView extends FrameLayout implements
                 progressToSeekbarStep1 = CubicBezierInterpolator.EASE_BOTH.getInterpolation(progressToSeekbarStep1);
                 exitProgress2 = CubicBezierInterpolator.EASE_BOTH.getInterpolation(exitProgress2);
 
-                radius = radius + dp(16) * progressToSeekbarStep1;
+                if (dictHold()) {
+                    // [DICT-VOICE] the text stays in the field: no grow-then-pop, and a paused circle leaves from the
+                    // send button's size it rests at (it snapped back to the big one for the exit)
+                    if (dictPausedT > 0) {
+                        float restR = dp(19);
+                        if (getSendRestInWindow(restTmp)) restR = restTmp[2];
+                        radius = lerp(radius, restR, dictPausedT);
+                    }
+                } else {
+                    radius = radius + dp(16) * progressToSeekbarStep1;
+                }
                 radius *= (1f - exitProgress2);
 
                 if (LiteMode.isEnabled(LiteMode.FLAGS_CHAT) && exitTransition > 0.6f) {
@@ -2306,9 +3279,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             }
 
-            if (canceledByGesture && slideToCancelProgress > 0.7f) {
-                circleAlpha *= (1f - (slideToCancelProgress - 0.7f) / 0.3f);
+            if (dictHold() && dictPausedT > 0 && exitTransition == 0) {
+                // [DICT-VOICE] ⏸: nothing is listening, so the big circle settles to the composer's own send button size
+                float restR = dp(19);
+                if (getSendRestInWindow(restTmp)) restR = restTmp[2];
+                radius = lerp(radius, restR, dictPausedT);
             }
+
+            // [DICTATION] cancelled by gesture: the circle stays opaque until it hands off to the native mic (fading it
+            // while the native one faded in dipped the combined opacity — a visible blink)
 
             if (progressToSeekbarStep3 > 0) {
                 paint.setColor(ColorUtils.blendARGB(getThemedColor(Theme.key_chat_messagePanelVoiceBackground), getThemedColor(Theme.key_chat_recordedVoiceBackground), progressToSeekbarStep3));
@@ -2370,21 +3349,38 @@ public class ChatActivityEnterView extends FrameLayout implements
             lastUpdateTime = System.currentTimeMillis();
             float slideToCancelProgress1 = slideToCancelProgress > 0.7f ? 1f : slideToCancelProgress / 0.7f;
 
-            if (LiteMode.isEnabled(LiteMode.FLAGS_CHAT) && progressToSeekbarStep2 != 1 && exitProgress2 < 0.4f && slideToCancelProgress1 > 0 && !canceledByGesture) {
+            // [DICTATION] on the dictation hand-off the waves shrink away with the circle instead of vanishing in a frame
+            final float dictWaveK = (dictExit && exitTransition > 0 ? 1f - CubicBezierInterpolator.EASE_OUT.getInterpolation(Math.min(1f, exitTransition)) : 1f)
+                * (dictHold() ? 1f - dictPausedT : 1f); // [DICT-VOICE] ⏸: nothing listens, the waves shrink away
+            // [VOICE-RIM-WAVES] the rim light leaves on the record waves' own exit factors (seekbar morph / release step 1,
+            // the slide-to-cancel shrink, the dictation hand-off) and the gesture cancel's 200 ms run
+            float rimOut = dictWaveK * (1f - progressToSeekbarStep1) * slideToCancelProgress1;
+            if (transformToSeekbar != 0 && audioTimelineView == null) rimOut *= 1f - Math.min(1f, transformToSeekbar);
+            if (canceledByGesture) {
+                if (rimCancelFrom < 0f) rimCancelFrom = Math.min(slideToCancelProgress, 0.999f);
+                rimOut *= clamp01((1f - slideToCancelProgress) / (1f - Math.max(0f, rimCancelFrom)));
+            } else {
+                rimCancelFrom = -1f;
+            }
+            rimFrame(rimOut);
+            if (LiteMode.isEnabled(LiteMode.FLAGS_CHAT) && progressToSeekbarStep2 != 1 && (exitProgress2 < 0.4f || dictExit && dictWaveK > 0.01f) && slideToCancelProgress1 > 0 && !canceledByGesture) {
                 if (showWaves && wavesEnterAnimation != 1f) {
                     wavesEnterAnimation += 0.04f;
                     if (wavesEnterAnimation > 1f) {
                         wavesEnterAnimation = 1f;
                     }
                 }
-                if (!voiceEnterTransitionInProgress) {
-                    float enter = CubicBezierInterpolator.EASE_OUT.getInterpolation(wavesEnterAnimation);
+                // [VOICE-LIVE-AI] user 11-13: no waves while the styles menu is open (the recording reads as on hold)
+                liveHoldK += ((voiceLiveMenuOpen ? 1f : 0f) - liveHoldK) * 0.18f;
+                if (Math.abs((voiceLiveMenuOpen ? 1f : 0f) - liveHoldK) > 0.01f) invalidate();
+                if (!voiceEnterTransitionInProgress && liveHoldK < 0.99f) {
+                    float enter = CubicBezierInterpolator.EASE_OUT.getInterpolation(wavesEnterAnimation) * (1f - liveHoldK);
                     canvas.save();
-                    float s = scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_BIG_MIN + 1.4f * bigWaveDrawable.amplitude);
+                    float s = dictWaveK * scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_BIG_MIN + 1.4f * bigWaveDrawable.amplitude);
                     canvas.scale(s, s, cx + slideDelta, cy);
                     bigWaveDrawable.draw(cx + slideDelta, cy, canvas, bigWaveDrawable.paint);
                     canvas.restore();
-                    s = scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_SMALL_MIN + 1.4f * tinyWaveDrawable.amplitude);
+                    s = dictWaveK * scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_SMALL_MIN + 1.4f * tinyWaveDrawable.amplitude);
                     canvas.save();
                     canvas.scale(s, s, cx + slideDelta, cy);
                     tinyWaveDrawable.draw(cx + slideDelta, cy, canvas, tinyWaveDrawable.paint);
@@ -2399,8 +3395,12 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (!voiceEnterTransitionInProgress) {
                 paint.setAlpha((int) (paintAlpha * circleAlpha));
                 if (scale == 1f) {
-                    if (transformToSeekbar != 0) {
-                        if (!isInVideoMode && progressToSeekbarStep3 > 0 && audioTimelineView != null) {
+                    final boolean dropMode = transformToSeekbar != 0 && newVoiceActive && !isInVideoMode && audioTimelineView != null && !audioTimelineView.allowDraw;
+                    if (dropMode) {
+                        // [DICTATION] liquid drop: the strip pinches off the circle through a metaball neck
+                        drawRecordDrop(canvas, cx + slideDelta, cy, dropBaseRadius, drawable, replaceDrawable);
+                    } else if (transformToSeekbar != 0) {
+                        if (!isInVideoMode && progressToSeekbarStep3 > 0 && audioTimelineView != null && !(newVoiceActive && audioTimelineView.allowDraw)) {
                             float circleB = cy + radius;
                             float circleT = cy - radius;
                             float circleR = cx + slideDelta + radius;
@@ -2430,18 +3430,52 @@ public class ChatActivityEnterView extends FrameLayout implements
                             float transformRadius = lerp(radius, toRadius, progressToSeekbarStep3); // toRadius + (radius - toRadius) * (1f - progressToSeekbarStep3);
 
                             rectF.set(left, top, right, bottom);
-                            audioTimelineView.drawIn(canvas, rectF, progressToSeekbarStep3);
+                            if (newVoiceActive) {
+                                // drawn by the timeline itself so it sits above the glass islands
+                                getLocationInWindow(newVoiceLoc1);
+                                audioTimelineView.getLocationInWindow(newVoiceLoc2);
+                                rectF.offset(newVoiceLoc1[0] - newVoiceLoc2[0], newVoiceLoc1[1] - newVoiceLoc2[1]);
+                                audioTimelineView.setMorph(rectF, progressToSeekbarStep3);
+                            } else {
+                                audioTimelineView.drawIn(canvas, rectF, progressToSeekbarStep3);
+                            }
                         } else {
                             canvas.drawCircle(cx + slideDelta, cy, radius * (1f - progressToSeekbarStep3), paint);
                         }
                     } else {
                         canvas.drawCircle(cx + slideDelta, cy, radius, paint);
                     }
-                    canvas.save();
-                    float a = (1f - exitProgress2);
-                    canvas.translate(slideDelta, 0);
-                    drawIconInternal(canvas, drawable, replaceDrawable, progressToSendButton, (int) ((1f - progressToSeekbarStep2) * a * 255));
-                    canvas.restore();
+                    if (!dropMode) { // [DICTATION] the drop draws its own icon on the moving circle
+                        canvas.save();
+                        float a = (1f - exitProgress2);
+                        canvas.translate(slideDelta, 0);
+                        sendIconBigK = clamp01((radius - dp(19)) / Math.max(1f, circleRadius - dp(19))); // [DICTATION] +10 % plane while big
+                        int iconAlpha = (int) ((1f - progressToSeekbarStep2) * a * 255);
+                        if (transformToSeekbar != 0 && drawable == sendDrawable && newVoiceActive && getSendRestInWindow(restTmp)) {
+                            // [DICTATION] pause → preview: the plane only SCALES (1.1 → 1) about its own centre and lands on the
+                            // native send button's exact icon pixels at full opacity — no fade-out gap, no 1 px offset at the hand-off
+                            getLocationInWindow(restLoc);
+                            final int iw = drawable.getIntrinsicWidth(), ih = drawable.getIntrinsicHeight();
+                            final float nl = restTmp[3] - restLoc[0] - slideDelta, nt = restTmp[4] - restLoc[1];
+                            final float l0 = sendRect.left, t0 = sendRect.top;
+                            final int il = Math.round(lerp(l0, nl, progressToSeekbarStep1)), it = Math.round(lerp(t0, nt, progressToSeekbarStep1));
+                            drawable.setBounds(il, it, il + iw, it + ih);
+                            sendIconBigK = 1f - progressToSeekbarStep1;
+                            iconAlpha = (int) (a * 255);
+                        }
+                        if (liveHoldK > 0.01f && transformToSeekbar == 0) {
+                            // [VOICE-LIVE-AI] the plane cross-fades into a rounded square while the styles menu is open
+                            drawIconInternal(canvas, drawable, replaceDrawable, progressToSendButton, (int) (iconAlpha * (1f - liveHoldK)));
+                            final float hs = dpf2(6.5f) * lerp(.6f, 1f, liveHoldK);
+                            holdSquarePaint.setColor(0xFFFFFFFF);
+                            holdSquarePaint.setAlpha((int) (iconAlpha * liveHoldK));
+                            AndroidUtilities.rectTmp.set(cx - hs, cy - hs, cx + hs, cy + hs);
+                            canvas.drawRoundRect(AndroidUtilities.rectTmp, dpf2(3f), dpf2(3f), holdSquarePaint);
+                        } else {
+                            drawIconInternal(canvas, drawable, replaceDrawable, progressToSendButton, iconAlpha);
+                        }
+                        canvas.restore();
+                    }
                 }
             }
 
@@ -2450,10 +3484,204 @@ public class ChatActivityEnterView extends FrameLayout implements
                 float a = (canceledByGesture ? (1f - slideToCancelProgress) : 1);
                 canvas.save();
                 canvas.translate(slideDelta, 0);
+                sendIconBigK = clamp01((radius - dp(19)) / Math.max(1f, circleRadius - dp(19)));
                 drawIconInternal(canvas, drawable, replaceDrawable, progressToSendButton, (int) (255 * a));
                 canvas.restore();
             }
             drawingCircleRadius = radius;
+        }
+
+        private float liveHoldK; // [VOICE-LIVE-AI]
+        private final Paint holdSquarePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        // [DICTATION] ---------------------------------------------------------------- liquid drop (circle → strip)
+        private final Path dropPath = new Path();
+        private final Paint dropPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF dropPill = new RectF();
+        private final int[] dropLoc1 = new int[2], dropLoc2 = new int[2];
+        private final float[] dropRest = new float[5];
+        private static final float DROP_SNAP = 0.5f;
+
+        private float easeInOut(float t) {
+            t = Utilities.clamp(t, 1f, 0f);
+            return t < .5f ? 4f * t * t * t : 1f - (float) Math.pow(-2f * t + 2f, 3) / 2f;
+        }
+
+        private float easeOut(float t) {
+            t = Utilities.clamp(t, 1f, 0f);
+            final float u = 1f - t;
+            return 1f - u * u * u;
+        }
+
+        /** Damped surface-tension wobble, 0 at the split; u in seconds since the split. */
+        private float wobble(float u, float hz) {
+            if (u <= 0) return 0;
+            return (float) (Math.exp(-u * 8.5) * Math.sin(u * Math.PI * 2 * hz));
+        }
+
+        private void drawRecordDrop(Canvas canvas, float c0x, float c0y, float r0, Drawable drawable, Drawable replaceDrawable) {
+            final float p = transformToSeekbar; // linear, 0..1 over the animator
+            final float duration = 0.56f;
+
+            // target strip (record circle coordinates)
+            float top = 0, leftOff = 0;
+            View v = (View) audioTimelineView.getParent();
+            while (v != null && v != getParent()) {
+                top += v.getY();
+                leftOff += v.getX();
+                v = v.getParent() instanceof View ? (View) v.getParent() : null;
+            }
+            final float sT = audioTimelineView.getY() + top - getY();
+            final float sB = sT + audioTimelineView.getMeasuredHeight();
+            final float sL = audioTimelineView.getX() + leftOff - getX() + horizontalPadding;
+            final float sR = audioTimelineView.getX() + audioTimelineView.getMeasuredWidth() + leftOff - getX() - horizontalPadding;
+            final float capH = Math.min(sB - sT, dp(32));
+            final float sCy = (sT + sB) / 2f;
+
+            // where the circle settles: the composer's own send button circle
+            float c1x = c0x, c1y = c0y;
+            float r1 = dpf2(19);
+            boolean exact = false;
+            if (getSendRestInWindow(dropRest)) {
+                getLocationInWindow(dropLoc1);
+                c1x = dropRest[0] - dropLoc1[0];
+                c1y = dropRest[1] - dropLoc1[1];
+                r1 = dropRest[2];
+                exact = true;
+            } else if (audioVideoButtonContainer != null && audioVideoButtonContainer.getWidth() > 0) {
+                getLocationInWindow(dropLoc1);
+                audioVideoButtonContainer.getLocationInWindow(dropLoc2);
+                c1x = dropLoc2[0] - dropLoc1[0] + audioVideoButtonContainer.getWidth() - dpf2(3) - r1;
+                c1y = dropLoc2[1] - dropLoc1[1] + audioVideoButtonContainer.getHeight() - dpf2(3) - r1;
+            }
+
+            final float settle = easeInOut(p / 0.62f);
+            final float postSplit = Math.max(0, p - DROP_SNAP) * duration; // seconds since the split
+            final float wC = wobble(postSplit, 5.2f), wP = wobble(postSplit - 0.02f, 4.4f);
+
+            // the circle gives up its volume and slides onto the send button
+            // user 11-25: the wobble still had ~2 px left at the hand-off to the real send button (a micro-step) — it dies
+            // out by the end of the morph, so the circle lands on the button's exact size
+            final float landK = 1f - easeInOut((p - 0.5f) / 0.32f);
+            final float rc = lerp(r0, r1, settle) * (1f + 0.07f * wC * landK);
+            final float ccx = lerp(c0x, c1x, settle), ccy = lerp(c0y, c1y, settle);
+
+            // the strip: its right cap leaves the circle, its left end flows out to the strip's start
+            final float travel = easeOut(p / 0.58f);
+            final float h0 = Math.min(capH, rc * 1.1f);
+            final float h = lerp(h0 * 0.8f, capH, easeOut(p / 0.5f)) * (1f - 0.09f * wP);
+            // the strip's right cap is held back while attached (the neck stretches), then springs onto its place
+            final float pull = dp(16);
+            final float pr = p < DROP_SNAP
+                ? lerp(ccx - rc * 0.35f, sR - pull, easeOut(p / DROP_SNAP))
+                : sR - pull * (float) (Math.exp(-postSplit * 13) * Math.cos(postSplit * Math.PI * 2 * 2.6));
+            // the left end only flows out once the recording panel's "Cancel" has faded (it used to run over it)
+            final float pl = lerp(ccx - rc * 0.35f - h, sL, easeInOut((p - 0.16f) / 0.6f)) - dp(5) * wP;
+            final float pcy = lerp(ccy, sCy, travel);
+            dropPill.set(Math.min(pl, pr - h), pcy - h / 2f, pr, pcy + h / 2f);
+
+            final int color = getThemedColor(Theme.key_chat_messagePanelVoiceBackground);
+            dropPaint.setColor(ColorUtils.blendARGB(color, getThemedColor(Theme.key_chat_messagePanelSend), easeInOut((p - 0.6f) / 0.4f)));
+            dropPaint.setAlpha((int) (paintAlpha * 1f));
+
+            // 1. circle (+ the neck while connected)
+            dropPath.rewind();
+            dropPath.addCircle(ccx, ccy, rc, Path.Direction.CW);
+            final float capR = h / 2f, capX = pr - capR;
+            final float gap = (ccx - rc) - pr;
+            if (p < DROP_SNAP) {
+                // metaball neck between the strip's right cap and the circle: waist thins as they part, pinches at the snap
+                final float k = p / DROP_SNAP;
+                final float waist = Math.max(dpf2(0.6f), capR * 0.85f * (float) Math.pow(1f - Math.pow(k, 1.4), 1.2));
+                addNeck(dropPath, capX, pcy, capR, ccx, ccy, rc, waist, 1f);
+            }
+            // (no retracting tips after the snap: at 60 fps they read as a little arrow for two frames)
+
+            // 2. the strip itself: ours until the split, then the timeline's own capsule takes over (same colour/shape)
+            final boolean handedOff = p >= DROP_SNAP;
+            if (!handedOff) {
+                dropPath.addRoundRect(dropPill, capR, capR, Path.Direction.CW);
+                audioTimelineView.setMorph(dropPill, -1f); // content stays hidden: no stretched bars or text
+            } else {
+                getLocationInWindow(newVoiceLoc1);
+                audioTimelineView.getLocationInWindow(newVoiceLoc2);
+                rectF.set(dropPill);
+                rectF.offset(newVoiceLoc1[0] - newVoiceLoc2[0], newVoiceLoc1[1] - newVoiceLoc2[1]);
+                // 0.35 = capsule fully round, no content; → 1 = settled radius, content faded in
+                audioTimelineView.setMorph(rectF, 0.35f + 0.65f * easeOut((p - DROP_SNAP) / (1f - DROP_SNAP)));
+            }
+            // the settled circle hands over to the real send button underneath (same place/size/colour, with its icon)
+            final float handA = 1f - easeInOut((p - 0.72f) / 0.28f);
+            if (handA < 1f) {
+                final int pa = dropPaint.getAlpha();
+                dropPaint.setAlpha((int) (pa * handA));
+                canvas.drawCircle(ccx, ccy, rc, dropPaint);
+                dropPaint.setAlpha(pa);
+                dropPath.rewind();
+                if (!handedOff) dropPath.addRoundRect(dropPill, capR, capR, Path.Direction.CW);
+            }
+            canvas.drawPath(dropPath, dropPaint);
+
+            // the send icon rides the circle the whole way (scaled with it) and hands over together with the circle to the
+            // native send button underneath — it never blinks out mid-morph
+            // same glyph + size as the native button (no scaling); at the end its bounds ARE the native icon's bounds, so
+            // the cross-fade into the real button has no visible swap
+            // [VOICE-PAUSE-HANDOFF] user 11-24: the plane faded with the disc while the real button's plane wasn't there yet
+            // (it read pale for ~4 frames): the plane stays at full strength until the drop ends, only the disc fades
+            final float iconA = p < 1f ? 1f : 0f;
+            if (iconA > 0) {
+                canvas.save();
+                float txI = ccx - drawable.getBounds().centerX(), tyI = ccy - c0y;
+                if (exact) {
+                    final float ex = dropRest[3] - dropLoc1[0] - drawable.getBounds().left;
+                    final float ey = dropRest[4] - dropLoc1[1] - drawable.getBounds().top;
+                    txI = lerp(txI, ex, settle);
+                    tyI = lerp(tyI, ey, settle);
+                }
+                canvas.translate(txI, tyI);
+                sendIconBigK = Math.min(sendIconBigK, 1f - settle); // [VOICE-PAUSE-HANDOFF] the +10 % plane eases to the real size as it lands
+                drawIconInternal(canvas, drawable, replaceDrawable, progressToSendButton, (int) (255 * iconA));
+                canvas.restore();
+            }
+            if (p >= 1f) {
+                audioTimelineView.setMorph(rectF, 1f);
+            }
+        }
+
+        /** Bridge between a left circle (ax, ay, ar) and a right circle (bx, by, br): concave neck with the given waist
+         *  half-width; {@code reach} < 1 shortens it into two tips pulled back into the bodies. */
+        private void addNeck(Path path, float ax, float ay, float ar, float bx, float by, float br, float waist, float reach) {
+            final float dx = bx - ax;
+            if (dx <= 0) return;
+            // attach points: on each body, at an angle that narrows as the bodies separate
+            final float spread = Utilities.clamp(1f - (dx - ar - br) / (ar + br), 1f, 0.15f);
+            final float angA = (float) Math.toRadians(25 + 45 * spread), angB = (float) Math.toRadians(25 + 45 * spread);
+            final float a1x = ax + ar * (float) Math.cos(angA), a1y = ay - ar * (float) Math.sin(angA);
+            final float a2y = ay + ar * (float) Math.sin(angA);
+            final float b1x = bx - br * (float) Math.cos(angB), b1y = by - br * (float) Math.sin(angB);
+            final float b2y = by + br * (float) Math.sin(angB);
+            final float mx = (a1x + b1x) / 2f, my = (ay + by) / 2f;
+            if (reach >= 1f) {
+                path.moveTo(a1x, a1y);
+                path.cubicTo(lerp(a1x, mx, .55f), lerp(a1y, my - waist, .9f), lerp(mx, a1x, .3f), my - waist, mx, my - waist);
+                path.cubicTo(lerp(mx, b1x, .3f), my - waist, lerp(b1x, mx, .55f), lerp(b1y, my - waist, .9f), b1x, b1y);
+                path.lineTo(b1x, b2y);
+                path.cubicTo(lerp(b1x, mx, .55f), lerp(b2y, my + waist, .9f), lerp(mx, b1x, .3f), my + waist, mx, my + waist);
+                path.cubicTo(lerp(mx, a1x, .3f), my + waist, lerp(a1x, mx, .55f), lerp(a2y, my + waist, .9f), a1x, a2y);
+                path.close();
+            } else {
+                // two tips: each body keeps a cone towards the other, shrinking with reach
+                final float tipA = lerp(ax + ar, mx, reach * 0.8f), tipB = lerp(bx - br, mx, reach * 0.8f);
+                final float sA = ar * 0.45f * reach, sB = br * 0.35f * reach;
+                path.moveTo(ax + ar * 0.8f, ay - sA);
+                path.quadTo(tipA - (tipA - ax - ar) * 0.4f, ay - sA * 0.25f, tipA, ay);
+                path.quadTo(tipA - (tipA - ax - ar) * 0.4f, ay + sA * 0.25f, ax + ar * 0.8f, ay + sA);
+                path.close();
+                path.moveTo(bx - br * 0.8f, by - sB);
+                path.quadTo(tipB + (bx - br - tipB) * 0.4f, by - sB * 0.25f, tipB, by);
+                path.quadTo(tipB + (bx - br - tipB) * 0.4f, by + sB * 0.25f, bx - br * 0.8f, by + sB);
+                path.close();
+            }
         }
 
         @Override
@@ -2482,15 +3710,84 @@ public class ChatActivityEnterView extends FrameLayout implements
                 sendRect.set(cx - dp(12), cy - dp(12), cx + dp(12), cy + dp(12));
             }
             drawable.setBounds(sendRect);
+            sendIconBigK = clamp01((drawingCircleRadius - dp(19)) / Math.max(1f, circleRadius - dp(19)));
             drawIconInternal(canvas, drawable, replaceDrawable, progressToSendButton, (int) (255 * alpha));
         }
 
+        private final float[] restTmp = new float[5];
+        private final int[] restLoc = new int[2];
+
+        /** [DICTATION] 0 = normal send button size … 1 = the big locked-recording circle: the plane grows by 10 % with it. */
+        private float sendIconBigK;
+
+        private float clamp01(float v) {
+            return v < 0f ? 0f : v > 1f ? 1f : v;
+        }
+
+        // [VOICE-RIM-WAVES] this frame's strength of the island rim light (read by ChatInputViewsContainer's drawer)
+        float rimK;
+        long rimFrameMs;
+        private long rimStartMs;
+        private float rimDictK = 1f;
+        private float rimCancelFrom = -1f; // [VOICE-RIM-WAVES] slideToCancelProgress when the gesture cancel began (Anim: gemCancelFrom)
+
+        /** [VOICE-RIM-WAVES] Night + the glass input island (Anim: the record gem's frame, i.e. glass controls + Night) */
+        private boolean rimEligible() {
+            return org.telegram.ui.Components.voice.VoiceRimWaves.supported()
+                && org.telegram.ui.Components.voice.NewVoice.isEnabled()
+                && controlsView != null && controlsView.useGlassDesign
+                && Theme.isCurrentThemeDark()
+                && AndroidUtilities.computePerceivedBrightness(getThemedColor(Theme.key_windowBackgroundWhite)) < .5f
+                && (recordingAudioVideo || exitTransition != 0 || transformToSeekbar != 0 || canceledByGesture);
+        }
+
+        private void rimFrame(float out) {
+            final long now = SystemClock.uptimeMillis();
+            final boolean eligible = rimEligible();
+            final org.telegram.ui.Components.chat.ChatInputViewsContainer c = findInputViewsContainer();
+            if (!eligible || c == null) {
+                if (rimK > 0f && c != null) c.invalidate();
+                rimK = 0f;
+                rimStartMs = 0;
+                return;
+            }
+            if (rimStartMs == 0 || now - rimFrameMs > 300) { // a new recording (or the circle was away): fresh enter
+                rimStartMs = now;
+                rimDictK = 1f;
+                ensureRimDrawer(c).reset(now);
+            }
+            final float dtR = Math.min(50f, Math.max(0f, now - rimFrameMs));
+            if (dictation != null && dictation.isActive() && !dictExit) rimDictK = Math.max(0f, rimDictK - dtR / 150f); // never with the dictation glow
+            final float enter = CubicBezierInterpolator.EASE_OUT.getInterpolation(clamp01((now - rimStartMs) / 200f));
+            final float k = enter * clamp01(out) * rimDictK;
+            if (k > 0f || rimK > 0f) c.invalidate();
+            rimK = k;
+            rimFrameMs = now;
+        }
+
         private void drawIconInternal(Canvas canvas, Drawable drawable, Drawable replaceDrawable, float progressToSendButton, int alpha) {
+            final float bigS = drawable == sendDrawable ? 1f + 0.10f * sendIconBigK : 1f;
+            if (bigS != 1f) {
+                canvas.save();
+                canvas.scale(bigS, bigS, drawable.getBounds().exactCenterX(), drawable.getBounds().exactCenterY());
+            }
+            drawIconInternal0(canvas, drawable, replaceDrawable, progressToSendButton, alpha);
+            if (bigS != 1f) canvas.restore();
+        }
+
+        private void drawIconInternal0(Canvas canvas, Drawable drawable, Drawable replaceDrawable, float progressToSendButton, int alpha) {
             checkDrawables();
             if (progressToSendButton == 0 || progressToSendButton == 1 || replaceDrawable == null) {
                 if (canceledByGesture && slideToCancelProgress == 1f) {
                     View v = audioVideoSendButton;
                     v.setAlpha(1f);
+                    // [DICTATION] hand off to the native mic at FULL opacity and size in the same frame (its container
+                    // was still fading in → the mic dimmed / blinked for a few frames)
+                    if (audioVideoButtonContainer != null) {
+                        audioVideoButtonContainer.setAlpha(1f);
+                        audioVideoButtonContainer.setScaleX(1f);
+                        audioVideoButtonContainer.setScaleY(1f);
+                    }
                     setVisibility(View.GONE);
                     return;
                 }
@@ -2540,6 +3837,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         public void canceledByGesture() {
             canceledByGesture = true;
+            rimCancelFrom = -1f; // [VOICE-RIM-WAVES] taken at the next frame
         }
 
         public void setMovingCords(float x, float y) {
@@ -2646,21 +3944,9 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     @SuppressLint("ClickableViewAccessibility")
     public ChatActivityEnterView(Activity context, SizeNotifierFrameLayout parent, ChatActivity fragment, final boolean isChat, Theme.ResourcesProvider resourcesProvider) {
-        this(context, parent, fragment, isChat, resourcesProvider, false);
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    public ChatActivityEnterView(Activity context, SizeNotifierFrameLayout parent, ChatActivity fragment, final boolean isChat, Theme.ResourcesProvider resourcesProvider, boolean forcePreview) {
-        this(context, parent, fragment, isChat, resourcesProvider, forcePreview, false);
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    public ChatActivityEnterView(Activity context, SizeNotifierFrameLayout parent, ChatActivity fragment, final boolean isChat, Theme.ResourcesProvider resourcesProvider, boolean forcePreview, boolean isStories) {
         super(context);
         this.resourcesProvider = resourcesProvider;
         this.isChat = isChat;
-        this.forcePreview = forcePreview;
-        this.isStories = isStories;
 
         smoothKeyboard = isChat && !AndroidUtilities.isInMultiwindow && (fragment == null || !fragment.isInBubbleMode());
         dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -2674,6 +3960,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordPaused);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordResumed);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordStartError);
+        NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.aiChatStyleUpdated); // [AI-ALWAYS]
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordStopped);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordProgressChanged);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.closeChats);
@@ -2687,6 +3974,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.updateBotMenuButton);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.didUpdatePremiumGiftFieldIcon);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
+        NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.appConfigUpdated); // [DICT-HOLD] speech_to_text
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);
 
         parentActivity = context;
@@ -2720,6 +4008,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 final int height = Math.max(dp(44), getMeasuredHeight());
                 if (animatorInputFieldHeight.getFactor() > 0) {
+                    // [DICTATION] during an Enhance rebuild the field height runs on the rebuild's clock / curve
+                    if (animatorInputFieldHeight.getToFactor() != height) {
+                        animatorInputFieldHeight.setDuration(getLineAnimationDuration(ChatListItemAnimator.DEFAULT_DURATION));
+                        animatorInputFieldHeight.setStartDelay(0);
+                        animatorInputFieldHeight.setInterpolator(getLineAnimationInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR));
+                    }
                     animatorInputFieldHeight.animateTo(height);
                 } else {
                     animatorInputFieldHeight.forceFactor(height);
@@ -2755,30 +4049,25 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         };
         frameLayout.setClipChildren(false);
-        if (iOSMessageInputFieldAvailable()) {
-            int leftPadding = 0;
-
-            if (parentFragment != null) {
-                if (parentFragment.getCurrentUser() != null && !parentFragment.getCurrentUser().bot || parentFragment.getChatMode() == ChatActivity.MODE_WELCOME_MESSAGES) {
-                    leftPadding = 15;
-                } else if (parentFragment.getCurrentUser() != null && parentFragment.getCurrentUser().bot) {
-                    leftPadding = 8;
-                } else if (parentFragment.getCurrentChat() != null) {
-                    boolean hideSendAs = CherrygramChatsConfig.INSTANCE.getHideSendAsChannel();
-                    boolean showSendAs = !hideSendAs && ChatObject.canSendAsPeers(parentFragment.getCurrentChat());
-                    leftPadding = showSendAs ? 10 : 15;
-                }
-            } else if (isStories) {
-                leftPadding = 15;
-            }
-            textFieldContainer.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, leftPadding, 0, DEFAULT_HEIGHT + 4, 0));
-        } else {
-            textFieldContainer.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, DEFAULT_HEIGHT, 0));
-        }
+        textFieldContainer.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, DEFAULT_HEIGHT, 0));
 
         emojiButton = new ChatActivityEnterViewAnimatedIconView(context) {
             @Override
             protected void onDraw(Canvas canvas) {
+                if (dictTrashShown()) { // [DICT-VOICE] the recording's own bin stays in the smiley's place (same glyph, same size)
+                    final RLottieDrawable bin = dictTrashBin(this);
+                    // exactly where the recording row's bin was (its centre, its 28 dp) — the hand-over doesn't move it
+                    float cx = getWidth() / 2f, cy = getHeight() / 2f;
+                    final float sx = getScaleX() != 0 ? getScaleX() : 1f, sy = getScaleY() != 0 ? getScaleY() : 1f;
+                    // horizontally on the recording's bin; vertically the smiley's own centre (bottom line, as the smiley)
+                    if (dictLayoutCenterInWindow(recordDot, dictDotC) && dictLayoutCenterInWindow(this, dictEmojiC)) {
+                        cx += (dictDotC[0] - dictEmojiC[0]) / sx;
+                    }
+                    final float hw = dp(14) / sx, hh = dp(14) / sy;
+                    bin.setBounds(Math.round(cx - hw), Math.round(cy - hh), Math.round(cx + hw), Math.round(cy + hh));
+                    bin.draw(canvas);
+                    return;
+                }
                 super.onDraw(canvas);
                 if (getTag() != null && attachLayout != null && !emojiViewVisible && !isFormatMode() && !MediaDataController.getInstance(currentAccount).getUnreadStickerSets().isEmpty() && dotPaint != null) {
                     int x = getWidth() / 2 + dp(4 + 5);
@@ -2795,6 +4084,10 @@ public class ChatActivityEnterView extends FrameLayout implements
         ThemeBind.colorFilter(emojiButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.SRC_IN);
         emojiButton.setBackground(Theme.createInsetRoundRectDrawable(getThemedColor(Theme.key_listSelector), dp(19), dp(1), dp(3)));
         emojiButton.setOnClickListener(v -> {
+            if (dictTrashShown()) { // [DICT-VOICE] the bin: the dictated text goes
+                dictTrashTap();
+                return;
+            }
             if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress()) {
                 return;
             }
@@ -2831,19 +4124,13 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             }
         });
-        if (CherrygramChatsConfig.INSTANCE.getHideSendAsChannel()) {
-            emojiButton.setOnLongClickListener(v -> {
-                createSenderView();
-                return false;
-            });
-        }
-        messageEditTextContainer.addView(emojiButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, iOSMessageInputFieldAvailable() ? Gravity.BOTTOM | Gravity.RIGHT : Gravity.BOTTOM | Gravity.LEFT, iOSMessageInputFieldAvailable() ? 0 : 2, 0, iOSMessageInputFieldAvailable() ? 3 : 0, 0));
+        messageEditTextContainer.addView(emojiButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.LEFT, 2, 0, 0, 0));
         setEmojiButtonImage(false, false);
 
         deleteRichDraftButton = new ImageView(context);
         deleteRichDraftButton.setScaleType(ImageView.ScaleType.CENTER);
         deleteRichDraftButton.setImageResource(R.drawable.menu_delete_old);
-        deleteRichDraftButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.SRC_IN));
+        ThemeBind.colorFilter(deleteRichDraftButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.SRC_IN);
         deleteRichDraftButton.setBackground(Theme.createInsetRoundRectDrawable(getThemedColor(Theme.key_listSelector), dp(19), dp(1), dp(3)));
         deleteRichDraftButton.setVisibility(View.GONE);
         deleteRichDraftButton.setContentDescription(getString(R.string.ArticleDeleteDraft));
@@ -2861,19 +4148,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 .makeRed(AlertDialog.BUTTON_POSITIVE)
                 .show();
         });
-        if (iOSMessageInputFieldAvailable() && !forcePreview && parentFragment != null) {
-            ThemeBind.colorFilter(deleteRichDraftButton, Theme.key_actionBarActionModeDefaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-            BlurredBackgroundDrawable deleteBackground = parentFragment.getGlassHintFactory().create(deleteRichDraftButton, parentFragment.blurredBackgroundColorProvider);
-            deleteBackground.setRadius(dp(18));
-            deleteRichDraftButton.setBackground(deleteBackground);
-            ScaleStateListAnimator.apply(deleteRichDraftButton);
-
-            textFieldContainer.addView(deleteRichDraftButton, LayoutHelper.createFrame(36, 36, Gravity.BOTTOM | Gravity.LEFT, 4, 0, 0, DEFAULT_HEIGHT + 6));
-        } else {
-            deleteRichDraftButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.SRC_IN));
-            deleteRichDraftButton.setBackground(Theme.createInsetRoundRectDrawable(getThemedColor(Theme.key_listSelector), dp(19), dp(1), dp(3)));
-            messageEditTextContainer.addView(deleteRichDraftButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.LEFT, 2, 0, 0, 0));
-        }
+        messageEditTextContainer.addView(deleteRichDraftButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.LEFT, 2, 0, 0, 0));
 
         if (isChat) {
             final int chatMode = fragment != null ? fragment.getChatMode() : -1;
@@ -2884,11 +4159,24 @@ public class ChatActivityEnterView extends FrameLayout implements
                     super.onLayout(changed, l, t, r, b);
                     setPivotX(getWidth());
                 }
+
+                @Override
+                protected void dispatchDraw(@NonNull Canvas canvas) {
+                    // [DICTATION] faded under the dictation controls regardless of the composer's own attach animations
+                    if (dictationButtonsHidden >= 1f) return;
+                    if (dictationButtonsHidden > 0f) {
+                        final int sc = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * (1f - dictationButtonsHidden)));
+                        super.dispatchDraw(canvas);
+                        canvas.restoreToCount(sc);
+                        return;
+                    }
+                    super.dispatchDraw(canvas);
+                }
             };
             attachLayout.setOrientation(LinearLayout.HORIZONTAL);
             attachLayout.setEnabled(false);
             attachLayout.setClipChildren(false);
-            messageEditTextContainer.addView(attachLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, iOSMessageInputFieldAvailable() ? dp(2) : DEFAULT_HEIGHT, 0));
+            messageEditTextContainer.addView(attachLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, DEFAULT_HEIGHT, 0));
 
             if (chatMode != ChatActivity.MODE_WELCOME_MESSAGES) {
                 notifyButton = new ImageView(context);
@@ -2900,11 +4188,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 notifyButton.setScaleType(ImageView.ScaleType.CENTER);
                 ThemeBind.selectorBackground(notifyButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
                 notifyButton.setVisibility(canWriteToChannel && (delegate == null || !delegate.hasScheduledMessages()) ? VISIBLE : GONE);
-                if (iOSMessageInputFieldAvailable()) {
-                    attachLayout.addView(notifyButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 30, 0));
-                } else {
-                    attachLayout.addView(notifyButton, LayoutHelper.createLinear(DEFAULT_HEIGHT, DEFAULT_HEIGHT));
-                }
+                attachLayout.addView(notifyButton, LayoutHelper.createLinear(DEFAULT_HEIGHT, DEFAULT_HEIGHT));
                 notifyButton.setOnClickListener(new OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -2915,7 +4199,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         }
                         notifySilentDrawable.setCrossOut(silent, true);
                         notifyButton.setImageDrawable(notifySilentDrawable);
-                        MessagesController.getNotificationsSettings(currentAccount).edit().putBoolean("silent_" + dialog_id, silent).apply();
+                        MessagesController.getNotificationsSettings(currentAccount).edit().putBoolean("silent_" + dialog_id, silent).commit();
                         NotificationsController.getInstance(currentAccount).updateServerNotificationsSettings(dialog_id, fragment == null ? 0 : fragment.getTopicId());
                         UndoView undoView = fragment.getUndoView();
                         if (undoView != null) {
@@ -2928,76 +4212,40 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
 
             attachButton = new ImageView(context) {
-                private final ButtonBounce bounce = iOSMessageInputFieldAvailable() ? new ButtonBounce(this) : null;
-
                 @Override
                 public boolean dispatchTouchEvent(MotionEvent event) {
-                    if (getAlpha() < 0.5f) return false;
+                    if (getAlpha() < 0.5f || dictationButtonsHidden > 0f) return false;
                     return super.dispatchTouchEvent(event);
                 }
 
                 @Override
-                public boolean onTouchEvent(MotionEvent event) {
-                    if (bounce != null) {
-                        if (isEnabled() && getAlpha() >= 0.5f) {
-                            switch (event.getAction()) {
-                                case MotionEvent.ACTION_DOWN:
-                                    bounce.setPressed(true);
-                                    break;
-                                case MotionEvent.ACTION_UP:
-                                case MotionEvent.ACTION_CANCEL:
-                                    bounce.setPressed(false);
-                                    break;
-                            }
-                        } else {
-                            bounce.setPressed(false);
-                        }
+                public void draw(@NonNull Canvas canvas) {
+                    // [DICTATION] hidden under the dictation controls whatever the composer's own attach animations
+                    // (a transition resetting its alpha showed it over the ■ / send button while listening)
+                    if (dictationButtonsHidden >= 1f) return;
+                    if (SystemClock.uptimeMillis() < clipHoldUntil) { // [CLIP-WITH-MIC] the bin's delete: not before its return
+                        postInvalidateDelayed(Math.max(1, clipHoldUntil - SystemClock.uptimeMillis()));
+                        return;
                     }
-                    return super.onTouchEvent(event);
-                }
-
-                @Override
-                protected void onDraw(Canvas canvas) {
-                    if (bounce != null) {
-                        float scale = bounce.getScale(0.1f);
-                        canvas.save();
-                        canvas.scale(scale, scale, getWidth() / 2f, getHeight() / 2f);
-                        super.onDraw(canvas);
-                        canvas.restore();
-                    } else {
-                        super.onDraw(canvas);
+                    if (dictationButtonsHidden > 0f) {
+                        final int sc = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * (1f - dictationButtonsHidden)));
+                        super.draw(canvas);
+                        canvas.restoreToCount(sc);
+                        return;
                     }
+                    super.draw(canvas);
                 }
             };
             attachButton.setScaleType(ImageView.ScaleType.CENTER);
-            if (iOSMessageInputFieldAvailable()) {
-                attachBubble = new FrameLayout(context);
-                attachButton.setImageResource(R.drawable.msg_input_attach2_solar);
-                ThemeBind.colorFilter(attachButton, Theme.key_actionBarActionModeDefaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-                attachBubble.addView(attachButton, LayoutHelper.createFrame(38, 38, Gravity.CENTER));
-
-                textFieldContainer.addView(attachBubble, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.LEFT, 0, 0, 0, 0));
-            } else {
-                ThemeBind.colorFilter(attachButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-                attachButton.setImageResource(R.drawable.msg_input_attach2);
-                ThemeBind.selectorBackground(attachButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
-                messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
-            }
+            ThemeBind.colorFilter(attachButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+            attachButton.setImageResource(R.drawable.msg_input_attach2);
+            ThemeBind.selectorBackground(attachButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
+            messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
             attachButton.setOnClickListener(v -> {
-                boolean pausedForTrim = !recordingAudioVideo &&
-                        (
-                                recordedAudioPanel != null && recordedAudioPanel.getVisibility() == View.VISIBLE
-                                || audioTimelineView != null && audioTimelineView.getVisibility() == View.VISIBLE
-                                || videoTimelineView != null && videoTimelineView.getVisibility() == View.VISIBLE
-                        );
-                if (pausedForTrim && recordDeleteImageView != null) {
-                    recordDeleteImageView.callOnClick();
-                } else {
-                    if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress() || attachLayoutPaddingAlpha == 0f) {
-                        return;
-                    }
-                    delegate.didPressAttachButton();
+                if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress() || attachLayoutPaddingAlpha == 0f) {
+                    return;
                 }
+                delegate.didPressAttachButton();
             });
             attachButton.setContentDescription(getString(R.string.AccDescrAttachButton));
             updateFieldRight(1);
@@ -3006,74 +4254,12 @@ public class ChatActivityEnterView extends FrameLayout implements
         aiButton = new ImageView(context);
         aiButton.setImageDrawable(aiButtonIcon = new AiButtonDrawable(context));
         aiButton.setScaleType(ImageView.ScaleType.CENTER);
-        if (iOSMessageInputFieldAvailable() && !forcePreview && parentFragment != null) {
-            ThemeBind.colorFilter(aiButton, Theme.key_actionBarActionModeDefaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-            BlurredBackgroundDrawable aiBackground = parentFragment.getGlassHintFactory().create(aiButton, parentFragment.blurredBackgroundColorProvider);
-            aiBackground.setRadius(dp(18));
-            aiButton.setBackground(aiBackground);
-
-            textFieldContainer.addView(aiButton, LayoutHelper.createFrame(33, 33, Gravity.TOP | Gravity.LEFT, 5.5f, 10, 0, 0));
-        } else {
-            ThemeBind.colorFilter(aiButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-            ThemeBind.selectorBackground(aiButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_CIRCLE_20DP, dp(16)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
-            textFieldContainer.addView(aiButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.TOP | Gravity.LEFT, 0, 1, 0, 0));
-        }
+        ThemeBind.colorFilter(aiButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+        ThemeBind.selectorBackground(aiButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_CIRCLE_20DP, dp(16)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
+        textFieldContainer.addView(aiButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.TOP | Gravity.LEFT, 0, 1, 0, 0));
         aiButton.setContentDescription(getString(R.string.AIEditor));
         ScaleStateListAnimator.apply(aiButton);
-        aiButton.setOnClickListener(v -> {
-            MessagesController.getGlobalMainSettings().edit().putInt("aihintshown", 3).apply();
-            final long dialogId = parentFragment != null ? parentFragment.getDialogId() : dialog_id;
-            if (richDraftActive) {
-                if (richDraftMessage == null) return;
-                new AIEditorAlert(getContext(), resourcesProvider)
-                    .setText(richDraftMessage)
-                    .setOnUseRich(this::saveRichDraft)
-                    .setOnSendRich(dialogId, (rich, scheduleDate, scheduleRepeatPeriod, notify) -> {
-                        saveRichDraft(rich);
-                        if (isInScheduleMode() && scheduleDate == 0) {
-                            AlertsCreator.createScheduleDatePickerDialog(parentActivity, dialogId, new AlertsCreator.ScheduleDatePickerDelegate() {
-                                @Override
-                                public void didSelectDate(boolean notify2, int scheduleDate2, int scheduleRepeatPeriod2) {
-                                    sendMessageInternal(notify2, scheduleDate2, scheduleRepeatPeriod2, 0, true);
-                                }
-                            }, resourcesProvider);
-                        } else {
-                            sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, 0, true);
-                        }
-                    })
-                    .show();
-                return;
-            }
-            if (messageEditText == null) return;
-            new AIEditorAlert(getContext(), resourcesProvider)
-                .setText(messageEditText.getText())
-                .setOnUse(text -> {
-                    messageEditText.setText(text);
-                    messageEditText.setSelection(text.length(), text.length());
-                })
-                .setOnSend(dialogId, editingMessageObject != null, (text, scheduleDate, scheduleRepeatPeriod, notify) -> {
-                    messageEditText.setText(text);
-                    if (editingMessageObject != null) {
-                        doneEditingMessage();
-                    } else {
-                        if (isInScheduleMode() && scheduleDate == 0) {
-                            AlertsCreator.createScheduleDatePickerDialog(parentActivity, dialogId, new AlertsCreator.ScheduleDatePickerDelegate() {
-                                @Override
-                                public void didSelectDate(boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
-                                    final boolean shownDialog = sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, 0, true);
-                                    if (messageSendPreview != null) {
-                                        messageSendPreview.dismiss(!shownDialog);
-                                        messageSendPreview = null;
-                                    }
-                                }
-                            }, resourcesProvider);
-                        } else {
-                            sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, 0, true);
-                        }
-                    }
-                })
-                .show();
-        });
+        aiButton.setOnClickListener(v -> openAiEditor());
         aiButton.setVisibility(View.GONE);
         aiButton.setAlpha(0.0f);
         aiButton.setScaleX(0.6f);
@@ -3082,19 +4268,9 @@ public class ChatActivityEnterView extends FrameLayout implements
         richButton = new ImageView(context);
         richButton.setImageResource(R.drawable.iv_fullscreen);
         richButton.setScaleType(ImageView.ScaleType.CENTER);
-        if (iOSMessageInputFieldAvailable() && !forcePreview && parentFragment != null) {
-            ThemeBind.colorFilter(richButton, Theme.key_actionBarActionModeDefaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-
-            BlurredBackgroundDrawable richBackground = parentFragment.getGlassHintFactory().create(richButton, parentFragment.blurredBackgroundColorProvider);
-            richBackground.setRadius(dp(18));
-            richButton.setBackground(richBackground);
-
-            textFieldContainer.addView(richButton, LayoutHelper.createFrame(33, 33, Gravity.TOP | Gravity.RIGHT, 0, 10, 5.5f, 0));
-        } else {
-            ThemeBind.colorFilter(richButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-            ThemeBind.selectorBackground(richButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_CIRCLE_20DP, dp(16)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
-            textFieldContainer.addView(richButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.TOP | Gravity.RIGHT, 0, 1, 0, 0));
-        }
+        ThemeBind.colorFilter(richButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+        ThemeBind.selectorBackground(richButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_CIRCLE_20DP, dp(16)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
+        textFieldContainer.addView(richButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.TOP | Gravity.RIGHT, 0, 1, 0, 0));
         richButton.setContentDescription(getString(R.string.ArticleEditor));
         ScaleStateListAnimator.apply(richButton);
         richButton.setOnClickListener(v -> openRichEditor());
@@ -3190,9 +4366,40 @@ public class ChatActivityEnterView extends FrameLayout implements
             @Override
             public boolean onTouchEvent(MotionEvent motionEvent) {
                 if (isLiveComment) return false;
+                if (dictGestureCommitted) { // [DICTATION] after the commit: moving back or lifting does nothing (no send, no cancel)
+                    final int am = motionEvent.getActionMasked();
+                    if (am == MotionEvent.ACTION_UP || am == MotionEvent.ACTION_CANCEL || am == MotionEvent.ACTION_DOWN) {
+                        dictGestureCommitted = false;
+                        if (am != MotionEvent.ACTION_DOWN) return true;
+                    } else {
+                        return true;
+                    }
+                }
+                if (dictSendPress != 0) { // [DICT-VOICE] the locked circle is held: a lift sends, a long press opens the send options
+                    final int am = motionEvent.getActionMasked();
+                    if (am == MotionEvent.ACTION_UP || am == MotionEvent.ACTION_CANCEL) {
+                        final boolean send = dictSendPress == 1 && am == MotionEvent.ACTION_UP;
+                        dictSendPress = 0;
+                        AndroidUtilities.cancelRunOnUIThread(dictSendLongPress);
+                        if (send) dictVoiceSend();
+                        return true;
+                    } else if (am != MotionEvent.ACTION_DOWN) {
+                        return true;
+                    }
+                    dictSendPress = 0;
+                    AndroidUtilities.cancelRunOnUIThread(dictSendLongPress);
+                }
                 createRecordCircle();
                 if (motionEvent.getAction() == MotionEvent.ACTION_DOWN) {
                     if (recordCircle.isSendButtonVisible()) {
+                        if (dictHoldMode && !isInVideoMode()) { // [DICT-VOICE] the locked circle sends the text, not the voice
+                            // (on the lift, not the press: a long press is the send button's options, as for any text)
+                            dictSendPress = 1;
+                            AndroidUtilities.cancelRunOnUIThread(dictSendLongPress);
+                            AndroidUtilities.runOnUIThread(dictSendLongPress, ViewConfiguration.getLongPressTimeout());
+                            getParent().requestDisallowInterceptTouchEvent(true);
+                            return true;
+                        }
                         if (!hasRecordVideo || calledRecordRunnable) {
                             startedDraggingX = -1;
                             if (hasRecordVideo && isInVideoMode()) {
@@ -3247,13 +4454,28 @@ public class ChatActivityEnterView extends FrameLayout implements
                         return true;
                     }
 
+                    dictRefreshHoldMode(); // [DICT-HOLD] the press decides with today's config / Premium, not the chat-open one
                     TLRPC.Chat chat = parentFragment == null ? null : parentFragment.getCurrentChat();
                     TLRPC.UserFull userFull = parentFragment == null ? userInfo : parentFragment.getCurrentUserInfo();
-                    if (chat != null && !(ChatObject.canSendVoice(chat) || (ChatObject.canSendRoundVideo(chat) && hasRecordVideo)) || userFull != null && userFull.voice_messages_forbidden) {
+                    if (!dictHoldMode && (chat != null && !(ChatObject.canSendVoice(chat) || (ChatObject.canSendRoundVideo(chat) && hasRecordVideo)) || userFull != null && userFull.voice_messages_forbidden)) {
                         delegate.needShowMediaBanHint();
                         return true;
                     }
 
+                    // [DICTATION] origin of the 45° aim vector; a new recording closes a finished dictation's island
+                    dictDownX = motionEvent.getX();
+                    dictDownY = motionEvent.getY();
+                    dictExit = false;
+                    dictGestureCommitted = false;
+                    if (controlsView != null) {
+                        controlsView.dictCommitFlash = false;
+                        controlsView.dictCommitT.set(0f, true);
+                    }
+                    dictAiming = dictHover = false;
+                    dictAim = 0;
+                    if (dictation != null && dictation.isActive()) {
+                        dictation.finishAll();
+                    }
                     if (hasRecordVideo) {
                         calledRecordRunnable = false;
                         recordAudioVideoRunnableStarted = true;
@@ -3263,10 +4485,17 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                     return true;
                 } else if (motionEvent.getAction() == MotionEvent.ACTION_UP || motionEvent.getAction() == MotionEvent.ACTION_CANCEL) {
+                    // [DICTATION] released on the "→A" target → the recording turns into dictation
+                    final boolean dictRelease = motionEvent.getAction() == MotionEvent.ACTION_UP && dictHover && recordingAudioVideo;
+                    dictAiming = dictHover = false;
+                    dictAim = 0;
+                    if (dictRelease) {
+                        startDictationFromRecording();
+                        return true;
+                    }
                     if (motionEvent.getAction() == MotionEvent.ACTION_CANCEL && recordingAudioVideo) {
                         if (slideToCancelProgress < 0.7f) {
                             if (hasRecordVideo && isInVideoMode()) {
-                                CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
                                 delegate.needStartRecordVideo(2, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                                 sendButton.setEffect(effectId = 0);
                             } else {
@@ -3293,8 +4522,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     float dist = (x - startedDraggingX);
                     float alpha = 1.0f + dist / distCanMove;
                     if (alpha < 0.45) {
-                        if (hasRecordVideo && isInVideoMode()) {
-                            CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
+                        if (dictHoldMode && dictation != null && dictation.isEmbedded()) { // [DICT-VOICE]
+                            dictation.cancelEmbedded();
+                        } else if (hasRecordVideo && isInVideoMode()) {
                             delegate.needStartRecordVideo(2, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                             sendButton.setEffect(effectId = 0);
                         } else {
@@ -3307,15 +4537,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                     } else {
                         if (recordAudioVideoRunnableStarted) {
                             AndroidUtilities.cancelRunOnUIThread(recordAudioVideoRunnable);
-                            if (sendVoiceEnabled && sendRoundEnabled) {
+                            if (dictHoldMode && !dictVideoAllowed) {
+                                // [DICT-VOICE] a tap: no video mode to switch to (it's forbidden too), nothing to say
+                            } else if ((sendVoiceEnabled || dictHoldMode) && sendRoundEnabled) { // [DICT-HOLD] dictation ⇄ round video
                                 delegate.onSwitchRecordMode(!isInVideoMode());
                                 setRecordVideoButtonVisible(!isInVideoMode(), true);
                             } else {
                                 delegate.needShowMediaBanHint();
                             }
-                            if (!CherrygramChatsConfig.INSTANCE.getDisableVibration()) {
-                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                            }
+                            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                             sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED);
                         } else if (!hasRecordVideo || calledRecordRunnable) {
                             startedDraggingX = -1;
@@ -3330,9 +4560,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                                     });
                                     return true;
                                 }
-                                CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
                                 delegate.needStartRecordVideo(1, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                                 sendButton.setEffect(effectId = 0);
+                            } else if (dictHoldMode) {
+                                // [DICT-VOICE] lifted: listening stops, the text stays in the field (Enhance, the bin)
+                                dictRecordingStop();
+                                return true;
                             } else if (!sendVoiceEnabled) {
                                 delegate.needShowMediaBanHint();
                             } else {
@@ -3358,16 +4591,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                             }
                             recordingAudioVideo = false;
                             messageTransitionIsRunning = false;
-
-                            if (iOSMessageInputFieldAvailable()) {
-                                if (slideText != null) {
-                                    slideText.animate().alpha(0f).translationX(dp(40)).setDuration(150).start();
-                                }
-                                if (recordTimerView != null) {
-                                    recordTimerView.animate().alpha(0f).translationX(dp(40)).setDuration(150).start();
-                                }
-                            }
-
                             AndroidUtilities.runOnUIThread(moveToSendStateRunnable = () -> {
                                 moveToSendStateRunnable = null;
                                 updateRecordInterface(RECORD_STATE_SENDING, true);
@@ -3380,6 +4603,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     float y = motionEvent.getY();
                     if (recordCircle.isSendButtonVisible()) {
                         return false;
+                    }
+                    if (updateDictationAim(x, y)) { // [DICTATION] aiming up-left at "→A": lock and slide-to-cancel stay put
+                        return true;
                     }
                     if (recordCircle.setLockTranslation(y) == 2) {
                         startLockTransition();
@@ -3413,7 +4639,6 @@ public class ChatActivityEnterView extends FrameLayout implements
 
                     if (alpha == 0) {
                         if (hasRecordVideo && isInVideoMode()) {
-                            CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
                             delegate.needStartRecordVideo(2, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                             sendButton.setEffect(effectId = 0);
                         } else {
@@ -3433,7 +4658,8 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
-                if (!audioVideoButtonContainerForbidden) {
+                // a live comment has no voice button: the container stays for the send button's logic, with nothing drawn
+                if (!audioVideoButtonContainerForbidden && !isLiveComment) {
                     float s = 1;
                     if (expandStickersButton != null) {
                         if (expandStickersButton.getVisibility() == View.VISIBLE) {
@@ -3442,7 +4668,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
 
                     final float r = dpf2(19);
-                    paint.setColor(iOSMessageInputFieldAvailable() ? Color.TRANSPARENT : getThemedColor(Theme.key_chat_messagePanelSend));
+                    paint.setColor(getThemedColor(Theme.key_chat_messagePanelSend));
                     final float margin = dpf2(3);
                     final float height = dpf2(38);
                     final float width = dpf2(38);
@@ -3511,7 +4737,6 @@ public class ChatActivityEnterView extends FrameLayout implements
 //                if (motionEvent.getAction() == MotionEvent.ACTION_CANCEL && recordingAudioVideo) {
 //                    if (recordCircle.slideToCancelProgress < 0.7f) {
 //                        if (hasRecordVideo && isInVideoMode()) {
-//                            CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
 //                            delegate.needStartRecordVideo(2, true, 0);
 //                        } else {
 //                            delegate.needStartRecordAudio(0);
@@ -3537,7 +4762,6 @@ public class ChatActivityEnterView extends FrameLayout implements
 //                float alpha = 1.0f + dist / distCanMove;
 //                if (alpha < 0.45) {
 //                    if (hasRecordVideo && isInVideoMode()) {
-//                        CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
 //                        delegate.needStartRecordVideo(2, true, 0);
 //                    } else {
 //                        delegate.needStartRecordAudio(0);
@@ -3559,7 +4783,6 @@ public class ChatActivityEnterView extends FrameLayout implements
 //                    } else if (!hasRecordVideo || calledRecordRunnable) {
 //                        startedDraggingX = -1;
 //                        if (hasRecordVideo && isInVideoMode()) {
-//                            CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
 //                            delegate.needStartRecordVideo(1, true, 0);
 //                        } else if (!sendVoiceEnabled) {
 //                            delegate.needShowMediaBanHint();
@@ -3619,7 +4842,6 @@ public class ChatActivityEnterView extends FrameLayout implements
 //
 //                if (alpha == 0) {
 //                    if (hasRecordVideo && isInVideoMode()) {
-//                        CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
 //                        delegate.needStartRecordVideo(2, true, 0);
 //                    } else {
 //                        delegate.needStartRecordAudio(0);
@@ -3640,14 +4862,21 @@ public class ChatActivityEnterView extends FrameLayout implements
         cameraOutline = getResources().getDrawable(R.drawable.input_video).mutate();
         ThemeBind.drawableColorFilter(this, cameraOutline, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
 
-        audioVideoSendButton = new ChatActivityEnterViewAnimatedIconView(context, iOSMessageInputFieldAvailable() ? 32 : 24) {
+        audioVideoSendButton = new ChatActivityEnterViewAnimatedIconView(context, 24) {
             private final Rect tmpRectF = new Rect();
             @Override
             public void draw(@NonNull Canvas canvas) {
-                if (audioVideoButtonContainerForbidden) {
+                if (dictHold()) { // [DICT-HOLD] the dictation button's own glyph (round video, where allowed: the camera)
+                    if (dictHoldIcon == null) {
+                        dictHoldIcon = getResources().getDrawable(R.drawable.input_dictation).mutate();
+                        dictHoldIcon.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
+                    }
+                    final int cx = getMeasuredWidth() / 2, cy = getMeasuredHeight() / 2, h = dp(12);
+                    dictHoldIcon.setBounds(cx - h, cy - h, cx + h, cy + h);
+                    dictHoldIcon.draw(canvas);
+                } else if (audioVideoButtonContainerForbidden) {
                     tmpRectF.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
-                    float size = iOSMessageInputFieldAvailable() ? 10f : 7.5f;
-                    tmpRectF.inset(dp(size), dp(size));
+                    tmpRectF.inset(dp(7.5f), dp(7.5f));
                     Drawable d = getCurrentState() == State.VIDEO ? cameraOutline : micOutline;
                     d.setBounds(tmpRectF);
                     d.draw(canvas);
@@ -3659,7 +4888,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         audioVideoSendButton.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
 //        audioVideoSendButton.setFocusable(true);
 //        audioVideoSendButton.setAccessibilityDelegate(mediaMessageButtonsDelegate);
-        padding = dp(iOSMessageInputFieldAvailable() ? 7.5f : 10f);
+        padding = dp(10f);
         audioVideoSendButton.setPadding(padding, padding, padding, padding);
         audioVideoButtonContainer.addView(audioVideoSendButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT));
 
@@ -3754,9 +4983,9 @@ public class ChatActivityEnterView extends FrameLayout implements
         slowModeButton.setScaleY(0.1f);
         slowModeButton.setAlpha(0.0f);
         slowModeButton.setPadding(dp(14), 0, dp(14), 0);
-        slowModeButton.setGravity(iOSMessageInputFieldAvailable() ? Gravity.CENTER : Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        slowModeButton.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         slowModeButton.setTextColor(getThemedColor(Theme.key_glass_defaultIcon));
-        sendButtonContainer.addView(slowModeButton, LayoutHelper.createFrame(iOSMessageInputFieldAvailable() ? 75 : 74, DEFAULT_HEIGHT, Gravity.RIGHT | Gravity.BOTTOM));
+        sendButtonContainer.addView(slowModeButton, LayoutHelper.createFrame(74, DEFAULT_HEIGHT, Gravity.RIGHT | Gravity.BOTTOM));
         slowModeButton.setOnClickListener(v -> {
             if (delegate != null) {
                 if (delegate.checkCanRemoveRestrictionsByBoosts()) {
@@ -3908,16 +5137,12 @@ public class ChatActivityEnterView extends FrameLayout implements
             @Override
             public void setTranslationX(float translationX) {
                 innerTranslationX = translationX;
-                if (iOSMessageInputFieldAvailable()) {
-                    updateScheduledButtonSpacing();
-                } else {
-                    super.setTranslationX(
-                        dp(-DEFAULT_HEIGHT) +
-                        innerTranslationX + attachLayoutPaddingTranslationX + attachLayoutTranslationX +
-                        dp(giftButton != null && giftButton.getVisibility() == View.VISIBLE ? -DEFAULT_HEIGHT : 0) * (giftButton == null ? 0 : giftButton.getAlpha()) +
-                        dp(botButton != null && botButton.getVisibility() == VISIBLE ? -DEFAULT_HEIGHT : 0) * (botButton == null ? 0 : botButton.getAlpha())
-                    );
-                }
+                super.setTranslationX(
+                    dp(-DEFAULT_HEIGHT) +
+                    innerTranslationX + attachLayoutPaddingTranslationX + attachLayoutTranslationX +
+                    dp(giftButton != null && giftButton.getVisibility() == View.VISIBLE ? -DEFAULT_HEIGHT : 0) * (giftButton == null ? 0 : giftButton.getAlpha()) +
+                    dp(botButton != null && botButton.getVisibility() == VISIBLE ? -DEFAULT_HEIGHT : 0) * (botButton == null ? 0 : botButton.getAlpha())
+                );
             }
         };
         scheduledButton.setImageDrawable(combinedDrawable);
@@ -3925,18 +5150,13 @@ public class ChatActivityEnterView extends FrameLayout implements
         scheduledButton.setContentDescription(getString(R.string.ScheduledMessages));
         scheduledButton.setScaleType(ImageView.ScaleType.CENTER);
         ThemeBind.selectorBackground(scheduledButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
-        if (iOSMessageInputFieldAvailable()) {
-            attachLayout.addView(scheduledButton, 0, LayoutHelper.createLinear(DEFAULT_HEIGHT, DEFAULT_HEIGHT));
-        } else {
-            messageEditTextContainer.addView(scheduledButton, 2, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
-        }
+        messageEditTextContainer.addView(scheduledButton, 2, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
         scheduledButton.setOnClickListener(v -> {
             if (delegate != null) {
                 delegate.openScheduledMessages();
             }
         });
         scheduledButton.setTranslationX(0);
-        updateScheduledButtonSpacing();
     }
 
     private ValueAnimator animateScheduledTranslationX(float to) {
@@ -3981,8 +5201,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                 edit.putBoolean("show_gift_for_" + parentFragment.getDialogId(), false);
             }
             if (
-                MessagesController.getInstance(currentAccount).giftAttachMenuIcon &&
-                MessagesController.getInstance(currentAccount).giftTextFieldIcon
+                MessagesController.getInstance(currentAccount).config.giftAttachMenuIcon.get() &&
+                MessagesController.getInstance(currentAccount).config.giftTextFieldIcon.get()
             ) {
                 edit.putBoolean("show_gift_for_" + parentFragment.getDialogId(), false);
             }
@@ -4024,11 +5244,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             suggestButton.setTranslationX(dp(42));
             textFieldContainer.addView(suggestButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 6 + DEFAULT_HEIGHT, 0));
         } else {
-            if (iOSMessageInputFieldAvailable()) {
-                attachLayout.addView(suggestButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 35, 0));
-            } else {
-                attachLayout.addView(suggestButton, 0, LayoutHelper.createLinear(DEFAULT_HEIGHT, DEFAULT_HEIGHT));
-            }
+            attachLayout.addView(suggestButton, 0, LayoutHelper.createLinear(DEFAULT_HEIGHT, DEFAULT_HEIGHT));
         }
         suggestButton.setOnClickListener(v -> {
             if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress() || attachLayoutPaddingAlpha == 0f) {
@@ -4119,12 +5335,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         ThemeBind.selectorBackground(botButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
         botButton.setVisibility(GONE);
         AndroidUtilities.updateViewVisibilityAnimated(botButton, false, 0.1f, false);
-        if (iOSMessageInputFieldAvailable()) {
-            attachLayout.addView(botButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 30, 0));
-        } else {
-            attachLayout.addView(botButton, 0, LayoutHelper.createLinear(DEFAULT_HEIGHT, DEFAULT_HEIGHT));
-        }
-        updateScheduledButtonSpacing();
+        attachLayout.addView(botButton, 0, LayoutHelper.createLinear(DEFAULT_HEIGHT, DEFAULT_HEIGHT));
         botButton.setOnClickListener(v -> {
 //            if (hasBotWebView() && botCommandsMenuIsShowing()) {
 //                botWebViewMenuContainer.dismiss(v::callOnClick);
@@ -4209,17 +5420,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         };
         expandStickersButton.setScaleType(ImageView.ScaleType.CENTER);
-        expandStickersButton.setImageDrawable(stickersArrow = new AnimatedArrowDrawable(getThemedColor(iOSMessageInputFieldAvailable() ? Theme.key_actionBarActionModeDefaultIcon : Theme.key_glass_defaultIcon), false));
-        if (iOSMessageInputFieldAvailable()) {
-            ThemeBind.custom(expandStickersButton, SLOT_CG_STICKERS_ARROW, Theme.key_actionBarActionModeDefaultIcon, resourcesProvider,
-                () -> stickersArrowColor,
-                color -> {
-                    stickersArrowColor = color;
-                    if (stickersArrow != null) {
-                        stickersArrow.setColor(color);
-                    }
-                });
-        }
+        expandStickersButton.setImageDrawable(stickersArrow = new AnimatedArrowDrawable(getThemedColor(Theme.key_glass_defaultIcon), false));
         expandStickersButton.setVisibility(GONE);
         expandStickersButton.setScaleX(0.1f);
         expandStickersButton.setScaleY(0.1f);
@@ -4260,6 +5461,21 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         recordedAudioPanel = new FrameLayout(getContext()) {
             @Override
+            public boolean hasOverlappingRendering() {
+                // new voice: content rides the island's animated top edge outside our bounds,
+                // an alpha layer would clip it
+                return !newVoiceActive && super.hasOverlappingRendering();
+            }
+
+            @Override
+            protected void dispatchDraw(@NonNull Canvas canvas) {
+                if (newVoiceActive && newVoiceIslandsT > 0) {
+                    drawNewVoiceIslands(canvas, this);
+                }
+                super.dispatchDraw(canvas);
+            }
+
+            @Override
             public void setVisibility(int visibility) {
                 super.setVisibility(visibility);
                 updateSendAsButton();
@@ -4269,21 +5485,13 @@ public class ChatActivityEnterView extends FrameLayout implements
         recordedAudioPanel.setFocusable(true);
         recordedAudioPanel.setFocusableInTouchMode(true);
         recordedAudioPanel.setClickable(true);
-
-        if (iOSMessageInputFieldAvailable()) {
-            int panelLeftPadding = ((FrameLayout.LayoutParams) messageEditTextContainer.getLayoutParams()).leftMargin;
-
-            FrameLayout.LayoutParams panelParams = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DEFAULT_HEIGHT, Gravity.BOTTOM);
-            panelParams.leftMargin = -panelLeftPadding;
-            messageEditTextContainer.addView(recordedAudioPanel, panelParams);
-        } else {
-            messageEditTextContainer.addView(recordedAudioPanel, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DEFAULT_HEIGHT, Gravity.BOTTOM));
-        }
+        messageEditTextContainer.addView(recordedAudioPanel, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DEFAULT_HEIGHT, Gravity.BOTTOM));
 
         recordDeleteImageView = new RLottieImageView(getContext());
         recordDeleteImageView.setScaleType(ImageView.ScaleType.CENTER);
         recordDeleteImageView.setAnimation(R.raw.chat_audio_record_delete_2, 28, 28);
         recordDeleteImageView.getAnimatedDrawable().setInvalidateOnProgressSet(true);
+        binStock = recordDeleteImageView.getAnimatedDrawable(); // [VOICE-TRASH] the stock bin, restored outside the new voice preview
         updateRecordedDeleteIconColors();
         recordDeleteImageView.setContentDescription(getString("Delete", R.string.Delete));
         ThemeBind.selectorBackground(recordDeleteImageView, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
@@ -4292,13 +5500,15 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (runningAnimationAudio != null && runningAnimationAudio.isRunning()) {
                 return;
             }
+            if (startNewVoiceDeleteVacuum()) {
+                return;
+            }
             resetRecordedState();
         });
 
         videoTimelineView = new VideoTimelineView(getContext());
         videoTimelineView.setVisibility(INVISIBLE);
         videoTimelineView.useClip = !shouldDrawBackground;
-        videoTimelineView.roundy = iOSMessageInputFieldAvailable();
         videoTimelineView.setRoundFrames(true);
         videoTimelineView.setDelegate(new VideoTimelineView.VideoTimelineViewDelegate() {
             @Override
@@ -4336,8 +5546,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         sizeNotifierLayout.addView(videoTimeHintView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, 0, 52));
 
         audioTimelineView = new RecordedAudioPlayerView(getContext(), resourcesProvider);
-        audioTimelineView.roundy = iOSMessageInputFieldAvailable();
-        recordedAudioPanel.addView(audioTimelineView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 32, Gravity.CENTER_VERTICAL | Gravity.LEFT, iOSMessageInputFieldAvailable() ? 56 : DEFAULT_HEIGHT, 0, iOSMessageInputFieldAvailable() ? 8 : 4, 0));
+        recordedAudioPanel.addView(audioTimelineView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 32, Gravity.CENTER_VERTICAL | Gravity.LEFT, DEFAULT_HEIGHT, 0, 4, 0));
 
         updateFieldRight(lastAttachVisible);
     }
@@ -4347,7 +5556,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             audioTimelineView.setPlaying(false);
         }
         if (videoToSendMessageObject != null) {
-            CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
             delegate.needStartRecordVideo(2, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
             sendButton.setEffect(effectId = 0);
         } else {
@@ -4368,6 +5576,1208 @@ public class ChatActivityEnterView extends FrameLayout implements
         millisecondsRecorded = 0;
         hideRecordedAudioPanel(false);
         checkSendButton(true);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // New Voice: redesigned voice preview + send as text
+    // ---------------------------------------------------------------------------------------
+
+    private void applyNewVoiceStyle(boolean animated) {
+        final boolean on = !isInVideoMode() && org.telegram.ui.Components.voice.NewVoice.isEnabled() && audioTimelineView != null;
+        newVoiceLift = on;
+        if (newVoiceActive == on && (!on || voiceTextPanel != null)) {
+            if (on) {
+                setVoiceTextMode(false, false);
+                setNewVoiceIslands(false, animated);
+                AndroidUtilities.cancelRunOnUIThread(startVoiceTranscriptionRunnable);
+                AndroidUtilities.runOnUIThread(startVoiceTranscriptionRunnable, 700);
+            }
+            return;
+        }
+        newVoiceActive = on;
+        audioTimelineView.setNewStyle(on);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) audioTimelineView.getLayoutParams();
+        // Figma "Voice trim · T1": a 32dp track centred in the 48dp island row
+        lp.height = dp(32);
+        lp.gravity = on ? Gravity.BOTTOM | Gravity.LEFT : Gravity.CENTER_VERTICAL | Gravity.LEFT;
+        // [VOICE-TRACK-CENTRE] user 11-16: the row is DEFAULT_HEIGHT (44 dp), not 48 — an 8 dp margin sat the track 2 dp above the
+        // bar's centre (the bin and send are centred on it); (44 - 32) / 2 = 6 dp centres it exactly
+        lp.bottomMargin = on ? dp((DEFAULT_HEIGHT - 32) / 2f) : 0;
+        lp.leftMargin = dp(on ? NEW_VOICE_TRACK_LEFT : DEFAULT_HEIGHT);
+        lp.rightMargin = dp(on ? NEW_VOICE_TRACK_RIGHT : 4);
+        audioTimelineView.setLayoutParams(lp);
+        if (videoTimelineView != null) { // user 11-25: the recorded round video's strip as wide as the voice track
+            final FrameLayout.LayoutParams vlp = (FrameLayout.LayoutParams) videoTimelineView.getLayoutParams();
+            vlp.leftMargin = dp(on ? NEW_VOICE_TRACK_LEFT : 56);
+            vlp.rightMargin = dp(on ? NEW_VOICE_TRACK_RIGHT : 8);
+            videoTimelineView.setLayoutParams(vlp);
+        }
+        if (recordDeleteImageView != null) {
+            FrameLayout.LayoutParams dlp = (FrameLayout.LayoutParams) recordDeleteImageView.getLayoutParams();
+            dlp.gravity = on ? Gravity.BOTTOM | Gravity.LEFT : Gravity.TOP | Gravity.LEFT;
+            recordDeleteImageView.setLayoutParams(dlp);
+            // [VOICE-TRASH] the new voice preview's bin = the grey outline bin whose lid opens for the stardust (frame 0 =
+            // the closed bin); set up here, well before a delete, so its first frame is decoded and shown without a blank
+            final RLottieDrawable want = on ? outlineBinDrawable() : binStock;
+            if (want != null && recordDeleteImageView.getAnimatedDrawable() != want) {
+                recordDeleteImageView.setAnimation(want);
+                // the outline bin keeps showing its last frame while the next one decodes (invalidate-on-set blanked the
+                // button at each lid move); the stock bin keeps its stock setting
+                want.setInvalidateOnProgressSet(want != binOutline);
+                updateRecordedDeleteIconColors();
+                recordDeleteImageView.setProgress(0f);
+            }
+        }
+        recordedAudioPanel.setClipChildren(!on);
+        FrameLayout.LayoutParams plp = (FrameLayout.LayoutParams) recordedAudioPanel.getLayoutParams();
+        plp.height = on ? LayoutHelper.WRAP_CONTENT : dp(DEFAULT_HEIGHT);
+        recordedAudioPanel.setLayoutParams(plp);
+        recordedAudioPanel.setMinimumHeight(on ? dp(DEFAULT_HEIGHT) : 0);
+        if (on) {
+            audioTimelineView.setNewStyleDelegate(new RecordedAudioPlayerView.NewStyleDelegate() {
+                @Override
+                public void onTrimStateInvalidated() {
+                    if (controlsView != null) controlsView.invalidate();
+                    ChatActivityEnterView.this.invalidate();
+                }
+
+                @Override
+                public void onTrimmingChanged(boolean trimming) {
+                    if (controlsView != null) controlsView.invalidate();
+                    if (!trimming) {
+                        if (voiceTextPanel != null) {
+                            voiceTextPanel.setDuration((int) Math.round(Math.max(1, audioTimelineView.duration * (audioTimelineView.right - audioTimelineView.left))), true);
+                        }
+                        AndroidUtilities.cancelRunOnUIThread(startVoiceTranscriptionRunnable);
+                        AndroidUtilities.runOnUIThread(startVoiceTranscriptionRunnable, 300);
+                    }
+                }
+            });
+            if (voiceTextPanel == null) {
+                voiceTextPanel = new org.telegram.ui.Components.voice.VoiceTextPanel(getContext(), resourcesProvider, new org.telegram.ui.Components.voice.VoiceTextPanel.Delegate() {
+                    @Override
+                    public float getVisibleTop(View panel) {
+                        // same edge drawChild() clips textFieldContainer to
+                        return newVoiceVisibleTop(panel);
+                    }
+
+                    @Override
+                    public void onTagClick() {
+                        if (audioTimelineView != null) audioTimelineView.setPlaying(!audioTimelineView.isPlaying());
+                        if (voiceTextPanel != null) voiceTextPanel.invalidate();
+                    }
+
+                    @Override
+                    public boolean isAudioPlaying() {
+                        return audioTimelineView != null && audioTimelineView.isPlaying();
+                    }
+
+                    @Override
+                    public void onTextChanged() {
+                        updateVoiceSendDim();
+                    }
+                });
+                recordedAudioPanel.addView(voiceTextPanel, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 48, 0, 0, 0));
+            }
+            setVoiceTextMode(false, false);
+            setNewVoiceIslands(false, animated);
+            AndroidUtilities.cancelRunOnUIThread(startVoiceTranscriptionRunnable);
+            AndroidUtilities.runOnUIThread(startVoiceTranscriptionRunnable, 700);
+        } else {
+            setNewVoiceIslands(false, false);
+            audioTimelineView.setNewStyleDelegate(null);
+            if (voiceTextPanel != null) {
+                recordedAudioPanel.removeView(voiceTextPanel);
+                voiceTextPanel = null;
+            }
+        }
+    }
+
+    private org.telegram.ui.Components.chat.ChatInputViewsContainer findInputViewsContainer() {
+        android.view.ViewParent p = getParent();
+        while (p != null) {
+            if (p instanceof org.telegram.ui.Components.chat.ChatInputViewsContainer) {
+                return (org.telegram.ui.Components.chat.ChatInputViewsContainer) p;
+            }
+            p = p.getParent();
+        }
+        return null;
+    }
+
+    /** Split the input island into separate glass islands (trash · timeline) for the preview. */
+    private void setNewVoiceIslands(boolean show, boolean animated) {
+        final float to = show ? 1f : 0f;
+        if (newVoiceIslandsAnimator != null) {
+            newVoiceIslandsAnimator.cancel();
+            newVoiceIslandsAnimator = null;
+        }
+        if (!animated || newVoiceIslandsT == to) {
+            applyNewVoiceIslands(to);
+            return;
+        }
+        newVoiceIslandsAnimator = ValueAnimator.ofFloat(newVoiceIslandsT, to);
+        newVoiceIslandsAnimator.addUpdateListener(a -> applyNewVoiceIslands((float) a.getAnimatedValue()));
+        newVoiceIslandsAnimator.setDuration(show ? 360 : 200);
+        newVoiceIslandsAnimator.setInterpolator(show ? CubicBezierInterpolator.EASE_OUT_QUINT : CubicBezierInterpolator.EASE_OUT);
+        newVoiceIslandsAnimator.start();
+    }
+
+    private void applyNewVoiceIslands(float t) {
+        newVoiceIslandsT = t;
+        final org.telegram.ui.Components.chat.ChatInputViewsContainer c = findInputViewsContainer();
+        if (c != null) {
+            c.setInputBubbleExtraAlpha(1f - t);
+        }
+        if (recordedAudioPanel != null) {
+            recordedAudioPanel.invalidate();
+        }
+    }
+
+    private float newVoiceVisibleTop(View panel) {
+        final float separatorY = getMeasuredHeight() - animatorInputFieldHeight.getFactor();
+        float y = 0;
+        View v = panel;
+        while (v != null && v != ChatActivityEnterView.this) {
+            y += v.getTop() + v.getTranslationY();
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
+        return v == null ? panel.getHeight() - dp(DEFAULT_HEIGHT) : separatorY - y;
+    }
+
+    private void drawNewVoiceIslands(Canvas canvas, View panel) {
+        final float t = newVoiceIslandsT;
+        final float t1 = Utilities.clamp(t * 1.25f, 1f, 0f);
+        final float t2 = Utilities.clamp((t - 0.18f) * 1.25f, 1f, 0f);
+        final float h = panel.getHeight();
+        final float top = Math.min(h - dp(DEFAULT_HEIGHT), newVoiceVisibleTop(panel));
+        float right = panel.getWidth() - dp(2.5f);
+        if (sendButton != null && sendButton.getVisibility() == VISIBLE) {
+            sendButton.getBounds(AndroidUtilities.rectTmp);
+            sendButton.getLocationInWindow(newVoiceLoc1);
+            panel.getLocationInWindow(newVoiceLoc2);
+            final float sendLeft = newVoiceLoc1[0] - newVoiceLoc2[0] + AndroidUtilities.rectTmp.left;
+            if (sendLeft > dp(120)) {
+                right = sendLeft - dp(6);
+            }
+        }
+        if (newVoiceTrashIsland == null && newVoiceGlassFactory != null) {
+            final org.telegram.ui.Components.chat.ChatInputViewsContainer c = findInputViewsContainer();
+            org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider provider = c != null && c.blurredBackgroundDrawable != null ? c.blurredBackgroundDrawable.getColorProvider() : null;
+            if (provider != null) {
+                newVoiceTrashIsland = newVoiceGlassFactory.create(panel, provider);
+                newVoiceTrashIsland.setRadius(dp(22));
+                newVoiceCenterIsland = newVoiceGlassFactory.create(panel, provider);
+                newVoiceCenterIsland.setRadius(dp(22));
+            }
+        }
+        for (int k = 0; k < 2; k++) {
+            final float tt = k == 0 ? t1 : t2;
+            if (tt <= 0) continue;
+            if (k == 0) {
+                AndroidUtilities.rectTmp.set(0, h - dp(DEFAULT_HEIGHT), dp(DEFAULT_HEIGHT), h);
+            } else {
+                AndroidUtilities.rectTmp.set(dp(DEFAULT_HEIGHT + 4), top, right, h);
+            }
+            final float sc = lerp(0.92f, 1f, tt);
+            canvas.save();
+            canvas.scale(sc, sc, AndroidUtilities.rectTmp.centerX(), h - dp(DEFAULT_HEIGHT) / 2f);
+            final org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable d = k == 0 ? newVoiceTrashIsland : newVoiceCenterIsland;
+            if (d != null) {
+                d.setBounds((int) AndroidUtilities.rectTmp.left, (int) AndroidUtilities.rectTmp.top, (int) AndroidUtilities.rectTmp.right, (int) AndroidUtilities.rectTmp.bottom);
+                d.setAlpha((int) (0xFF * tt));
+                d.draw(canvas);
+            } else {
+                newVoiceIslandFallbackPaint.setColor(Theme.multAlpha(getThemedColor(Theme.key_chat_messagePanelBackground), tt));
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(22), dp(22), newVoiceIslandFallbackPaint);
+            }
+            canvas.restore();
+        }
+    }
+
+    private final TextPaint nvBubblePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint nvBubbleBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint nvBubbleRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path nvBubblePath = new Path();
+    private final Path nvBubbleTailPath = new Path();
+    private final RectF nvBubbleRect = new RectF();
+    private final int[] nvLocTrack = new int[2], nvLocHost = new int[2];
+
+    /**
+     * Trim time bubble above the dragged handle: dark glass pill (black 60%, 0.66dp white 12% rim) with a soft tail.
+     * Drawn in window coordinates, limited to [clipTopWin, clipBottomWin) so two hosts can share it seamlessly.
+     */
+    // [DICTATION] the trim time bubble is dark GLASS: the blur3 backdrop (one drawable per host view, screen-space bounds,
+    // clipped by the bubble + tail path) under a black 50 % tint, a subtle light rim, white text
+    private org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable nvBubbleGlassRec, nvBubbleGlassHost;
+    private final org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider nvBubbleGlassColors = new org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider() {
+        @Override public int getShadowColor() { return 0; }
+        @Override public int getBackgroundColor() { return 0; }
+        @Override public int getStrokeColorTop() { return 0; }
+        @Override public int getStrokeColorBottom() { return 0; }
+    };
+
+    private org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable nvBubbleGlass(View host) {
+        if (newVoiceGlassFactory == null) return null;
+        final boolean rec = host != this;
+        org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable d = rec ? nvBubbleGlassRec : nvBubbleGlassHost;
+        if (d == null) {
+            d = newVoiceGlassFactory.create(host, nvBubbleGlassColors);
+            d.setRadius(0);
+            d.setShadowAlpha(0f);
+            if (rec) nvBubbleGlassRec = d; else nvBubbleGlassHost = d;
+        }
+        return d;
+    }
+
+    private void drawNewVoiceTrimBubble(View host, Canvas canvas, float hostX, float hostY, float clipTopWin, float clipBottomWin) {
+        final float trim = audioTimelineView != null && newVoiceActive ? audioTimelineView.getTrimProgress() : 0;
+        if (trim <= 0 || audioTimelineView.getVisibility() != VISIBLE || audioTimelineView.isVacuuming() || clipBottomWin <= clipTopWin) {
+            return;
+        }
+        audioTimelineView.getLocationInWindow(nvLocTrack);
+        final float hx = nvLocTrack[0] + audioTimelineView.getTrimHandleX();
+        final float th = dpf2(6), tw2 = dpf2(11);
+        // tail tip rests on the island's top edge (track top - 4dp)
+        float bottom = nvLocTrack[1] + audioTimelineView.getTrimWindowTop() - dpf2(4) - th;
+        // [TRIM-BUBBLE-FIELD] user 11-24: with the voice field above, the bubble's lower edge sat right on the field's bottom
+        // border — the border read as a line cutting it. Its body now ends 2 dp below the field (the border passes behind
+        // it), the tail shortened so its tip still points at the handle
+        final org.telegram.ui.VoiceLive.VoiceFieldOverlay vf = voiceLive != null ? voiceLive.getFieldOverlay() : null;
+        final float fieldBottom = vf != null ? vf.getFieldBottomInWindow() : Float.NaN;
+        if (!Float.isNaN(fieldBottom) && bottom < fieldBottom + dpf2(2) && bottom > fieldBottom - dpf2(40)) {
+            bottom = Math.min(fieldBottom + dpf2(2), bottom + th - dpf2(2));
+        }
+        final String str = audioTimelineView.getTrimBubbleText();
+        nvBubblePaint.setTextSize(dp(13));
+        nvBubblePaint.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
+        nvBubblePaint.setColor(Color.WHITE);
+        final float tw = nvBubblePaint.measureText(str);
+        final float bw = tw + dpf2(23), bh = dpf2(29);
+        final float screenW = AndroidUtilities.displaySize.x;
+        final float bl = Math.max(dp(8), Math.min(screenW - dp(8) - bw, hx - bw / 2f));
+        nvBubbleRect.set(bl, bottom - bh, bl + bw, bottom);
+        final float tx = Utilities.clamp(hx, nvBubbleRect.right - dp(16), nvBubbleRect.left + dp(16));
+        nvBubblePath.rewind();
+        nvBubblePath.addRoundRect(nvBubbleRect, bh / 2f, bh / 2f, Path.Direction.CW);
+        nvBubbleTailPath.rewind();
+        nvBubbleTailPath.moveTo(tx - tw2, bottom - dpf2(2));
+        nvBubbleTailPath.lineTo(tx - tw2, bottom);
+        nvBubbleTailPath.cubicTo(tx - dpf2(6.5f), bottom, tx - dpf2(3.2f), bottom + th, tx, bottom + th);
+        nvBubbleTailPath.cubicTo(tx + dpf2(3.2f), bottom + th, tx + dpf2(6.5f), bottom, tx + tw2, bottom);
+        nvBubbleTailPath.lineTo(tx + tw2, bottom - dpf2(2));
+        nvBubbleTailPath.close();
+        nvBubblePath.op(nvBubbleTailPath, Path.Op.UNION);
+        canvas.save();
+        canvas.translate(-hostX, -hostY);
+        canvas.clipRect(-100000, clipTopWin, 100000, clipBottomWin);
+        final float s = lerp(0.8f, 1f, trim);
+        canvas.scale(s, s, tx, bottom + th);
+        canvas.translate(0, dp(6) * (1f - trim));
+        final org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable glass = nvBubbleGlass(host);
+        if (glass != null) {
+            canvas.save();
+            canvas.clipPath(nvBubblePath);
+            canvas.translate(hostX, hostY); // the drawable's bounds live in its host's coordinates
+            glass.setBounds((int) Math.floor(nvBubbleRect.left - hostX), (int) Math.floor(nvBubbleRect.top - hostY),
+                (int) Math.ceil(nvBubbleRect.right - hostX), (int) Math.ceil(bottom + th - hostY));
+            glass.setAlpha((int) (0xFF * trim));
+            glass.draw(canvas);
+            canvas.restore();
+        }
+        nvBubbleBgPaint.setColor(Theme.multAlpha(0xFF000000, (glass != null ? 0.5f : 0.6f) * trim));
+        canvas.drawPath(nvBubblePath, nvBubbleBgPaint);
+        nvBubbleRimPaint.setStyle(Paint.Style.STROKE);
+        nvBubbleRimPaint.setStrokeWidth(dpf2(0.66f));
+        nvBubbleRimPaint.setColor(Theme.multAlpha(0xFFFFFFFF, 0.16f * trim));
+        canvas.drawPath(nvBubblePath, nvBubbleRimPaint);
+        nvBubblePaint.setAlpha((int) (0xFF * trim));
+        canvas.drawText(str, nvBubbleRect.centerX() - tw / 2f, nvBubbleRect.centerY() - (nvBubblePaint.descent() + nvBubblePaint.ascent()) / 2f, nvBubblePaint);
+        canvas.restore();
+    }
+
+    private static final float NEW_VOICE_TRACK_LEFT = 45;
+    private static final float NEW_VOICE_TRACK_RIGHT = 5;
+    private boolean newVoiceDeleteVacuumed;
+    private Runnable pendingAfterVacuum;
+    private Animator vacuumSwapAnimator; // [BIN-SWAP-SYNC] the bin → smiley cross-morph, started by the suction's progress
+    private boolean vacuumSwapStarted;
+
+    private void startVacuumSwap() {
+        if (vacuumSwapStarted || vacuumSwapAnimator == null) return;
+        vacuumSwapStarted = true;
+        final Animator a = vacuumSwapAnimator;
+        vacuumSwapAnimator = null;
+        a.start();
+    }
+
+    // [VOICE-TRASH] ------------------------------------------------------------- the preview's bin takes the dust in
+    private RLottieDrawable binOutline, binStock;
+    private ValueAnimator binOpener;
+    private float binOpenT, binArrived;
+
+    /** lid frame: opening (0-8) on its own short timer, held open (8-30) while the dust streams in, closing (30-44) over
+     *  arrived 0.72 → 0.95 (44-52 is a static hold that read as the bin lingering) */
+    private static final float BIN_CLOSE_FROM = 0.72f, BIN_CLOSE_TO = 0.95f;
+
+    private void applyBinFrame() {
+        if (recordDeleteImageView == null || recordDeleteImageView.getAnimatedDrawable() != binOutline) return;
+        final float a = binArrived;
+        final float f = a < BIN_CLOSE_FROM ? 8f * binOpenT + 22f * (a / BIN_CLOSE_FROM) * binOpenT : 30f + 14f * Math.min(1f, (a - BIN_CLOSE_FROM) / (BIN_CLOSE_TO - BIN_CLOSE_FROM));
+        recordDeleteImageView.setProgress(f / 52f);
+        applyBinTilt();
+    }
+
+    /** while the lid is open the whole bin leans right (toward the dust) around its bottom centre, easing in with the lid
+     *  opening and back to 0 as it closes; the dust's landing point follows the opening */
+    private static final float BIN_TILT_DEG = 12f;
+
+    private void applyBinTilt() {
+        if (recordDeleteImageView == null) return;
+        final float a = binArrived;
+        final float open = a < BIN_CLOSE_FROM ? binOpenT : 1f - Utilities.clamp((a - BIN_CLOSE_FROM) / (BIN_CLOSE_TO - BIN_CLOSE_FROM), 1f, 0f);
+        final float e = open * open * (3f - 2f * open);
+        final float deg = BIN_TILT_DEG * e;
+        final float d = dp(12); // the bin glyph's bottom, below the view centre
+        recordDeleteImageView.setPivotX(recordDeleteImageView.getWidth() / 2f);
+        recordDeleteImageView.setPivotY(recordDeleteImageView.getHeight() / 2f + d);
+        recordDeleteImageView.setRotation(deg);
+        if (audioTimelineView != null) {
+            final double th = Math.toRadians(deg);
+            final float arm = d + dp(3); // pivot → the opening (the dust target sits 3dp above the centre)
+            audioTimelineView.setVacuumTargetOffset(arm * (float) Math.sin(th), arm * (1f - (float) Math.cos(th)));
+        }
+    }
+
+    private void resetBinFrame() {
+        if (binOpener != null) binOpener.cancel();
+        binOpenT = binArrived = 0f;
+        if (recordDeleteImageView == null) return;
+        recordDeleteImageView.setRotation(0f);
+        recordDeleteImageView.setPivotX(recordDeleteImageView.getWidth() / 2f);
+        recordDeleteImageView.setPivotY(recordDeleteImageView.getHeight() / 2f);
+        if (recordDeleteImageView.getAnimatedDrawable() == binOutline) recordDeleteImageView.setProgress(0f); // closed for the next one
+    }
+
+    // [VOICE-TRASH] ------------------------------------------------------------- bin → smiley hand-off
+    private static final int BIN_SMILE_MS = 260;
+    private static final float BIN_SMILE_TURN = 20f; // degrees: both glyphs turn the same way (bin out, smiley in)
+    private static final float BIN_SWAP_EARLY = 0.70f; // the swap starts at 70 % of the lid's close (one motion)
+
+    private static float vtSmooth(float e0, float e1, float x) {
+        final float t = Utilities.clamp((x - e0) / (e1 - e0), 1f, 0f);
+        return t * t * (3f - 2f * t);
+    }
+
+    /** easeOutBack with a gentle 1.06 peak */
+    private static float vtOutBack(float t) {
+        t = Utilities.clamp(t, 1f, 0f);
+        final float c1 = 1.1f, c3 = c1 + 1f, u = t - 1f;
+        return 1f + c3 * u * u * u + c1 * u * u;
+    }
+
+    /** bin glyph state at swap time t (0..1): {alpha, scale, rotation} */
+    static void vtBinOut(float t, float[] out) {
+        final float k = CubicBezierInterpolator.EASE_IN.getInterpolation(Utilities.clamp(t / 0.6f, 1f, 0f));
+        out[0] = 1f - vtSmooth(0.05f, 0.55f, t);
+        out[1] = lerp(1f, 0.55f, k);
+        out[2] = BIN_SMILE_TURN * k;
+    }
+
+    private void applySmileIn(float t) {
+        final float k = Utilities.clamp((t - 0.1f) / 0.9f, 1f, 0f);
+        emojiButtonAlpha = (emojiButtonRestricted ? 0.5f : 1f) * vtSmooth(0.12f, 0.6f, t);
+        emojiButtonScale = lerp(0.55f, 1f, vtOutBack(k));
+        updateEmojiButtonParams();
+        emojiButton.setRotation(-BIN_SMILE_TURN * (1f - CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(k)));
+    }
+
+    // [VOICE-TRASH] ------------------------------------------------------------------------------------------------
+    // Recording cancelled (slide / Cancel): the red dot morphs into the outline bin; the held record BUTTON itself (circle,
+    // icon, waves — as it is on screen this frame) crumbles into dust in its own blue that is sucked into the bin; the lid
+    // closes as the last grains go in and the bin turns into the smiley. The circle is not drawn otherwise meanwhile, the
+    // mic grows back in its place. One time-driven sequence animator inside the cancel animation.
+    // [VOICE-THROW] (ported from Anim, lost in the port) slide-cancel: the finger's speed carries over — the crumbling
+    // button glides on at it and every grain leaves with it, curving into the bin in the same motion
+    private long slideVelMs;
+    private int slideVelLastDelta;
+    private float slideVelPx;
+
+    private void trackSlideVelocity() {
+        final long now = android.os.SystemClock.uptimeMillis();
+        final long dt = now - slideVelMs;
+        if (slideVelMs == 0 || dt > 120) {
+            slideVelPx = 0f;
+        } else if (dt > 0) {
+            final float inst = (slideDelta - slideVelLastDelta) * 1000f / dt;
+            slideVelPx += (inst - slideVelPx) * (1f - (float) Math.exp(-dt / 20f));
+        } else {
+            return;
+        }
+        slideVelMs = now;
+        slideVelLastDelta = slideDelta;
+    }
+
+    private float slideVelocityNow() {
+        return android.os.SystemClock.uptimeMillis() - slideVelMs < 80 ? slideVelPx : 0f;
+    }
+
+    private Stardust vtDust;
+    private float vtThrowVx;
+    private long vtThrowT0;
+    private static final float VT_GLIDE_S = 0.09f;
+
+    private float vtClockS() {
+        return vtThrowVx != 0f ? (android.view.animation.AnimationUtils.currentAnimationTimeMillis() - vtThrowT0) / 1000f : vtSeqMs / 1000f;
+    }
+
+    private float vtGlide(float tS) {
+        return vtThrowVx * Math.min(tS, VT_GLIDE_S);
+    }
+
+    private static float vtThrowLife(float sx, float sy, float qx, float qy, float v, float r) {
+        final float L = (float) Math.hypot(qx - sx, qy - sy);
+        return Utilities.clamp(L / Math.max(1f, Math.abs(v)) * 1.1f, 0.6f, 0.26f) * (0.9f + 0.2f * r);
+    }
+
+    private static float vtThrowLead(float sx, float qx, float v, float life) {
+        final float maxV = 1.35f * Math.abs(qx - sx) / life;
+        return Math.max(-maxV, Math.min(maxV, v));
+    }
+    private Bitmap vtBmp;
+    private float vtBmpX, vtBmpY, vtFrontX0, vtFrontX1, vtSeqMs, vtCloseAt, vtSwapAt, vtSwapStart;
+    private boolean vtActive;
+    private final Paint vtBmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private static final float VT_FRONT_S = 0.2f, VT_FRONT_DELAY_S = 0.04f;
+    private static final int VT_MIC_DELAY = 60, VT_MIC_MS = 200;
+
+    private static float vtHash(int k) {
+        int h = k * 0x27d4eb2d;
+        h ^= h >>> 15;
+        h *= 0x85ebca6b;
+        h ^= h >>> 13;
+        return (h >>> 8) / 16777216f;
+    }
+
+    private static int vtLum(int c) {
+        return (Color.red(c) * 3 + Color.green(c) * 6 + Color.blue(c)) / 10;
+    }
+
+    private static int vtGroup(int lum, int[] edge) {
+        for (int i = 0; i < 7; i++) if (lum <= edge[i]) return i;
+        return 7;
+    }
+
+    /** builds the dust + the sequence animator; null when it can't run (then the stock cancel plays) */
+    private Animator createRecordCancelDust() {
+        if (recordDot == null || recordCircle == null || dictCancelling || !LiteMode.isEnabled(LiteMode.FLAGS_CHAT)
+            || !recordCircle.isShown() || recordCircle.skipDraw || recordCircle.getWidth() <= 0) {
+            return null;
+        }
+        if (recordDot.getVisibility() != View.VISIBLE) recordDot.setVisibility(View.VISIBLE);
+        recordDot.animate().cancel();
+        recordDot.setScaleX(1f);
+        recordDot.setScaleY(1f);
+        final int[] dl = new int[2], cl = new int[2];
+        recordDot.getLocationInWindow(dl);
+        recordCircle.getLocationInWindow(cl);
+        // the bin's opening, in the record circle's coordinates (the dust is drawn by the circle view: it spans the bar)
+        final float tx = dl[0] - cl[0] + recordDot.getWidth() / 2f, ty = dl[1] - cl[1] + recordDot.trashMouthY();
+        // snapshot of the button as it is right now (circle + icon + waves)
+        final float ccx = recordCircle.drawingCx, ccy = recordCircle.drawingCy;
+        final float R = Math.max(recordCircle.drawingCircleRadius, dp(10)) * 1.5f + dp(6);
+        final int size = (int) Math.ceil(R * 2);
+        final Bitmap bmp;
+        try {
+            bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        } catch (Throwable e) {
+            return null;
+        }
+        final float bx = ccx - R, by = ccy - R;
+        final Canvas c = new Canvas(bmp);
+        c.translate(-bx, -by);
+        recordCircle.draw(c);
+        final int w = size, h = size;
+        final int[] px = new int[w * h];
+        bmp.getPixels(px, 0, w, 0, 0, w, h);
+        final int step = Math.max(1, Math.round(AndroidUtilities.density * 0.75f));
+        int cand = 0;
+        for (int yy = 0; yy < h; yy += step) for (int xx = 0; xx < w; xx += step) if ((px[yy * w + xx] >>> 24) > 24) cand++;
+        if (cand == 0) {
+            bmp.recycle();
+            return null;
+        }
+        // the palette: the button's own blue in 8 shades (a little deeper … a touch lighter — never white), by brightness
+        final int base = getThemedColor(Theme.key_chat_messagePanelVoiceBackground) | 0xFF000000;
+        final float[] mix = {-0.24f, -0.17f, -0.11f, -0.06f, -0.02f, 0.03f, 0.08f, 0.13f};
+        final int[] pal = new int[8];
+        for (int i = 0; i < 8; i++) pal[i] = mix[i] < 0 ? ColorUtils.blendARGB(base, 0xFF000000, -mix[i]) : ColorUtils.blendARGB(base, 0xFFFFFFFF, mix[i]);
+        final int[] sorted = new int[cand];
+        int n0 = 0;
+        for (int yy = 0; yy < h; yy += step) for (int xx = 0; xx < w; xx += step) {
+            final int col = px[yy * w + xx];
+            if ((col >>> 24) > 24) sorted[n0++] = vtLum(col);
+        }
+        java.util.Arrays.sort(sorted);
+        final int[] edge = new int[8];
+        for (int i = 0; i < 8; i++) edge[i] = sorted[Math.min(cand - 1, (i + 1) * cand / 8)];
+        if (vtDust == null) vtDust = new Stardust(2400);
+        vtDust.clear();
+        vtDust.setDark(false); // no additive halo: plain accent grains in both themes
+        vtDust.setPalette(pal);
+        vtDust.keepSuckColour = true;
+        vtDust.suckSparkle = Theme.isCurrentThemeDark() ? 0.12f : 0f; // Night: ~12 % small white twinkles, as the preview's dust
+        vtDust.throwT0 = 0; // [VOICE-THROW] set below once the throw is known
+        // [VOICE-THROW] only a real leftward throw (toward the bin) counts; the Cancel tap keeps the stock float-off
+        final float v0 = Math.max(-dp(2400), Math.min(0f, slideVelocityNow()));
+        final boolean thrown = v0 < -dp(150);
+        vtThrowVx = thrown ? v0 : 0f;
+        vtThrowT0 = android.view.animation.AnimationUtils.currentAnimationTimeMillis();
+        final float frontS = thrown ? 0.12f : VT_FRONT_S;
+        vtDust.suckDx = vtDust.suckDy = 0;
+        final float keep = Math.min(1f, 1400f / cand);
+        final float dpx = AndroidUtilities.density;
+        vtFrontX0 = bx;
+        vtFrontX1 = bx + w;
+        final float[] arrive = new float[2400];
+        int n = 0, k = 0;
+        for (int yy = 0; yy < h && n < arrive.length; yy += step) {
+            for (int xx = 0; xx < w && n < arrive.length; xx += step) {
+                final int col = px[yy * w + xx];
+                final int a = col >>> 24;
+                if (a <= 24) continue;
+                k++;
+                if (vtHash(k * 7 + 3) > keep * (0.3f + 0.7f * a / 255f)) continue; // the translucent waves: a sparse veil
+                final float r1 = vtHash(k * 7 + 11), r2 = vtHash(k * 7 + 12), r3 = vtHash(k * 7 + 14);
+                final float px0 = bx + xx + (r1 - .5f) * step, sy0 = by + yy + (r2 - .5f) * step;
+                final float fx = Utilities.clamp((px0 - vtFrontX0) / (vtFrontX1 - vtFrontX0), 1f, 0f);
+                final float delay = VT_FRONT_DELAY_S + fx * frontS + r3 * 0.03f; // born as the front passes
+                final float sx0 = px0 + vtGlide(delay); // [VOICE-THROW] where the gliding button is at its birth
+                final float qx = tx + (r2 - .5f) * 3f * dpx, qy = ty + (r1 - .5f) * 2f * dpx;
+                final float life;
+                if (thrown) {
+                    life = vtThrowLife(sx0, sy0, qx, qy, v0, vtHash(k * 7 + 15));
+                    final float cx0 = qx + (sx0 - qx) * (.38f + .2f * r1), cy0 = Math.min(sy0, ty) - (6f + 10f * r3) * dpx;
+                    vtDust.spawnSuck(sx0, sy0, cx0, cy0, qx, qy, life, delay, vtGroup(vtLum(col), edge));
+                    vtDust.setLastThrow(vtThrowLead(sx0, qx, v0, life), 0f);
+                } else {
+                    life = (0.5f + 0.16f * vtHash(k * 7 + 15)) * (0.92f + 0.16f * fx);
+                    final float cx0 = sx0 + (tx - sx0) * (.3f + .25f * r1), cy0 = Math.min(sy0, ty) - (8f + 22f * r3) * dpx; // a low arc over the bar
+                    vtDust.spawnSuck(sx0, sy0, cx0, cy0, qx, qy, life, delay, vtGroup(vtLum(col), edge));
+                }
+                arrive[n++] = delay + life * 0.95f; // visually in (the grain fades over its last 5 %)
+            }
+        }
+        // the "poof": at the burst moment the whole button also throws ~650 extra grains that puff radially outward,
+        // decelerate, and are then pulled into the bin with the rest
+        final float keepBurst = Math.min(1f, 650f / cand);
+        k = 0;
+        for (int yy = 0; yy < h && n < arrive.length; yy += step) {
+            for (int xx = 0; xx < w && n < arrive.length; xx += step) {
+                final int col = px[yy * w + xx];
+                final int a = col >>> 24;
+                if (a <= 24) continue;
+                k++;
+                if (vtHash(k * 13 + 5) > keepBurst * (0.3f + 0.7f * a / 255f)) continue;
+                final float r1 = vtHash(k * 13 + 6), r2 = vtHash(k * 13 + 7), r3 = vtHash(k * 13 + 8);
+                final float px0 = bx + xx + (r1 - .5f) * step, sy0 = by + yy + (r2 - .5f) * step;
+                float dx = px0 - ccx, dy = sy0 - ccy;
+                final float len = (float) Math.sqrt(dx * dx + dy * dy);
+                if (len < dp(1)) {
+                    final double ang = r3 * Math.PI * 2;
+                    dx = (float) Math.cos(ang);
+                    dy = (float) Math.sin(ang);
+                } else {
+                    dx /= len;
+                    dy /= len;
+                }
+                final float dist = (7f + 13f * vtHash(k * 13 + 9)) * dpx * (thrown ? 0.6f : 1f); // [VOICE-THROW] a softer poof
+                final float delay = r3 * 0.05f;
+                final float sx0 = px0 + vtGlide(delay);
+                final float qx = tx + (r2 - .5f) * 3f * dpx, qy = ty + (r1 - .5f) * 2f * dpx;
+                final float life;
+                if (thrown) {
+                    life = vtThrowLife(sx0, sy0, qx, qy, v0, vtHash(k * 13 + 10)) * 1.08f;
+                    final float cx0 = qx + (sx0 - qx) * (.38f + .2f * r1), cy0 = Math.min(sy0, ty) - (6f + 10f * r2) * dpx;
+                    vtDust.spawnSuck(sx0, sy0, cx0, cy0, qx, qy, life, delay, vtGroup(vtLum(col), edge));
+                    vtDust.setLastThrow(vtThrowLead(sx0, qx, v0, life), 0f);
+                } else {
+                    life = 0.56f + 0.2f * vtHash(k * 13 + 10);
+                    final float cx0 = sx0 + (tx - sx0) * (.3f + .25f * r1), cy0 = Math.min(sy0, ty) - (8f + 22f * r2) * dpx;
+                    vtDust.spawnSuck(sx0, sy0, cx0, cy0, qx, qy, life, delay, vtGroup(vtLum(col), edge));
+                }
+                vtDust.setLastPuff(dx * dist, dy * dist);
+                arrive[n++] = delay + life * 0.95f;
+            }
+        }
+        if (n == 0) {
+            bmp.recycle();
+            return null;
+        }
+        java.util.Arrays.sort(arrive, 0, n);
+        vtCloseAt = arrive[Math.min(n - 1, (int) (n * BIN_CLOSE_FROM))] * 1000f;
+        vtSwapAt = arrive[Math.min(n - 1, (int) (n * BIN_CLOSE_TO))] * 1000f;
+        vtSwapStart = vtCloseAt + BIN_SWAP_EARLY * Math.max(60f, vtSwapAt - vtCloseAt);
+        vtBmp = bmp;
+        vtBmpX = bx;
+        vtBmpY = by;
+        vtSeqMs = 0;
+        if (thrown) vtDust.throwT0 = vtThrowT0; // [VOICE-THROW] the grains' clock starts at the release
+        vtActive = true;
+        recordCircle.vtDustMode = true; // from this frame the circle view draws only the crumbling snapshot + the dust
+        recordCircle.invalidate();
+        recordDot.startTrashMorph();
+        emojiButtonAlpha = 0f;
+        emojiButtonScale = 0.55f;
+        updateEmojiButtonParams();
+
+        final float total = vtSwapAt + BIN_SMILE_MS + 16;
+        final ValueAnimator seq = ValueAnimator.ofFloat(0f, total);
+        seq.setDuration((long) total);
+        seq.setInterpolator(new android.view.animation.LinearInterpolator());
+        final RecordDot dot = recordDot;
+        final RecordCircle circle = recordCircle;
+        final float arm = dp(12) + dp(3); // the bin's pivot (bottom centre) → its opening
+        seq.addUpdateListener(an -> {
+            final float ms = vtThrowVx != 0f ? Math.max((float) an.getAnimatedValue(), vtClockS() * 1000f) : (float) an.getAnimatedValue(); // [VOICE-THROW] real time
+            vtSeqMs = ms;
+            // lid: opens before the first grains arrive, closes over the last ~25 % of them
+            final float open = CubicBezierInterpolator.EASE_OUT.getInterpolation(Utilities.clamp((ms - 60f) / 170f, 1f, 0f));
+            final float close = Utilities.clamp((ms - vtCloseAt) / Math.max(60f, vtSwapAt - vtCloseAt), 1f, 0f);
+            dot.setTrashLid(open, close);
+            final double th = Math.toRadians(dot.trashTiltDeg());
+            vtDust.suckDx = arm * (float) Math.sin(th);
+            vtDust.suckDy = arm * (1f - (float) Math.cos(th));
+            if (ms >= vtSwapStart) {
+                final float st = Math.min(1f, (ms - vtSwapStart) / BIN_SMILE_MS);
+                dot.setSwapProgress(st);
+                applySmileIn(st);
+            }
+            circle.invalidate();
+        });
+        seq.addListener(new AnimatorListenerAdapter() {
+            private boolean cancelled;
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                cancelled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (!cancelled) applySmileIn(1f);
+                emojiButton.setRotation(0f);
+                stopRecordCancelDust();
+            }
+        });
+        return seq;
+    }
+
+    /** the mic grows back where the button was (the circle no longer hands off to it) */
+    private Animator vtMicIn() {
+        if (audioVideoButtonContainer == null) return null;
+        final AnimatorSet set = new AnimatorSet();
+        set.playTogether(
+            ObjectAnimator.ofFloat(audioVideoButtonContainer, View.ALPHA, 0f, 1f),
+            ObjectAnimator.ofFloat(audioVideoButtonContainer, View.SCALE_X, 0.6f, 1f),
+            ObjectAnimator.ofFloat(audioVideoButtonContainer, View.SCALE_Y, 0.6f, 1f)
+        );
+        set.setStartDelay(VT_MIC_DELAY);
+        set.setDuration(VT_MIC_MS);
+        set.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+        return set;
+    }
+
+    private void stopRecordCancelDust() {
+        vtActive = false;
+        if (recordTimerView != null) {
+            recordTimerView.setScaleX(1f);
+            recordTimerView.setScaleY(1f);
+        }
+        if (recordCircle != null) {
+            recordCircle.vtDustMode = false;
+            recordCircle.invalidate();
+        }
+        if (vtDust != null) vtDust.clear();
+        if (vtBmp != null) {
+            vtBmp.recycle();
+            vtBmp = null;
+        }
+    }
+
+    /** drawn by the record circle view (in its coordinates) instead of the circle while the sequence runs */
+    private void drawRecordCancelDust(Canvas canvas, View host) {
+        if (!vtActive) return;
+        if (vtBmp != null) {
+            // the still-intact part of the button: everything right of the dissolve front (it sweeps from the bin side)
+            final float clk = vtClockS(); // [VOICE-THROW]
+            final float fk = Utilities.clamp((clk - VT_FRONT_DELAY_S) / (vtThrowVx != 0f ? 0.12f : VT_FRONT_S), 1f, 0f);
+            final float front = lerp(vtFrontX0, vtFrontX1, fk);
+            if (fk < 1f) {
+                canvas.save();
+                canvas.translate(vtGlide(clk), 0f); // [VOICE-THROW] glides on at the finger's speed while it bursts
+                canvas.clipRect(front, vtBmpY, vtBmpX + vtBmp.getWidth(), vtBmpY + vtBmp.getHeight());
+                // the button bursts: what the front hasn't reached yet also fades within ~90 ms (the poof takes its place)
+                vtBmpPaint.setAlpha((int) (255 * (1f - vtSmooth(0.015f, 0.09f, clk))));
+                canvas.drawBitmap(vtBmp, vtBmpX, vtBmpY, vtBmpPaint);
+                canvas.restore();
+            }
+        }
+        if (vtDust != null && vtDust.draw(canvas, 1f)) host.invalidate();
+    }
+
+    private RLottieDrawable outlineBinDrawable() {
+        if (binOutline == null) {
+            binOutline = new RLottieDrawable(R.raw.chat_audio_record_delete_outline, dp(28), dp(28), false, null);
+            binOutline.setAllowDecodeSingleFrame(true);
+        }
+        return binOutline;
+    }
+
+    /** Trash tap in the new voice preview: pieces of the preview get sucked into the can, then the stock delete runs. */
+    private boolean startNewVoiceDeleteVacuum() {
+        if (!newVoiceActive || voiceTextMode || audioTimelineView == null || audioToSend == null
+            || audioTimelineView.getVisibility() != VISIBLE || audioTimelineView.getWidth() <= 0 || recordDeleteImageView == null) {
+            return false;
+        }
+        if (audioTimelineView.isVacuuming()) return true;
+        recordDeleteImageView.getLocationInWindow(newVoiceLoc1);
+        audioTimelineView.getLocationInWindow(newVoiceLoc2);
+        final float tx = newVoiceLoc1[0] - newVoiceLoc2[0] + recordDeleteImageView.getWidth() / 2f;
+        final float ty = newVoiceLoc1[1] - newVoiceLoc2[1] + recordDeleteImageView.getHeight() / 2f - dp(3);
+        final TLRPC.TL_document doc = audioToSend;
+        pendingAfterVacuum = null;
+        clipHoldUntil = SystemClock.uptimeMillis() + 380; // [CLIP-WITH-MIC] from the tap: nothing shows the clip under the strip
+        if (attachButton != null) attachButton.invalidate(); // its display list re-records empty (alpha changes alone reuse the old one)
+        // the stock delete (send → mic, controls out, field back) runs alongside the suction
+        AndroidUtilities.runOnUIThread(() -> {
+            if (audioToSend != doc || recordedAudioPanel == null || recordedAudioPanel.getVisibility() != VISIBLE) {
+                return;
+            }
+            newVoiceDeleteVacuumed = true;
+            resetRecordedState();
+            newVoiceDeleteVacuumed = false;
+        }, 100);
+        // [DICTATION] no red lid animation: the strip turns into stardust that streams into the bin (it bounces as the last grains enter), then the bin cross-morphs into the smiley
+        try {
+            recordDeleteImageView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+        } catch (Exception ignore) {}
+        if (controlsView != null) controlsView.invalidate();
+        // [VOICE-TRASH] the lid opens right away (before the first grains arrive), then the suction progress takes over
+        binArrived = 0f;
+        binOpenT = 0f;
+        if (binOpener != null) binOpener.cancel();
+        binOpener = ValueAnimator.ofFloat(0f, 1f);
+        binOpener.setDuration(160);
+        binOpener.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+        binOpener.addUpdateListener(an -> { binOpenT = (float) an.getAnimatedValue(); applyBinFrame(); });
+        binOpener.start();
+        // [FIELD-LEAVE-NOW] user 11-25: the recognised-text field stood still ~150 ms after the bin tap, then vanished in ~70 ms
+        // (late and abrupt): it starts leaving with the tap, on its own slower fold
+        if (voiceLive != null && voiceLive.getFieldOverlay() != null) voiceLive.getFieldOverlay().hide();
+        audioTimelineView.startVacuum(tx, ty, new RecordedAudioPlayerView.VacuumCallback() {
+            @Override
+            public void onProgress(float arrived) {
+                binArrived = arrived;
+                applyBinFrame();
+                if (arrived >= BIN_CLOSE_FROM + BIN_SWAP_EARLY * (BIN_CLOSE_TO - BIN_CLOSE_FROM)) startVacuumSwap(); // [BIN-SWAP-SYNC]
+                if (vacuumSwapStarted) return; // the trash → smiley morph owns the scale from here
+                // the bin reacts as the last grains go in: one small bounce (1 → 1.14 → 1)
+                if (arrived >= 0.98f) return; // the trash → smiley morph owns the scale from here
+                final float k = Utilities.clamp((arrived - 0.55f) / 0.43f, 1f, 0f);
+                final float sc = 1f + 0.14f * (float) Math.sin(Math.PI * k);
+                recordDeleteImageView.setScaleX(sc);
+                recordDeleteImageView.setScaleY(sc);
+            }
+
+            @Override
+            public void onDone() {
+                startVacuumSwap(); // [BIN-SWAP-SYNC] never later than the last grain
+                resetBinFrame();
+                final Runnable r = pendingAfterVacuum;
+                pendingAfterVacuum = null;
+                if (r != null) r.run();
+            }
+        });
+        return true;
+    }
+
+    private boolean newVoiceLift;
+    private boolean isNewVoicePreview() {
+        return newVoiceActive && newVoiceLift && recordedAudioPanel != null && recordedAudioPanel.getVisibility() == VISIBLE;
+    }
+
+    private void startVoiceTranscription() {
+        if (!ControlsView.RECORDED_VOICE_TO_TEXT) return; // [DICTATION] the "→A" tab is off: nothing would show the text
+        if (!newVoiceActive || audioToSendPath == null || audioTimelineView == null) return;
+        final long l = audioTimelineView.getAudioLeftMs(), r = audioTimelineView.getAudioRightMs();
+        final long startMs = audioTimelineView.needsCut() ? l : 0;
+        final long endMs = audioTimelineView.needsCut() ? r : 0;
+        final String key = org.telegram.ui.Components.voice.VoiceTranscriber.key(audioToSendPath, startMs, endMs);
+        if (voiceTranscriber != null && key.equals(voiceTranscriber.getKey())) return;
+        if (voiceTranscriber != null) voiceTranscriber.cancel();
+        if (voiceTextPanel != null) {
+            final String cached = org.telegram.ui.Components.voice.VoiceTranscriber.cached(key);
+            if (cached == null) {
+                voiceTextPanel.setTranscribing();
+                updateVoiceSendDim();
+            }
+        }
+        voiceTranscriber = new org.telegram.ui.Components.voice.VoiceTranscriber(getContext(), audioToSendPath, startMs, endMs, new org.telegram.ui.Components.voice.VoiceTranscriber.Callback() {
+            @Override
+            public void onPartial(String text) {}
+
+            @Override
+            public void onDone(String text, boolean real) {
+                if (voiceTextPanel != null && newVoiceActive) {
+                    voiceTextPanel.setTranscript(text, voiceTextMode);
+                    updateVoiceSendDim();
+                }
+            }
+        });
+        voiceTranscriber.start();
+    }
+
+    private void cancelVoiceTranscription() {
+        AndroidUtilities.cancelRunOnUIThread(startVoiceTranscriptionRunnable);
+        if (voiceTranscriber != null) {
+            voiceTranscriber.cancel();
+            voiceTranscriber = null;
+        }
+    }
+
+    private void setVoiceTextMode(boolean text, boolean animated) {
+        if (!newVoiceActive || voiceTextPanel == null) {
+            voiceTextMode = false;
+            return;
+        }
+        if (voiceTextMode == text && animated) return;
+        voiceTextMode = text;
+        if (audioTimelineView != null) {
+            voiceTextPanel.setDuration((int) Math.round(Math.max(1, audioTimelineView.duration * (audioTimelineView.right - audioTimelineView.left))), false);
+        }
+        if (text) {
+            AndroidUtilities.cancelRunOnUIThread(startVoiceTranscriptionRunnable);
+            startVoiceTranscription();
+        } else if (voiceTextPanel.editText.hasFocus()) {
+            AndroidUtilities.hideKeyboard(voiceTextPanel.editText);
+            voiceTextPanel.editText.clearFocus();
+        }
+        voiceTextPanel.setCollapsing(!text);
+        voiceTextPanel.animate().cancel();
+        voiceTextPanel.setAlpha(1f);
+        voiceTextPanel.setVisibility(VISIBLE);
+        if (voiceModeAnimator != null) {
+            voiceModeAnimator.cancel();
+            voiceModeAnimator = null;
+        }
+        final float to = text ? 1f : 0f;
+        if (!animated) {
+            applyVoiceModeT(to);
+        } else {
+            voiceModeAnimator = ValueAnimator.ofFloat(voiceModeT, to);
+            voiceModeAnimator.addUpdateListener(a -> applyVoiceModeT((float) a.getAnimatedValue()));
+            voiceModeAnimator.setDuration(360);
+            voiceModeAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+            voiceModeAnimator.start();
+        }
+        updateVoiceSendDim();
+        if (controlsView != null) controlsView.invalidate();
+    }
+
+    private void applyVoiceModeT(float t) {
+        voiceModeT = t;
+        if (audioTimelineView != null) {
+            audioTimelineView.setNewContentAlpha(1f);
+            audioTimelineView.setAlpha(Math.max(0f, 1f - t * 1.8f));
+            final float s = lerp(1f, 0.94f, t);
+            audioTimelineView.setPivotX(dp(17));
+            audioTimelineView.setPivotY(audioTimelineView.getHeight() / 2f);
+            audioTimelineView.setScaleX(s);
+            audioTimelineView.setScaleY(s);
+            audioTimelineView.setTranslationX(-dp(20) * t);
+            audioTimelineView.setVisibility(t >= 1f ? INVISIBLE : VISIBLE);
+        }
+        if (voiceTextPanel != null) {
+            voiceTextPanel.setModeProgress(t);
+            voiceTextPanel.setVisibility(t <= 0f ? GONE : VISIBLE);
+        }
+    }
+
+    private void updateVoiceSendDim() {
+        if (sendButton == null) return;
+        // [VOICE-SEND-DIM] user 11-24: the plane blinked pale on pause. While recording the text is "not ready", so the
+        // (hidden, under the record circle) send button dimmed its plane to 60 %; right as the circle handed its plane over,
+        // the text turned ready and the plane animated back to 100 % — the two half-transparent planes read pale. No dim
+        // while recording or before the preview is here; after that, dim only if it stays not ready for 250 ms.
+        final boolean dim = newVoiceActive && voiceTextMode && !recordingAudioVideo && !pausePreviewPending()
+            && (voiceTextPanel == null || !voiceTextPanel.isReady() || TextUtils.isEmpty(voiceTextPanel.getText().trim()));
+        AndroidUtilities.cancelRunOnUIThread(voiceSendDimRunnable);
+        if (dim) {
+            AndroidUtilities.runOnUIThread(voiceSendDimRunnable, 250);
+        } else {
+            sendButton.setIconDimmed(false);
+        }
+    }
+
+    private final Runnable voiceSendDimRunnable = () -> {
+        if (sendButton == null) return;
+        final boolean dim = newVoiceActive && voiceTextMode && !recordingAudioVideo && !pausePreviewPending()
+            && (voiceTextPanel == null || !voiceTextPanel.isReady() || TextUtils.isEmpty(voiceTextPanel.getText().trim()));
+        sendButton.setIconDimmed(dim);
+    };
+
+    // [VOICE-FIELD] the mic / once pills lifted over the paused field (vfMicShift), on top of the preview's own lift
+    private float vfMicBase, vfMicShift;
+
+    private float vfMicFade = 1f; // [VF-MIC-LEAVE]
+
+    private void setVoiceFieldMicLine(float cy, float k) {
+        if (controlsView == null) return;
+        float shift = 0, alpha = 1f, scale = 1f;
+        if (!Float.isNaN(cy) && !pauseRect.isEmpty() && sizeNotifierLayout != null) {
+            final int[] c = new int[2], b = new int[2];
+            controlsView.getLocationInWindow(c);
+            sizeNotifierLayout.getLocationInWindow(b);
+            final float micY0 = c[1] - b[1] - controlsView.getTranslationY() + vfMicBase + pauseRect.centerY();
+            final float full = Math.min(0, cy - micY0);
+            // user 11-14: no flight (over a long text it travelled far) — the pills fade / shrink out where they are, then
+            // grow in at the line above the field, as the Enhance pill appears (and back the same way on resume)
+            final float kk = Utilities.clamp(k, 1f, 0f);
+            if (full > -1) {
+                shift = 0;
+            } else if (full > -dp(90)) {
+                // [VF-MIC-SLIDE] user 11-25: a short way (one or two lines) — the pills glide with the field, no fade out /
+                // fade in (on resume it read as a blink and a jump)
+                shift = full * (kk * kk * (3f - 2f * kk));
+            } else if (kk < VF_SWAP) {
+                final float t = kk / VF_SWAP;
+                shift = 0;
+                alpha = 1f - t;
+                scale = 1f - .25f * t;
+            } else {
+                final float t = (kk - VF_SWAP) / (1f - VF_SWAP);
+                final float e = 1f - (1f - t) * (1f - t) * (1f - t);
+                shift = full;
+                alpha = Math.min(1f, t * 1.4f);
+                scale = .75f + .25f * e;
+            }
+            controlsView.setPivotX(pauseRect.centerX());
+            controlsView.setPivotY(pauseRect.centerY());
+        }
+        if (Float.isNaN(cy)) vfMicFade = 1f; // [VF-MIC-LEAVE] the exit is over
+        vfMicAlphaSet = alpha < 1f || vfMicAlphaSet && Float.isNaN(cy);
+        if (Math.abs(shift - vfMicShift) >= .5f || shift == 0 && vfMicShift != 0) {
+            vfMicShift = shift;
+            controlsView.setTranslationY(vfMicBase + vfMicShift + dictControlsShift);
+        }
+        if (Math.abs(scale - vfMicScale) > .001f || Math.abs(alpha - vfMicAlpha) > .001f) {
+            vfMicScale = scale;
+            vfMicAlpha = alpha;
+            controlsView.setScaleX(scale);
+            controlsView.setScaleY(scale);
+            controlsView.setAlpha(alpha * vfMicFade);
+        }
+    }
+
+    private static final float VF_SWAP = .42f;
+    private float vfMicScale = 1f, vfMicAlpha = 1f;
+    private boolean vfMicAlphaSet;
+
+    private void onNewVoiceIslandHeight(float factor) {
+        if (voiceTextPanel != null) {
+            voiceTextPanel.setVisibleHeight(factor);
+        }
+        if (controlsView != null) {
+            vfMicBase = isNewVoicePreview() ? -Math.max(0, factor - dp(DEFAULT_HEIGHT)) : 0;
+            controlsView.setTranslationY(vfMicBase + vfMicShift + dictControlsShift);
+        }
+    }
+
+    private void resetNewVoice() {
+        if (!newVoiceActive && voiceTextPanel == null) return;
+        cancelVoiceTranscription();
+        if (voiceModeAnimator != null) {
+            voiceModeAnimator.cancel();
+            voiceModeAnimator = null;
+        }
+        if (voiceTextPanel != null) {
+            if (voiceTextPanel.editText.hasFocus()) {
+                AndroidUtilities.hideKeyboard(voiceTextPanel.editText);
+                voiceTextPanel.editText.clearFocus();
+            }
+            voiceTextPanel.setCollapsing(true);
+        }
+        voiceTextMode = false;
+        newVoiceLift = false;
+        setNewVoiceIslands(false, false);
+        applyVoiceModeT(0);
+        if (audioTimelineView != null) {
+            audioTimelineView.setVisibility(GONE);
+        }
+        if (recordDeleteImageView != null) {
+            recordDeleteImageView.setVisibility(VISIBLE);
+        }
+        if (controlsView != null) {
+            vfMicBase = 0;
+            controlsView.setTranslationY(vfMicShift + dictControlsShift);
+        }
+        if (sendButton != null) {
+            AndroidUtilities.cancelRunOnUIThread(voiceSendDimRunnable);
+            sendButton.setIconDimmed(false);
+        }
+    }
+
+    private void sendVoiceAsText(boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
+        final String text = voiceTextPanel == null ? "" : voiceTextPanel.getText().trim();
+        if (voiceTextPanel == null || !voiceTextPanel.isReady() || text.isEmpty()) {
+            if (sendButton != null) {
+                AndroidUtilities.shakeViewSpring(sendButton, 3);
+            }
+            return;
+        }
+        if (voiceTextPanel.editText.hasFocus()) {
+            AndroidUtilities.hideKeyboard(voiceTextPanel.editText);
+        }
+        if (audioTimelineView != null) {
+            audioTimelineView.setPlaying(false);
+        }
+        MessageObject playing = MediaController.getInstance().getPlayingMessageObject();
+        if (playing != null && playing == audioToSendMessageObject) {
+            MediaController.getInstance().cleanupPlayer(true, true);
+        }
+        if (audioToSendPath != null) {
+            new File(audioToSendPath).delete();
+        }
+        MediaController.getInstance().cleanRecording(true);
+        MediaDataController.getInstance(currentAccount).pushDraftVoiceMessage(dialog_id, parentFragment != null && parentFragment.isTopic ? parentFragment.getTopicId() : 0, null);
+        MediaController.getInstance().stopRecording(0, false, 0, false, 0);
+        cancelVoiceTranscription();
+        if (processSendingText(text, notify, scheduleDate, scheduleRepeatPeriod, payStars)) {
+            if (delegate != null) {
+                delegate.onMessageSend(text, notify, scheduleDate, scheduleRepeatPeriod, payStars);
+            }
+        }
+        // like a normal text send: the field clears right away while the bubble flies in
+        voiceTextPanel.animate().alpha(0f).setDuration(90).setInterpolator(CubicBezierInterpolator.EASE_OUT).start();
+        voiceTextPanel.setCollapsing(true);
+        hideRecordedAudioPanel(true);
+        checkSendButton(true);
+        AndroidUtilities.runOnUIThread(() -> {
+            if (recordCircle != null) {
+                recordCircle.setSendButtonInvisible();
+            }
+        }, 100);
+        millisecondsRecorded = 0;
+    }
+
+    /**
+     * Stuffygram: the CherryGram "iOS message input field" mode was not carried over to the 13.4 composer
+     * (Telegram restructured ChatActivityEnterView); the stock layout is used and this always reports false.
+     */
+    public boolean iOSMessageInputFieldAvailable() {
+        return false;
+    }
+
+    public void translatePreSend() {
+        final AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER);
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                progressDialog.show();
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        });
+        Translator.translate(messageEditText.getText().toString(), true, (error, text) -> {
+            if (error != null) {
+                return;
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    if (progressDialog.isShowing()) progressDialog.dismiss();
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            });
+            messageEditText.setText(BaseTranslator.stringFromTranslation(text.translation));
+        });
+    }
+
+    public void geminiPreSend() {
+        if (messageEditText == null) return;
+        GeminiSDKImplementation.initGeminiConfig(
+                getParentFragment(),
+                getParentFragment(),
+                messageEditText.getText().toString(), false, false,
+                null,
+                false, false
+        );
+    }
+
+    /**
+     * Stuffygram compat: the helpers of CherryGram's "iOS message input field" (the glass bubbles of the
+     * composer, {@link ChatInputViewsContainer}) that ChatActivity, the settings preview and the menu
+     * injector still call. The mode itself was not carried over to the 13.4 composer: they are no-ops or
+     * their stock equivalents.
+     */
+    public void setChatInputViewsContainer(ChatInputViewsContainer chatInputViewsContainer) {
+    }
+
+    public void checkBubbles() {
+    }
+
+    public void updateBubblesProgress(float progress) {
+    }
+
+    public boolean getStoriesBubbles(RectF left, RectF center, RectF right) {
+        return false;
+    }
+
+    public void disableAttachButton(boolean disabled) {
+        if (attachButton == null) return;
+        attachButton.setEnabled(!disabled);
+    }
+
+    public void updateAudioVideoButton() {
+        if (audioVideoSendButton != null) {
+            audioVideoSendButton.reloadState();
+            audioVideoSendButton.invalidate();
+        }
+    }
+
+    public void updateSendAsButtonPreview() {
+        if (CherrygramChatsConfig.INSTANCE.getHideSendAsChannel()) {
+            return;
+        }
+
+        createMessageEditText();
+        createSenderSelectView();
+
+        TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
+
+        if (user == null || senderSelectView == null) {
+            return;
+        }
+
+        senderSelectView.setAvatar(user);
+
+        senderSelectView.setVisibility(VISIBLE);
+        senderSelectView.setAlpha(1f);
+        senderSelectView.setTranslationX(CherrygramChatsConfig.INSTANCE.getIOSMessageInputField() ? 32.66F : 0);
+
+        messageTextTranslationX = 0;
+        updateMessageTextParams();
+
+        senderSelectView.setClickable(false);
+        senderSelectView.setFocusable(false);
+        senderSelectView.setEnabled(false);
+
+        if (senderSelectView.getTag() instanceof ValueAnimator) {
+            ((ValueAnimator) senderSelectView.getTag()).cancel();
+            senderSelectView.setTag(null);
+        }
+
+        requestLayout();
+        invalidate();
     }
 
     private void createSenderSelectView() {
@@ -4701,7 +7111,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         });
         senderSelectView.setVisibility(GONE);
-        messageEditTextContainer.addView(senderSelectView, LayoutHelper.createFrame(36, 36, Gravity.BOTTOM | Gravity.LEFT, iOSMessageInputFieldAvailable() ? 44.66f : 4.66f, 4, 4.66f, 4));
+        messageEditTextContainer.addView(senderSelectView, LayoutHelper.createFrame(36, 36, Gravity.BOTTOM | Gravity.LEFT, 4.66f, 4, 4.66f, 4));
     }
 
     private void createBotCommandsMenuButton() {
@@ -4738,7 +7148,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 botCommandsMenuContainer.dismiss();
             }
         });
-        messageEditTextContainer.addView(botCommandsMenuButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 32, Gravity.BOTTOM | Gravity.LEFT, iOSMessageInputFieldAvailable() ? 48.66f : 8, 6, 8, 6));
+        messageEditTextContainer.addView(botCommandsMenuButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 32, Gravity.BOTTOM | Gravity.LEFT, 8, 6, 8, 6));
         AndroidUtilities.updateViewVisibilityAnimated(botCommandsMenuButton, false, 1f, false);
         botCommandsMenuButton.setExpanded(true, false);
     }
@@ -4908,11 +7318,9 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private void startLockTransition() {
         AnimatorSet animatorSet = new AnimatorSet();
-        if (!CherrygramChatsConfig.INSTANCE.getDisableVibration()) {
-            try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignored) {}
-        }
+        try {
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+        } catch (Exception ignored) {}
 
         ObjectAnimator translate = ObjectAnimator.ofFloat(this, "lockAnimatedTranslation", startTranslation);
         translate.setStartDelay(100);
@@ -4931,6 +7339,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         );
 
         animatorSet.start();
+        voiceLiveSync(); // [VOICE-LIVE] locked: the live transcript starts now
     }
 
     public int getBackgroundTop() {
@@ -4964,7 +7373,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     public boolean allowBlur = true;
     public boolean shouldDrawBackground = true;
     public boolean shouldDrawRecordedAudioPanelInParent;
-    public boolean isStories = false;
+    public boolean isStories;
 
     Paint backgroundPaint = new Paint();
     private float composeShadowAlpha = 1f;
@@ -5111,7 +7520,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                     });
                     sendPopupLayout.addView(sendWithoutSoundButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, DEFAULT_HEIGHT));
                 }
-
                 if (messageEditText.getText().length() > 0) {
                     ActionBarMenuSubItem preSentTranslateButton = new ActionBarMenuSubItem(getContext(), false, false, resourcesProvider);
                     String languageText = Translator.getCurrentTranslator().getCurrentTargetKeyboardLanguage().toUpperCase();
@@ -5198,11 +7606,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             sendPopupWindow.showAtLocation(view, Gravity.LEFT | Gravity.TOP, location[0] + view.getMeasuredWidth() - sendPopupLayout.getMeasuredWidth() + dp(8), y);
             sendPopupWindow.dimBehind();
             sendButton.invalidate();
-            if (!CherrygramChatsConfig.INSTANCE.getDisableVibration()) {
-                try {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignore) {}
-            }
+            try {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+            } catch (Exception ignore) {}
 
             return true;
         }
@@ -5340,7 +7746,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (containsSendMessage && audioToSend == null) {
             messageSendPreview.setEditText(messageEditText, this::drawMessageEditText, canvas -> drawBackground(canvas, false));
         }
-        messageSendPreview.setSendButton(sendButton, true, v -> {
+        final SendButton previewSend = messageSendPreview.setSendButton(sendButton, true, v -> {
             sentFromPreview = System.currentTimeMillis();
             final boolean shownDialog = sendMessage();
             if (!containsSendMessage && messageSendPreview != null) {
@@ -5352,16 +7758,58 @@ public class ChatActivityEnterView extends FrameLayout implements
                 AndroidUtilities.runOnUIThread(dismissSendPreview, 500);
             }
         });
+        // [AI-SEND-PREVIEW] auto-enhance on in this chat: the preview's send button sparkles like the composer's
+        if (previewSend != null && aiFx != null && containsSendMessage && audioToSend == null
+            && AiAlways.get(currentAccount, aiDialogId()) != null) {
+            previewSend.aiFx = aiFx; // the composer's own effect: same stars in the same places (a copy jumped)
+            aiFx.addMirror(previewSend);
+            final AiAlways.SendFx fx = aiFx;
+            messageSendPreview.setOnDismissListener(di -> {
+                fx.removeMirror(previewSend);
+                messageSendPreview = null;
+            });
+        }
         if ((containsSendMessage || putCameraTexture) && dialog_id >= 0) {
             messageSendPreview.allowEffectSelector(parentFragment);
             messageSendPreview.setEffectId(effectId);
         }
 
         ItemOptions options = ItemOptions.makeOptions(this, resourcesProvider, sendButton);
+        // [AI-REWRITE-MENU] iOS "Always AI" demo 11-25: the first action is Rewrite with AI (the full AI Editor with its
+        // "Always use in this chat" block); with Auto-Rewrite on in this chat it becomes Turn Off Auto-Rewrite. A grey gap
+        // separates it from the send actions.
+        final boolean autoRewriteOn = canAutoRewrite() && AiAlways.get(currentAccount, aiDialogId()) != null;
+        boolean aiItem = false;
+        if (autoRewriteOn) {
+            options.add(0, menuAiIcon(), getString(R.string.AIAutoRewriteTurnOff), Theme.key_actionBarDefaultSubmenuItemIcon, Theme.key_actionBarDefaultSubmenuItem, () -> {
+                if (messageSendPreview != null) {
+                    messageSendPreview.dismiss(false);
+                    messageSendPreview = null;
+                }
+                AiAlways.set(currentAccount, aiDialogId(), null);
+                updateAiAlways();
+                AndroidUtilities.runOnUIThread(() -> showAutoRewriteHint(false), 320);
+            });
+            aiItem = true;
+        } else if (canOpenAiEditor()) {
+            options.add(0, menuAiIcon(), getString(R.string.AIRewriteWithAI), Theme.key_actionBarDefaultSubmenuItemIcon, Theme.key_actionBarDefaultSubmenuItem, () -> {
+                if (messageSendPreview != null) {
+                    messageSendPreview.dismiss(false);
+                    messageSendPreview = null;
+                }
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (destroyed || !canOpenAiEditor()) return;
+                    openAiEditor();
+                }, 120);
+            });
+            aiItem = true;
+        }
 
         final boolean self = parentFragment != null && UserObject.isUserSelf(parentFragment.getCurrentUser());
         boolean scheduleButtonValue = parentFragment != null && parentFragment.canScheduleMessage();
         boolean sendWithoutSoundButtonValue = !(self || slowModeTimer > 0 && !isInScheduleMode());
+        options.addGapIf(aiItem && (scheduleButtonValue || sendWithoutSoundButtonValue
+            || parentFragment != null && delegate != null && ChatObject.isMonoForum(parentFragment.getCurrentChat())));
         if (scheduleButtonValue) {
             options.add(R.drawable.msg_calendar2, getString(self ? R.string.SetReminder : R.string.ScheduleMessage), () -> {
                 AlertsCreator.createScheduleDatePickerDialog(parentActivity, parentFragment.getDialogId(), new AlertsCreator.ScheduleDatePickerDelegate() {
@@ -5432,7 +7880,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             });
         }
-
         if (messageEditText.getText().length() > 0) {
             options.addGap();
 
@@ -5756,7 +8203,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             send(inputContentInfo, true, 0, 0);
                         }
                     } else {
-                        editPhoto(inputContentInfo.getContentUri(), inputContentInfo.getDescription().getMimeType(0), inputContentInfo);
+                        editPhoto(inputContentInfo.getContentUri(), inputContentInfo.getDescription().getMimeType(0));
                     }
                     return true;
                 };
@@ -5884,8 +8331,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             if (isInitLineCount) {
                 lineCount = getLineCount();
-                showAiButton(lineCount > (iOSMessageInputFieldAvailable() ? 3 : 2) && !TextUtils.isEmpty(getText().toString().trim()));
-                showRichButton(lineCount > (iOSMessageInputFieldAvailable() ? 3 : 2) && !TextUtils.isEmpty(getText().toString().trim()));
+                showAiButton(lineCount > 2 && !TextUtils.isEmpty(getText().toString().trim()));
+                showRichButton(lineCount > 2 && !TextUtils.isEmpty(getText().toString().trim()));
             }
             isInitLineCount = false;
         }
@@ -5899,73 +8346,41 @@ public class ChatActivityEnterView extends FrameLayout implements
                 ClipData clipData = clipboard.getPrimaryClip();
                 if (clipData != null) {
                     if (clipData.getItemCount() == 1 && clipData.getDescription().hasMimeType("image/*") && !isEditingBusinessLink()) {
-                        editPhoto(clipData.getItemAt(0).getUri(), clipData.getDescription().getMimeType(0), null);
+                        editPhoto(clipData.getItemAt(0).getUri(), clipData.getDescription().getMimeType(0));
                     }
                 }
             }
             return super.onTextContextMenuItem(id);
         }
 
-        private void editPhoto(Uri uri, String mime, InputContentInfoCompat contentInfo) {
-            if (uri == null) {
-                releaseQuietly(contentInfo);
-                return;
-            }
-            long now = SystemClock.elapsedRealtime();
-            if (uri.equals(lastPasteUri) && now - lastPasteTime < 1500) {
-                releaseQuietly(contentInfo);
-                return;
-            }
-            lastPasteUri = uri;
-            lastPasteTime = now;
-
-            String type = null;
-            try {
-                type = getContext().getContentResolver().getType(uri);
-            } catch (Throwable ignore) {
-            }
-            if (type == null) {
-                type = mime;
-            }
-            String ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(type);
-            if (ext == null) {
-                ext = "jpg";
-            }
-            final String extFinal = ext;
-
+        private void editPhoto(Uri uri, String mime) {
+            final File file = AndroidUtilities.generatePicturePath(parentFragment != null && parentFragment.isSecretChat(), MimeTypeMap.getSingleton().getExtensionFromMimeType(mime));
             Utilities.globalQueue.postRunnable(() -> {
-                cleanupOldPastes();
-                final File file = new File(getPasteDir(), "paste_" + System.currentTimeMillis() + "." + extFinal);
-                boolean ok = false;
-                try (InputStream in = getContext().getContentResolver().openInputStream(uri);
-                     FileOutputStream fos = new FileOutputStream(file)) {
-                    if (in != null) {
-                        byte[] buffer = new byte[8192];
-                        int n;
-                        while ((n = in.read(buffer)) > 0) {
-                            fos.write(buffer, 0, n);
-                        }
-                        ok = true;
+                try {
+                    InputStream in = getContext().getContentResolver().openInputStream(uri);
+                    FileOutputStream fos = new FileOutputStream(file);
+                    byte[] buffer = new byte[1024];
+                    int lengthRead;
+                    while ((lengthRead = in.read(buffer)) > 0) {
+                        fos.write(buffer, 0, lengthRead);
+                        fos.flush();
                     }
+                    in.close();
+                    fos.close();
+                    MediaController.PhotoEntry photoEntry = new MediaController.PhotoEntry(0, -1, 0, file.getAbsolutePath(), 0, false, 0, 0, 0);
+                    ArrayList<Object> entries = new ArrayList<>();
+                    entries.add(photoEntry);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        openPhotoViewerForEdit(entries, file);
+                    });
                 } catch (Throwable e) {
-                    FileLog.e(e);
-                } finally {
-                    releaseQuietly(contentInfo);
+                    e.printStackTrace();
                 }
-                if (!ok) {
-                    file.delete();
-                    return;
-                }
-                MediaController.PhotoEntry photoEntry = new MediaController.PhotoEntry(0, -1, 0, file.getAbsolutePath(), 0, false, 0, 0, 0);
-                ArrayList<Object> entries = new ArrayList<>();
-                entries.add(photoEntry);
-                AndroidUtilities.runOnUIThread(() -> openPhotoViewerForEdit(entries, file));
             });
         }
 
         private void openPhotoViewerForEdit(ArrayList<Object> entries, File sourceFile) {
             if (parentFragment == null || parentFragment.getParentActivity() == null) {
-                sourceFile.delete();
                 return;
             }
             MediaController.PhotoEntry photoEntry = (MediaController.PhotoEntry) entries.get(0);
@@ -5977,11 +8392,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                         openPhotoViewerForEdit(entries, sourceFile);
                     }
                 }, 100);
-                return;
-            }
-
-            if (PhotoViewer.getInstance().isVisible()) {
-                sourceFile.delete();
                 return;
             }
 
@@ -6014,9 +8424,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                     info.videoEditedInfo = videoEditedInfo;
                     info.canDeleteAfter = true;
                     photos.add(info);
-                    if (photoEntry.path != null && !photoEntry.path.equals(info.path)) {
-                        sourceFile.delete();
-                    }
                     photoEntry.reset();
                     sending = true;
                     boolean updateStickersOrder = SendMessagesHelper.checkUpdateStickersOrder(info.caption);
@@ -6065,41 +8472,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                 sizeNotifierLayout.invalidateDrawable(sizeNotifierLayout.getForeground());
             }
         }
-
-        /** Cherrygram start */
-        private Uri lastPasteUri;
-        private long lastPasteTime;
-
-        private static File getPasteDir() {
-            File dir = new File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), "paste");
-            if (!dir.exists()) {
-                dir.mkdirs();
-            }
-            return dir;
-        }
-
-        private static void cleanupOldPastes() {
-            File[] files = getPasteDir().listFiles();
-            if (files == null) {
-                return;
-            }
-            long limit = System.currentTimeMillis() - 24 * 60 * 60 * 1000L;
-            for (File f : files) {
-                if (f.lastModified() < limit) {
-                    f.delete();
-                }
-            }
-        }
-
-        private static void releaseQuietly(InputContentInfoCompat info) {
-            if (info != null) {
-                try {
-                    info.releasePermission();
-                } catch (Throwable ignore) {
-                }
-            }
-        }
-        /** Cherrygram finish */
     }
 
     protected void onKeyboardShown() {
@@ -6134,9 +8506,39 @@ public class ChatActivityEnterView extends FrameLayout implements
         messageEditText = new ChatActivityEditTextCaption(getContext(), resourcesProvider) {
 
             private boolean firstDraw = true;
+            private final Paint dictFadePaint = new Paint();
+            private LinearGradient dictFadeShader;
+            private final Matrix dictFadeMatrix = new Matrix();
             @Override
             protected void onDraw(Canvas canvas) {
+                // [DICTATION] scrolled text: the first visible line dissolves over one line height instead of being sliced
+                final boolean fade = dictTopFade && getScrollY() > 0 && getLayout() != null;
+                int sc = -1;
+                if (fade) {
+                    sc = canvas.saveLayer(-dp(4), getScrollY() - dp(48), getWidth() + dp(4), getScrollY() + getHeight() + dp(48), null);
+                }
+                // [DICTATION] Enhance rebuild: old text → stardust → new text, in the text's own coordinates
+                final org.telegram.ui.Dictation.DictationRebuild fx = aiRebuild != null && aiRebuild.isActive() ? aiRebuild : dictation != null ? dictation.getRebuild() : null; // [AI-ALWAYS] same rebuild
+                final boolean rebuilding = fx != null && fx.isActive() && getLayout() != null;
+                int rsc = -1;
+                final float rox = getTotalPaddingLeft(), roy = getTotalPaddingTop() + getOffsetY();
+                if (rebuilding) rsc = fx.beginNew(canvas, rox, roy, getLayout().getWidth(), getLayout().getHeight());
                 super.onDraw(canvas);
+                if (rebuilding) fx.endNew(canvas, rsc, rox, roy, getLayout().getWidth(), getLayout().getHeight());
+                if (fade) {
+                    if (dictFadeShader == null) {
+                        dictFadeShader = new LinearGradient(0, 0, 0, 1, new int[]{0xFF000000, 0xB3000000, 0x00000000}, new float[]{0f, .45f, 1f}, Shader.TileMode.CLAMP);
+                        dictFadePaint.setShader(dictFadeShader);
+                        dictFadePaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT));
+                    }
+                    final float top = getScrollY() + getExtendedPaddingTop() - dp(2);
+                    final float h = getLineHeight() * 1.05f;
+                    dictFadeMatrix.setScale(1, h);
+                    dictFadeMatrix.postTranslate(0, top);
+                    dictFadeShader.setLocalMatrix(dictFadeMatrix);
+                    canvas.drawRect(-dp(4), getScrollY() - dp(48), getWidth() + dp(4), top + h, dictFadePaint);
+                    canvas.restoreToCount(sc);
+                }
                 if (getLayout() != null && firstDraw) {
                     firstDraw = false;
                     checkSendButton(true);
@@ -6217,8 +8619,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 if (lineCount != messageEditText.getLineCount()) {
-                    showAiButton(messageEditText.getLineCount() > (iOSMessageInputFieldAvailable() ? 3 : 2) && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
-                    showRichButton(messageEditText.getLineCount() > (iOSMessageInputFieldAvailable() ? 3 : 2) && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
+                    showAiButton(messageEditText.getLineCount() > 2 && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
+                    showRichButton(messageEditText.getLineCount() > 2 && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
                 }
             }
         };
@@ -6267,7 +8669,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         richDraftPreview = new RichMessageLayout.PreviewView(getContext(), currentAccount, resourcesProvider);
         richDraftPreview.setAllowActions(false);
         richDraftPreview.setMaxHeight(dp(150));
-        richDraftPreview.setMinHeight(dp(iOSMessageInputFieldAvailable() ? DEFAULT_HEIGHT * 3 + 2 : DEFAULT_HEIGHT + DEFAULT_HEIGHT));
+        richDraftPreview.setMinHeight(dp(DEFAULT_HEIGHT + DEFAULT_HEIGHT));
         richDraftPreview.setVisibility(View.GONE);
         richDraftPreview.setPadding(dp(8), dp(9), dp(8), dp(10));
         richDraftPreview.setOnClickListener(v -> openRichEditor());
@@ -6291,7 +8693,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     if (keyEvent.getAction() == KeyEvent.ACTION_UP) {
                         if (currentPopupContentType == POPUP_CONTENT_BOT_KEYBOARD && botButtonsMessageObject != null) {
                             SharedPreferences preferences = MessagesController.getMainSettings(currentAccount);
-                            preferences.edit().putInt("hidekeyboard_" + dialog_id, botButtonsMessageObject.getId()).apply();
+                            preferences.edit().putInt("hidekeyboard_" + dialog_id, botButtonsMessageObject.getId()).commit();
                         }
                         if (searchingType != 0) {
                             setSearchingTypeInternal(0, true);
@@ -6337,6 +8739,20 @@ public class ChatActivityEnterView extends FrameLayout implements
                 return false;
             }
         });
+        // [AI-REWRITE-HINT] Auto-Rewrite on and the user starts a new message (empty → typed): the ON tooltip
+        messageEditText.addTextChangedListener(new TextWatcher() {
+            private boolean wasEmpty = true;
+            @Override public void beforeTextChanged(CharSequence cs, int a, int b, int c) {
+                wasEmpty = cs == null || TextUtils.isEmpty(cs.toString().trim());
+            }
+            @Override public void onTextChanged(CharSequence cs, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable e) {
+                if (!wasEmpty || ignoreTextChange || innerTextChange > 0 || messageEditText == null || !messageEditText.hasFocus()) return;
+                if (e == null || TextUtils.isEmpty(e.toString().trim())) return;
+                if (!canAutoRewrite() || AiAlways.get(currentAccount, aiDialogId()) == null) return;
+                AndroidUtilities.runOnUIThread(() -> showAutoRewriteHint(true), 250);
+            }
+        });
         messageEditText.addTextChangedListener(new TextWatcher() {
 
             private boolean processChange;
@@ -6350,7 +8766,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (ignorePrevTextChange) {
                     return;
                 }
-                if (recordingAudioVideo) {
+                if (recordingAudioVideo && !dictTypingIntoField()) { // [DICT-VOICE] the dictation's words are wanted
                     prevText = charSequence.toString();
                 }
             }
@@ -6381,8 +8797,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                         onLineCountChanged(lineCount, messageEditText.getLineCount());
                     }
                     lineCount = messageEditText.getLineCount();
-                    showAiButton(lineCount > (iOSMessageInputFieldAvailable() ? 3 : 2) && charSequence != null && !TextUtils.isEmpty(charSequence.toString().trim()));
-                    showRichButton(lineCount > (iOSMessageInputFieldAvailable() ? 3 : 2) && charSequence != null && !TextUtils.isEmpty(charSequence.toString().trim()));
+                    showAiButton(lineCount > 2 && charSequence != null && !TextUtils.isEmpty(charSequence.toString().trim()));
+                    showRichButton(lineCount > 2 && charSequence != null && !TextUtils.isEmpty(charSequence.toString().trim()));
                 } else {
                     heightShouldBeChanged = false;
                 }
@@ -6416,46 +8832,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                 updateSendButtonPaid();
             }
 
-            private boolean isReplacing = false;
-            private long lastInputTime = 0;
-            private static final long TIMEOUT_MS = 1000;
-
             @Override
             public void afterTextChanged(Editable editable) {
+                checkIosIconVibrant(); // [INPUT-ICON-VIBRANT] the placeholder's layer only while empty
                 if (ignorePrevTextChange) {
                     return;
                 }
-
-                if (CherrygramDebugConfig.INSTANCE.getReplacePunctuationMarks()) {
-                    if (isReplacing) return;
-
-                    long now = System.currentTimeMillis();
-                    long elapsed = now - lastInputTime;
-                    lastInputTime = now;
-
-                    if (elapsed > TIMEOUT_MS) return;
-
-                    isReplacing = true;
-
-                    int cursor = Selection.getSelectionEnd(editable);
-                    if (cursor >= 2) {
-                        String lastTwo = editable.subSequence(cursor - 2, cursor).toString();
-                        String replacement = switch (lastTwo) {
-                            case "--" -> "—";
-                            case "<<" -> "«";
-                            case ">>" -> "»";
-                            default -> null;
-                        };
-
-                        if (replacement != null) {
-                            editable.replace(cursor - 2, cursor, replacement);
-                            int newCursor = cursor - 2 + replacement.length();
-                            Selection.setSelection(editable, newCursor);
-                        }
-                    }
-                    isReplacing = false;
-                }
-
                 if (prevText != null) {
                     ignorePrevTextChange = true;
                     editable.replace(0, editable.length(), prevText);
@@ -6521,7 +8903,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 checkBotMenu();
 
-                if (editingCaption && !captionLimitBulletinShown && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && !UserConfig.getInstance(currentAccount).isPremium() && codePointCount > MessagesController.getInstance(currentAccount).captionLengthLimitDefault && codePointCount < MessagesController.getInstance(currentAccount).captionLengthLimitPremium) {
+                if (editingCaption && !captionLimitBulletinShown && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && !UserConfig.getInstance(currentAccount).isPremium() && codePointCount > MessagesController.getInstance(currentAccount).config.captionLengthLimitDefault.get() && codePointCount < MessagesController.getInstance(currentAccount).config.captionLengthLimitPremium.get()) {
                     captionLimitBulletinShown = true;
                     if (heightShouldBeChanged) {
                         AndroidUtilities.runOnUIThread(() -> showCaptionLimitBulletin(), 300);
@@ -6530,12 +8912,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                 }
 
-                showAiButton(lineCount > (iOSMessageInputFieldAvailable() ? 3 : 2) && editable != null && !TextUtils.isEmpty(editable.toString().trim()));
+                showAiButton(lineCount > 2 && editable != null && !TextUtils.isEmpty(editable.toString().trim()));
                 checkIsEphemeralMessage(true);
-                showRichButton(lineCount > (iOSMessageInputFieldAvailable() ? 3 : 2) && editable != null && !TextUtils.isEmpty(editable.toString().trim()));
+                showRichButton(lineCount > 2 && editable != null && !TextUtils.isEmpty(editable.toString().trim()));
             }
         });
-        if (CherrygramDebugConfig.INSTANCE.getEditTextSuggestionsFix()) messageEditText.addTextChangedListener(new EditTextSuggestionsFix());
+        messageEditText.addTextChangedListener(new EditTextSuggestionsFix());
         messageEditText.setEnabled(messageEditTextEnabled);
         if (messageEditTextWatchers != null) {
             for (TextWatcher textWatcher : messageEditTextWatchers) {
@@ -6551,9 +8933,98 @@ public class ChatActivityEnterView extends FrameLayout implements
         updateFieldRight(lastAttachVisible);
     }
 
+    // [AI-SEND-MENU] shared by the AI button (3+ lines) and the send long-press menu (any length)
+    private boolean canOpenAiEditor() {
+        if (parentFragment == null || parentFragment.isSecretChat() || isStories) return false;
+        if (dictation != null && dictation.isActive()) return false;
+        if (richDraftActive) return richDraftMessage != null;
+        if (audioToSend != null || messageEditText == null) return false;
+        final Editable ed = messageEditText.getText();
+        return ed != null && !TextUtils.isEmpty(ed.toString().trim());
+    }
+
+    private void openAiEditor() {
+        MessagesController.getGlobalMainSettings().edit().putInt("aihintshown", 3).apply();
+        MessagesController.getInstance(currentAccount).getTonesController().load();
+        final long dialogId = parentFragment != null ? parentFragment.getDialogId() : dialog_id;
+        if (richDraftActive) {
+            if (richDraftMessage == null) return;
+            new AIEditorAlert(getContext(), resourcesProvider)
+                .setText(richDraftMessage)
+                .setOnUseRich(this::saveRichDraft)
+                .setOnSendRich(dialogId, (rich, scheduleDate, scheduleRepeatPeriod, notify) -> {
+                    saveRichDraft(rich);
+                    if (isInScheduleMode() && scheduleDate == 0) {
+                        AlertsCreator.createScheduleDatePickerDialog(parentActivity, dialogId, new AlertsCreator.ScheduleDatePickerDelegate() {
+                            @Override
+                            public void didSelectDate(boolean notify2, int scheduleDate2, int scheduleRepeatPeriod2) {
+                                sendMessageInternal(notify2, scheduleDate2, scheduleRepeatPeriod2, 0, true);
+                            }
+                        }, resourcesProvider);
+                    } else {
+                        sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, 0, true);
+                    }
+                })
+                .show();
+            return;
+        }
+        if (messageEditText == null) return;
+        openAiEditorFor(messageEditText.getText(), text -> {
+            messageEditText.setText(text);
+            messageEditText.setSelection(text.length(), text.length());
+        });
+    }
+
+    /** [AI-INLINE] the full AI editor on a plain text: Use → {@code onUse}; Send and "Always use in this chat" as from the
+     *  AI button (also for All Styles on the Enhance island, which used to get a sheet without Send / Always) */
+    private void openAiEditorFor(CharSequence src, Utilities.Callback<CharSequence> onUse) {
+        if (messageEditText == null) return;
+        final long dialogId = parentFragment != null ? parentFragment.getDialogId() : dialog_id;
+        final boolean wasAuto = AiAlways.get(currentAccount, aiDialogId()) != null; // [AI-REWRITE-MENU]
+        final AIEditorAlert sheet = new AIEditorAlert(getContext(), resourcesProvider);
+        sheet.setOnHideListener(d -> {
+            final boolean nowAuto = AiAlways.get(currentAccount, aiDialogId()) != null;
+            // [AI-REWRITE-HINT] ON: the sheet closes with Auto-Rewrite on (just turned on, or Apply put a styled text in the
+            // field); OFF: it was turned off there and the plain text is back. Both only with text in the field.
+            if (nowAuto || wasAuto) AndroidUtilities.runOnUIThread(() -> showAutoRewriteHint(nowAuto), 180);
+        });
+        sheet
+            .setText(src)
+            .setOnAlwaysChanged(this::updateAiAlways) // [AI-ALWAYS]
+            .setOnUse(t -> {
+                onUse.run(t);
+                // [AI-APPLIED] user 11-26: a text just styled with Apply is already what Auto-Rewrite would make — sent
+                // unchanged it goes as is, not through the rewrite again
+                final Editable now = messageEditText != null ? messageEditText.getText() : null;
+                aiAppliedText = now != null ? now.toString() : null;
+            })
+            .setOnSend(dialogId, editingMessageObject != null, (text, scheduleDate, scheduleRepeatPeriod, notify) -> {
+                messageEditText.setText(text);
+                if (editingMessageObject != null) {
+                    doneEditingMessage();
+                } else {
+                    if (isInScheduleMode() && scheduleDate == 0) {
+                        AlertsCreator.createScheduleDatePickerDialog(parentActivity, dialogId, new AlertsCreator.ScheduleDatePickerDelegate() {
+                            @Override
+                            public void didSelectDate(boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
+                                final boolean shownDialog = sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, 0, true);
+                                if (messageSendPreview != null) {
+                                    messageSendPreview.dismiss(!shownDialog);
+                                    messageSendPreview = null;
+                                }
+                            }
+                        }, resourcesProvider);
+                    } else {
+                        sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, 0, true);
+                    }
+                }
+            })
+            .show();
+    }
+
     private boolean shownAiButton;
     private void showAiButton(boolean show_) {
-        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat();
+        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()); // [DICTATION] the styles island replaces it
 
         if (shownAiButton == show) return;
         if (show) {
@@ -6606,18 +9077,34 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private boolean shownRichButton;
+    private boolean dictRichWasHidden; // [DICTATION] the next re-show after dictation uses the quick fade too
+
+    /** [DICTATION] re-evaluates the expand button when dictation starts / ends. */
+    /** [DICTATION] speech is being transcribed into the field right now. */
+    @Override
+    public boolean isDictationListening() {
+        return dictation != null && dictation.isListening();
+    }
+
+    private void updateRichForDictation() {
+        final boolean dictating = dictation != null && dictation.isActive();
+        final Editable ed = messageEditText == null ? null : messageEditText.getText();
+        showRichButton(messageEditText != null && messageEditText.getLineCount() > 2 && ed != null && !TextUtils.isEmpty(ed.toString().trim()));
+        dictRichWasHidden = dictating;
+    }
     private void showRichButton(boolean show_) {
-        final boolean show = (richDraftActive || show_) && parentFragment != null && !parentFragment.isSecretChat() && editingMessageObject == null && MessagesController.getInstance(currentAccount).richEditorAvailable();
+        final boolean dictating = dictation != null && dictation.isActive(); // [DICTATION] no expand button during voice-to-text
+        final boolean show = !dictating && (richDraftActive || show_) && parentFragment != null && !parentFragment.isSecretChat() && editingMessageObject == null && MessagesController.getInstance(currentAccount).richEditorAvailable();
 
         if (shownRichButton == show) return;
         shownRichButton = show;
         richButton.setVisibility(View.VISIBLE);
         richButton.animate()
             .alpha(show ? 1.0f : 0.0f)
-            .scaleX(show ? 1.0f : 0.6f)
-            .scaleY(show ? 1.0f : 0.6f)
+            .scaleX(show ? 1.0f : (dictating ? 0.85f : 0.6f))
+            .scaleY(show ? 1.0f : (dictating ? 0.85f : 0.6f))
             .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
-            .setDuration(420)
+            .setDuration(dictating || dictRichWasHidden ? 150 : 420)
             .withEndAction(() -> {
                 if (!show) {
                     richButton.setVisibility(View.GONE);
@@ -6658,8 +9145,23 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
         audioVideoSendButton.setState(isInVideoMode() ? ChatActivityEnterViewAnimatedIconView.State.VIDEO : ChatActivityEnterViewAnimatedIconView.State.VOICE, animated);
         audioVideoSendButton.setContentDescription(getString(isInVideoMode() ? R.string.AccDescrVideoMessage : R.string.AccDescrVoiceMessage));
-        audioVideoButtonContainer.setContentDescription(getString(isInVideoMode() ? R.string.AccDescrVideoMessage : R.string.AccDescrVoiceMessage));
+        audioVideoButtonContainer.setContentDescription(dictHold() ? getString(R.string.AccDescrHoldToDictate) : getString(isInVideoMode() ? R.string.AccDescrVideoMessage : R.string.AccDescrVoiceMessage)); // [DICT-HOLD]
+        dictPinRecordPanel(); // [DICT-HOLD] dictation ⇄ round video
+        if (recordDot != null) recordDot.setDictBin(dictHold());
         audioVideoSendButton.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+    }
+
+    private org.telegram.ui.Gifts.GiftMarketMorphMenu voiceLangMenu;
+
+    /** [LANG-MENU-BACK] Back closes the voice field's language menu (a page first) before anything else in the chat. */
+    public boolean hasVoiceLangMenu() {
+        return voiceLangMenu != null && voiceLangMenu.isAttachedToWindow();
+    }
+
+    public boolean closeVoiceLangMenu() {
+        if (voiceLangMenu == null || !voiceLangMenu.isAttachedToWindow()) return false;
+        if (!voiceLangMenu.closePage()) voiceLangMenu.close(null);
+        return true;
     }
 
     public boolean isRecordingAudioVideo() {
@@ -6710,9 +9212,1570 @@ public class ChatActivityEnterView extends FrameLayout implements
         startLockTransition();
     }
 
+    // [DICTATION] ------------------------------------------------------------------------------------------------
+    private boolean dictationTargetAvailable() {
+        return org.telegram.ui.Dictation.Dictation.isEnabled() && parentFragment != null && messageEditText != null
+            && !(hasRecordVideo && isInVideoMode()) && sendVoiceEnabled;
+    }
+
+    /** [VOICE-FIELD] user 11-13: with the field look on, the text already appears while recording — no 45° "→A" slide to
+     *  dictation (neither its hint nor the gesture); the lock's ^ stays */
+    private boolean dictationSlideAvailable() {
+        return dictationTargetAvailable() && !dictHoldMode && !(org.telegram.ui.VoiceLive.VoiceLive.isAvailable(dialog_id) && org.telegram.ui.VoiceLive.VoiceLive.isFieldMode());
+    }
+
+    /** Tracks the finger vector from the press point; true while it aims up-left (≈25–65°) at the "→A" target. */
+    private boolean updateDictationAim(float x, float y) {
+        if (!dictationSlideAvailable()) {
+            dictAiming = dictHover = false;
+            return false;
+        }
+        final float ddx = dictDownX - x, ddy = dictDownY - y; // + = left / up
+        final float dist = (float) Math.hypot(ddx, ddy);
+        final double ang = Math.toDegrees(Math.atan2(ddy, ddx));
+        final boolean wasAiming = dictAiming;
+        if (ddx > 0 && ddy > 0 && dist > dp(16) && ang >= 25 && ang <= 65) {
+            dictAiming = true;
+        } else if (wasAiming && ddx > 0 && ddy > 0 && dist > dp(10) && ang >= 15 && ang <= 75) {
+            dictAiming = true; // hysteresis: don't drop out on a slightly wobbly diagonal
+        } else {
+            dictAiming = false;
+        }
+        // progress = the finger's travel ALONG the diagonal, 1:1 (sliding back reverses it); commits at the threshold
+        // without waiting for the finger to lift — like the lock
+        final float threshold = dp(64);
+        final float along = (ddx + ddy) * (float) Math.sqrt(0.5);
+        dictAim = dictAiming ? Utilities.clamp(along / threshold, 1f, 0f) : 0f;
+        if (controlsView != null) controlsView.invalidate();
+        if (dictAiming && along >= threshold && recordingAudioVideo) {
+            commitDictationGesture();
+        }
+        return dictAiming;
+    }
+
+    /** The 45° gesture reached the threshold: dictation starts NOW; the rest of this touch (moves, the lift) is ignored. */
+    private void commitDictationGesture() {
+        dictGestureCommitted = true;
+        if (controlsView != null) controlsView.dictCommitFlash();
+        try {
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+        } catch (Exception ignore) {}
+        startDictationFromRecording(false);
+    }
+
+    private void startDictationFromRecording() {
+        startDictationFromRecording(true);
+    }
+
+    private void startDictationFromRecording(boolean haptic) {
+        if (!dictationSlideAvailable()) return; // no speech recognition service on this device / [VOICE-FIELD] the field look
+        dictAiming = dictHover = false;
+        dictAim = 0;
+        float[] dot = null, circle = null;
+        if (recordCircle != null && recordCircle.isShown() && recordCircle.drawingCircleRadius > dp(4)) {
+            // the live record circle → the dictation stop button shrinks out of it (one continuous morph)
+            final int[] a = new int[2];
+            recordCircle.getLocationInWindow(a);
+            circle = new float[]{a[0] + recordCircle.drawingCx, a[1] + recordCircle.drawingCy, recordCircle.drawingCircleRadius};
+        }
+        if (recordDot != null && recordDot.getWidth() > 0 && recordDot.isShown() && recordDot.getScaleX() > 0.5f) {
+            // where the red dot is right now (sizeNotifierLayout coords) → the ✕ grows out of it
+            final int[] a = new int[2], b = new int[2];
+            recordDot.getLocationInWindow(a);
+            sizeNotifierLayout.getLocationInWindow(b);
+            dot = new float[]{a[0] - b[0] + recordDot.getWidth() / 2f, a[1] - b[1] + recordDot.getHeight() / 2f};
+        }
+        if (recordingAudioVideo || recordCircle != null && recordCircle.isSendButtonVisible()) {
+            millisecondsRecorded = 0;
+            dictCancelling = true;
+            dictExit = true;
+            try {
+                cancelRecordingAudioVideo();
+            } finally {
+                dictCancelling = false;
+            }
+        }
+        ensureDictation().setMorphFrom(dot, getThemedColor(Theme.key_chat_recordedVoiceDot));
+        ensureDictation().setMorphCircle(circle, getThemedColor(Theme.key_chat_messagePanelVoiceBackground));
+        if (haptic) {
+            try {
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+            } catch (Exception ignore) {}
+        }
+        ensureDictation().start();
+    }
+
+    // ---------------------------------------------------------------- [AI-ALWAYS] "Always use in this chat"
+    // The AI Editor's per-chat setting: sparkles on the send button while on; on send the text is rewritten by the
+    // sheet's own request (wave inside the send circle while it runs), rebuilt in place by the dictation Enhance rebuild
+    // (DictationRebuild, height on the same clock), then sent normally. Failure: wave stops, text stays, toast, no send.
+    private AiAlways.SendFx aiFx;
+    private org.telegram.ui.Dictation.DictationRebuild aiRebuild;
+    private int aiReqId = -1;
+    private boolean aiBusy, aiBypass;
+    private Runnable aiSendRunnable;
+    private long aiSentUptime;
+
+    /** [AI-ALWAYS] the send that is starting now carries an Always-rewritten text (TextMessageEnterTransition: no doubled text). */
+    public boolean isAiSendRecent() {
+        return aiSentUptime != 0 && SystemClock.uptimeMillis() - aiSentUptime < 1500;
+    }
+
+    private long aiDialogId() {
+        return parentFragment != null ? parentFragment.getDialogId() : dialog_id;
+    }
+
+    // [VOICE-SEND-SPARKLE] the AI sparkles belong to a text that goes through the AI rewrite (Always / the dictation
+    // styles): never while a plain voice / video note is recorded, previewed or being sent — the button morphs back
+    // after the send, so they also stay away for a short grace after
+    private long aiPlainMediaUptime;
+    private static final long AI_PLAIN_MEDIA_GRACE = 1200;
+
+    boolean isPlainMediaSend() {
+        final boolean dictating = voiceTextMode || voiceTextPanel != null || (dictation != null && dictation.isActive());
+        if (audioToSend != null || videoToSendMessageObject != null || (isRecordingAudioVideo() && !dictating)) {
+            aiPlainMediaUptime = SystemClock.uptimeMillis();
+            return true;
+        }
+        return aiPlainMediaUptime != 0 && SystemClock.uptimeMillis() - aiPlainMediaUptime < AI_PLAIN_MEDIA_GRACE;
+    }
+
+    // [AI-REWRITE-MENU] the composer AI button's icon (the pen with its two stars), the stars pop in as the menu opens
+    private android.graphics.drawable.Drawable menuAiIcon() {
+        final AiButtonDrawable d = new AiButtonDrawable(getContext());
+        d.setBounds(0, 0, d.getIntrinsicWidth(), d.getIntrinsicHeight());
+        AndroidUtilities.runOnUIThread(d::animate, 160);
+        return d;
+    }
+
+    // [AI-REWRITE-MENU] where the per-chat Auto-Rewrite exists at all (AIEditorAlert offers "Always use" only there)
+    private boolean canAutoRewrite() {
+        return parentFragment != null && !parentFragment.isSecretChat() && !isStories && aiDialogId() != 0;
+    }
+
+    // [AI-REWRITE-MENU] the two-line tooltip over the send button (bold state, regular how-to), its tail on the button
+    private HintView2 autoRewriteHint;
+    private boolean autoRewriteHintOn;
+    private void showAutoRewriteHint(boolean on) {
+        if (destroyed || sendButton == null || getWidth() == 0) return;
+        // user 11-25: only with text in the field — empty, the button is the mic and its long press records a voice
+        final Editable typed = messageEditText != null ? messageEditText.getText() : null;
+        if (typed == null || TextUtils.isEmpty(typed.toString().trim()) || audioToSend != null || isRecordingAudioVideo()) return;
+        // user 11-25: each tooltip at most twice
+        final String countKey = (on ? "airewritehint_on_" : "airewritehint_off_") + installStamp(); // user 11-26: fresh per install
+        final SharedPreferences gp = MessagesController.getGlobalMainSettings();
+        if (gp.getInt(countKey, 0) >= 2) return;
+        if (autoRewriteHint != null && autoRewriteHint.shown() && autoRewriteHintOn == on) return; // already up
+        gp.edit().putInt(countKey, gp.getInt(countKey, 0) + 1).apply();
+        autoRewriteHintOn = on;
+        if (autoRewriteHint != null) {
+            autoRewriteHint.hide();
+            autoRewriteHint = null;
+        }
+        final HintView2 hint = autoRewriteHint = new HintView2(getContext(), HintView2.DIRECTION_BOTTOM);
+        hint.setRounding(13);
+        setHintGlass(hint);
+        hint.setMultilineText(true);
+        hint.setText(AndroidUtilities.replaceTags(getString(on ? R.string.AIAutoRewriteOnHint : R.string.AIAutoRewriteOffHint)));
+        addView(hint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 200, Gravity.TOP, 0, 0, 0, 0));
+        placeAutoRewriteHint(hint);
+        // user 11-26: the OFF tooltip once stood mid-screen — it was placed once while the send menu was still closing;
+        // it now follows the send circle every frame while it is up
+        final android.view.ViewTreeObserver.OnPreDrawListener follow = new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (hint.getParent() == null) {
+                    if (getViewTreeObserver().isAlive()) getViewTreeObserver().removeOnPreDrawListener(this);
+                    return true;
+                }
+                placeAutoRewriteHint(hint);
+                return true;
+            }
+        };
+        getViewTreeObserver().addOnPreDrawListener(follow);
+        hint.setOnHiddenListener(() -> {
+            AndroidUtilities.removeFromParent(hint);
+            if (autoRewriteHint == hint) autoRewriteHint = null;
+        });
+        hint.setDuration(3500);
+        hint.show();
+    }
+
+    private final int[] hintMe = new int[2], hintBtn = new int[2];
+    private final RectF hintBounds = new RectF();
+
+    /** [AI-REWRITE-HINT] the tail on the send circle's centre, its tip 5 dp above the circle (by window positions) */
+    private void placeAutoRewriteHint(HintView2 hint) {
+        if (sendButton == null || getWidth() == 0) return;
+        // user 11-26: erasing the text dropped the tooltip onto the button (the send circle shrinks into the mic, and its
+        // scaled position pulled the tail down) — with the field empty the tooltip has no button to point at: it leaves
+        final Editable typed = messageEditText != null ? messageEditText.getText() : null;
+        if (typed == null || TextUtils.isEmpty(typed.toString().trim())) {
+            if (hint.shown()) hint.hide();
+            return;
+        }
+        getLocationInWindow(hintMe);
+        // the button's resting place: its parent's position + its layout offset (its own scale / translation left out)
+        if (sendButton.getParent() instanceof View) {
+            ((View) sendButton.getParent()).getLocationInWindow(hintBtn);
+            hintBtn[0] += sendButton.getLeft();
+            hintBtn[1] += sendButton.getTop();
+        } else {
+            sendButton.getLocationInWindow(hintBtn);
+        }
+        float circleX = sendButton.getWidth() / 2f, circleTop = 0;
+        if (sendButton instanceof SendButton) {
+            // vertical: the circle's resting place (layout-based); the drawn rect morphs while the send menu closes
+            ((SendButton) sendButton).getBounds(hintBounds);
+            if (hintBounds.width() > 0) {
+                circleTop = hintBounds.top;
+                circleX = hintBounds.centerX();
+            }
+            // horizontal: the circle as drawn when it is a circle (getBounds' centre is ~2.5 dp left of it)
+            final RectF drawn = ((SendButton) sendButton).backgroundRect;
+            if (drawn != null && drawn.width() > 0 && Math.abs(drawn.width() - drawn.height()) < 1) {
+                circleX = drawn.centerX();
+            }
+        }
+        final float cx = hintBtn[0] - hintMe[0] + circleX;
+        final float tipY = hintBtn[1] - hintMe[1] + circleTop - dp(5);
+        // HintView2 keeps the tail ≥ ~23 dp from the pill's right edge: the right padding leaves that room past the centre
+        final int padR = Math.max(0, Math.min(dp(8), (int) Math.floor(getWidth() - cx - dp(28))));
+        if (hint.getPaddingRight() != padR) hint.setPadding(dp(8), 0, padR, 0);
+        hint.setJointPx(1f, -(getWidth() - padR - cx));
+        final float ty = tipY - dp(200);
+        if (Math.abs(hint.getTranslationY() - ty) > .5f) hint.setTranslationY(ty);
+    }
+
+    private static long installStamp;
+    private static long installStamp() {
+        if (installStamp == 0) {
+            try {
+                installStamp = ApplicationLoader.applicationContext.getPackageManager()
+                    .getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0).lastUpdateTime;
+            } catch (Exception e) {
+                installStamp = 1;
+            }
+        }
+        return installStamp;
+    }
+
+    public void updateAiAlways() {
+        if (!(sendButton instanceof SendButton)) return;
+        final boolean on = AiAlways.get(currentAccount, aiDialogId()) != null;
+        if (aiFx == null) {
+            if (!on) return;
+            aiFx = new AiAlways.SendFx(sendButton);
+            ((SendButton) sendButton).aiFx = aiFx;
+            ((SendButton) sendButton).aiOwner = this; // [VOICE-SEND-SPARKLE]
+        }
+        aiFx.setSparkles(on);
+        if (on) ensureAiRebuild();
+    }
+
+    // [AI-ALWAYS] Night only: the Voice→Text field glow + magic particles (same DictationGlow, not a copy), ~45 % strength,
+    // its band = the rewrite front, enveloped by the rewrite clock (eases in at the start, out to 0 at the end)
+    private org.telegram.ui.Dictation.DictationGlow aiGlow;
+    private final RectF aiGlowRect = new RectF();
+    private static final float AI_GLOW_STRENGTH = .45f;
+
+    private void ensureAiGlow() {
+        final org.telegram.ui.Components.chat.ChatInputViewsContainer c = findInputViewsContainer();
+        if (c == null) return;
+        if (aiGlow == null) aiGlow = new org.telegram.ui.Dictation.DictationGlow();
+        if (c.aiGlowDrawer == null) {
+            c.aiGlowDrawer = (canvas, island) -> {
+                final org.telegram.ui.Dictation.DictationRebuild r = aiRebuild;
+                if (r == null || !r.isActive() || aiGlow == null) return;
+                final boolean dark = org.telegram.ui.Dictation.DictationGlow.isDark(getThemedColor(Theme.key_windowBackgroundWhite));
+                if (!dark) return; // Day: off
+                final float s = r.sweep();
+                if (s < 0f) return;
+                final float env = Math.min(1f, s / .15f) * Math.min(1f, (1f - s) / .3f);
+                aiGlow.setDark(true);
+                if (env > .001f) {
+                    aiGlowRect.set(island);
+                    aiGlow.draw(canvas, aiGlowRect, Math.min(dp(org.telegram.ui.Components.chat.ChatInputViewsContainer.INPUT_BUBBLE_RADIUS), aiGlowRect.height() / 2f),
+                        AI_GLOW_STRENGTH * env, s, .35f);
+                }
+                c.postInvalidateOnAnimation();
+            };
+        }
+    }
+
+    // [VOICE-RIM-WAVES] the island's rim light while recording (Night, glass input island); drawn in the DictationGlow slot
+    private org.telegram.ui.Components.voice.VoiceRimWaves rimWaves;
+    private final RectF rimRect = new RectF();
+
+    private org.telegram.ui.Components.voice.VoiceRimWaves ensureRimDrawer(org.telegram.ui.Components.chat.ChatInputViewsContainer c) {
+        if (rimWaves == null) rimWaves = new org.telegram.ui.Components.voice.VoiceRimWaves();
+        if (c.voiceRimDrawer == null) {
+            c.voiceRimDrawer = (canvas, island) -> {
+                final RecordCircle rc = recordCircle;
+                if (rc == null || rimWaves == null) return;
+                final long now = SystemClock.uptimeMillis();
+                if (rc.rimK <= .003f || now - rc.rimFrameMs > 100) return; // not recording: no shader, no invalidate
+                final float level = rc.bigWaveDrawable.amplitude; // = the record waves' smoothed level
+                rimWaves.update(level, now);
+                rimRect.set(island);
+                rimWaves.draw(canvas, rimRect, Math.min(dp(org.telegram.ui.Components.chat.ChatInputViewsContainer.INPUT_BUBBLE_RADIUS), rimRect.height() / 2f), rc.rimK, level, now, slideDelta); // [VOICE-RIM-FOLLOW]
+                c.postInvalidateOnAnimation();
+            };
+        }
+        return rimWaves;
+    }
+
+    /** Created (and its cold paths warmed) as soon as the setting is on, not on the first send. */
+    private void ensureAiRebuild() {
+        if (aiRebuild != null || messageEditText == null) return;
+        aiRebuild = new org.telegram.ui.Dictation.DictationRebuild(messageEditText);
+        aiRebuild.setCrossfade(true);
+        ensureAiGlow();
+        final int w = Math.max(messageEditText.getWidth(), AndroidUtilities.displaySize.x);
+        aiRebuild.prewarm(w, AndroidUtilities.dp(160));
+    }
+
+    private String aiAppliedText; // [AI-APPLIED] the field's text right after the AI Editor's Apply
+
+    private boolean aiAlwaysIntercept() {
+        if (aiBypass) return false;
+        if (aiBusy) return true; // a rewrite is running: taps are no-ops
+        if (messageEditText == null || editingMessageObject != null || richDraftActive || isInScheduleMode()) return false;
+        if (parentFragment != null && parentFragment.isSecretChat()) return false;
+        final AiAlways.Setting setting = AiAlways.get(currentAccount, aiDialogId());
+        if (setting == null) return false;
+        final Editable ed = messageEditText.getText();
+        final String original = ed == null ? "" : ed.toString();
+        if (TextUtils.isEmpty(original.trim()) || original.trim().startsWith("/")) return false; // nothing to rewrite / bot command
+        if (aiAppliedText != null) { // [AI-APPLIED] styled in the AI Editor and not touched since: send it as it is
+            final boolean same = aiAppliedText.equals(original);
+            aiAppliedText = null;
+            if (same) return false;
+        }
+        updateAiAlways();
+        aiBusy = true;
+        if (aiFx != null) {
+            aiFx.setHold(true);
+            aiFx.setBusy(true);
+        }
+        final CharSequence src = new SpannableStringBuilder(ed);
+        aiReqId = AiAlways.request(currentAccount, src, setting, (result, err) -> {
+            aiReqId = -1;
+            if (!aiBusy) return; // cancelled
+            final Editable now = messageEditText != null ? messageEditText.getText() : null;
+            if (now == null || !original.equals(now.toString())) {
+                aiAlwaysCancel(false); // the user changed the text meanwhile: never overwrite it, never send
+                return;
+            }
+            if (result == null) {
+                aiAlwaysCancel(true);
+                return;
+            }
+            final long dur = aiRebuildTo(result);
+            // like the demo the wave keeps running through the reflow and eases out as the text settles (no pop)
+            AndroidUtilities.runOnUIThread(() -> {
+                if (aiBusy && aiFx != null) aiFx.setBusy(false);
+            }, Math.max(0, dur - 260));
+            aiSendRunnable = new Runnable() { @Override public void run() {
+                // the sweep's clock starts on its first drawn frame: never send before it has ended
+                final long left = aiRebuild != null && aiRebuild.isActive() ? aiRebuild.doneUptime() - SystemClock.uptimeMillis() : 0;
+                if (left > 0) {
+                    AndroidUtilities.runOnUIThread(this, left + 16);
+                    return;
+                }
+                aiSendRunnable = null;
+                aiBusy = false;
+                aiBypass = true;
+                aiSentUptime = SystemClock.uptimeMillis();
+                if (aiRebuild != null) aiRebuild.cancel(); // nothing of the rebuild (old bitmap, dust) may reach the send snapshot
+                try {
+                    sendMessage();
+                } finally {
+                    aiBypass = false;
+                    // the send button fades out now: keep the sparkles away until it is gone (no 1-frame flash)
+                    AndroidUtilities.runOnUIThread(ChatActivityEnterView.this::aiEndFlow, 450);
+                }
+            }};
+            AndroidUtilities.runOnUIThread(aiSendRunnable, dur + 140);
+        });
+        return true;
+    }
+
+    private void aiAlwaysCancel(boolean error) {
+        if (aiReqId >= 0) {
+            ConnectionsManager.getInstance(currentAccount).cancelRequest(aiReqId, true);
+            aiReqId = -1;
+        }
+        if (aiSendRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(aiSendRunnable);
+            aiSendRunnable = null;
+        }
+        aiBusy = false;
+        if (aiFx != null) aiFx.setBusy(false);
+        aiEndFlow();
+        if (error && parentFragment != null) {
+            BulletinFactory.of(parentFragment).createSimpleBulletin(R.raw.error, "Couldn't rewrite the message. It wasn't sent.").show();
+        }
+    }
+
+    private void aiEndFlow() {
+        if (aiFx != null) aiFx.setHold(false);
+        if (aiTopFade) {
+            aiTopFade = false;
+            dictTopFade = false;
+            if (messageEditText != null) messageEditText.invalidate();
+        }
+    }
+
+    private boolean aiTopFade;
+
+    /** Old text → new text with the dictation rebuild (same sweep, dust, tint and height clock); returns its duration. */
+    private long aiRebuildTo(CharSequence text) {
+        final EditTextCaption et = messageEditText;
+        final Editable e = et.getText();
+        ensureAiRebuild();
+        final android.text.Layout ol = et.getLayout();
+        boolean ok = false;
+        long dur = 0;
+        if (ol != null && ol.getWidth() > 0) {
+            final boolean dark = ColorUtils.calculateLuminance(getThemedColor(Theme.key_windowBackgroundWhite)) < .5f;
+            final float w = ol.getWidth();
+            final android.text.StaticLayout nl = android.text.StaticLayout.Builder.obtain(text, 0, text.length(), et.getPaint(), ol.getWidth()).build();
+            // one front over exactly the text (d = x + 0.9·y), old visible rows + the rows the taller result adds:
+            // no dead time before / after, the crossfade band starts and ends just outside the glyphs
+            final int scroll = et.getScrollY();
+            final int visH = Math.max(1, et.getHeight() - et.getTotalPaddingTop() - et.getTotalPaddingBottom());
+            final float bottom = Math.max(scroll + visH, Math.min(nl.getHeight(), scroll + 2 * visH));
+            final float half = aiRebuild.getCrossHalf();
+            ok = aiRebuild.begin(0.9f * scroll - half - dp(4), w + 0.9f * bottom + half + dp(4), dark, getThemedColor(Theme.key_chat_messagePanelSend) | 0xFF000000); // [AI-ALWAYS] new text in the composer accent
+            if (ok) {
+                dur = org.telegram.ui.Dictation.DictationRebuild.crossDurationFor(ol.getLineCount(), nl.getLineCount());
+                dictWinEnd = SystemClock.uptimeMillis() + dur; // the composer height follows the rebuild's clock / curve
+                dictWinCurve = org.telegram.ui.Dictation.DictationRebuild.CURVE;
+            }
+        }
+        android.view.inputmethod.BaseInputConnection.removeComposingSpans(e);
+        e.replace(0, e.length(), text);
+        et.setSelection(e.length());
+        final android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.restartInput(et);
+        if (ok) {
+            // a result taller than the field scrolls: the first visible line dissolves (dictation's top fade), never sliced
+            // user 11-25: no dictation top fade here — the island already fades the scrolled text; this extra one hid a
+            // whole further line for the moment of the rewrite
+            aiRebuild.afterReplace(dur);
+            ensureAiGlow();
+            final org.telegram.ui.Components.chat.ChatInputViewsContainer gc = findInputViewsContainer();
+            if (gc != null) gc.invalidate();
+            dictWinEnd = aiRebuild.endUptime();
+            // the sweep's clock is re-anchored on its first drawn frame: keep the height on that same clock
+            aiRebuild.setOnStart(() -> {
+                if (dictWinCurve == org.telegram.ui.Dictation.DictationRebuild.CURVE) dictWinEnd = aiRebuild.endUptime();
+            });
+            et.invalidate();
+            AndroidUtilities.runOnUIThread(() -> {
+                dictWinEnd = 0;
+                dictWinCurve = null;
+            }, dur + 120);
+        }
+        return dur;
+    }
+
+    // [VOICE-LIVE] ------------------------------------------------------------------------------------------------
+    // Settings › Experimental › Header Settings › "Voice: live transcript" (default off). Off and never used: every hook
+    // below is one preference read and returns — nothing is created, nothing changes.
+
+    /** Any recording state change: anything but ENTER ends the live transcript now (send, cancel, pause…); ENTER
+     *  (recording started / resumed) lets it buffer and, once locked, go live. */
+    private void voiceLiveOnRecordState(int recordState) {
+        if (dictHoldMode) return; // [DICT-VOICE] the dictation is the transcript here
+        if (voiceLive == null && !org.telegram.ui.VoiceLive.VoiceLive.isEnabled()) return;
+        if (voiceLive != null && voiceLive.isFieldActive()) { // [VOICE-FIELD] pause → preview keeps the field; resume continues it
+            if (recordState == RECORD_STATE_SENDING || recordState == RECORD_STATE_CANCEL || recordState == RECORD_STATE_CANCEL_BY_TIME
+                || recordState == RECORD_STATE_CANCEL_BY_GESTURE) {
+                voiceLive.dispose("field: record state " + recordState);
+            } else {
+                AndroidUtilities.runOnUIThread(this::voiceLiveSync);
+            }
+            return;
+        }
+        if (voiceLive != null && voiceLive.isReview()) { // [VOICE-LIVE-REVIEW] the paused draft: only its end closes the layer
+            if (recordState == RECORD_STATE_SENDING || recordState == RECORD_STATE_CANCEL || recordState == RECORD_STATE_CANCEL_BY_TIME
+                || recordState == RECORD_STATE_CANCEL_BY_GESTURE || recordState == RECORD_STATE_ENTER) {
+                voiceLive.dispose("review: record state " + recordState);
+            }
+            return;
+        }
+        if (recordState != RECORD_STATE_ENTER) {
+            if (voiceLive != null) voiceLive.dispose("record state " + recordState);
+            return;
+        }
+        AndroidUtilities.runOnUIThread(this::voiceLiveSync); // after recordingAudioVideo / the lock state settle
+    }
+
+    private void voiceLiveSync() {
+        if (voiceLive == null && !org.telegram.ui.VoiceLive.VoiceLive.isAvailable(dialog_id)) return;
+        if (destroyed || dictHoldMode) return;
+        ensureVoiceLive().sync();
+    }
+
+    private boolean voiceLiveRecording() {
+        return recordingAudioVideo && !destroyed && !isPaused && !(hasRecordVideo && isInVideoMode()) && sendVoiceEnabled && !dictHoldMode
+            && parentFragment != null && messageEditText != null
+            && !MediaController.getInstance().isRecordingPaused()
+            && (dictation == null || !dictation.isActive()) && !voiceTextMode;
+    }
+
+    /** Edit / Send from the overlay: the voice is cancelled (no trash animation, as when dictation takes over), then the
+     *  text goes into the field after whatever is there, or is sent through the send button's path. */
+    private long voiceLiveApply(String text, boolean send, long delayMs) {
+        return voiceLiveApply(text, send, delayMs, true);
+    }
+
+    private long voiceLiveApply(String text, boolean send, long delayMs, boolean keyboard) {
+        return voiceLiveApply(text, send ? this::sendMessage : null, delayMs, keyboard);
+    }
+
+    /** [VOICE-FIELD-SEND-PREVIEW] long press on the voice field's send button: the text as a message in the send preview,
+     *  as a typed one — effects, Schedule, Send without sound; sent from there through the composer */
+    private long voiceLiveEffectId;
+    private Drawable voiceLiveEffectEmoji;
+
+    private void voiceLiveSendPreview(String text, Runnable handOff, org.telegram.ui.VoiceLive.VoiceFieldOverlay field) {
+        if (sendButton == null || sendButton.getWidth() <= 0) return;
+        if (messageSendPreview != null) messageSendPreview.dismiss(false);
+        AndroidUtilities.cancelRunOnUIThread(dismissSendPreview);
+        messageSendPreview = new MessageSendPreview(getContext(), resourcesProvider) {
+            @Override
+            protected void onEffectChange(long effectId) {
+                ChatActivityEnterView.this.setEffectId(effectId);
+                if (field != null) field.invalidate();
+            }
+        };
+        messageSendPreview.setOnDismissListener(di -> messageSendPreview = null);
+        // the field's text flies into the message, the preview's send button opens from the field's own
+        final org.telegram.ui.VoiceLive.VoiceFieldOverlay.MessageSendPreviewSource src = field != null ? field.createSendPreviewSource() : null;
+        final boolean[] sent = new boolean[1];
+        if (src != null) {
+            // once sent the source text is gone (as the composer's emptied field): the message flies into the chat from
+            // where the field's text was, nothing is drawn back there
+            messageSendPreview.setTextSource(new MessageSendPreview.TextSource() {
+                private final float[] origin = new float[4];
+                private boolean have;
+                @Override public void getTextOrigin(float[] out) {
+                    if (!sent[0] || !have) {
+                        src.getTextOrigin(origin);
+                        have = true;
+                    }
+                    System.arraycopy(origin, 0, out, 0, 4);
+                }
+                @Override public float getTextSize() { return src.getTextSize(); }
+                @Override public void setTextHidden(boolean hidden) { if (!sent[0]) src.setTextHidden(hidden); }
+                @Override public void drawText(Canvas canvas) { if (!sent[0]) src.drawText(canvas); }
+            });
+            messageSendPreview.setSendAnchor(src);
+        }
+
+        final TLRPC.TL_message message = new TLRPC.TL_message();
+        message.out = true;
+        message.peer_id = MessagesController.getInstance(currentAccount).getPeer(dialog_id);
+        message.from_id = MessagesController.getInstance(currentAccount).getPeer(UserConfig.getInstance(currentAccount).getClientUserId());
+        final CharSequence[] t = new CharSequence[]{ new SpannableStringBuilder(text) };
+        MessageObject.addLinks(true, t[0]);
+        message.entities.addAll(MediaDataController.getInstance(currentAccount).getEntities(t, true));
+        message.message = t[0].toString();
+        if (replyingMessageObject != null && !replyingMessageObject.isTopicMainMessage) {
+            final TLRPC.TL_messageReplyHeader reply_to = new TLRPC.TL_messageReplyHeader();
+            if (replyingTopMessage != null) {
+                reply_to.flags |= 2;
+                reply_to.reply_to_top_id = replyingTopMessage.getId();
+            }
+            reply_to.flags |= 16;
+            reply_to.reply_to_msg_id = replyingMessageObject.getId();
+            message.reply_to = reply_to;
+        }
+        final MessageObject messageObject = new MessageObject(currentAccount, message, false, false);
+        if (replyingMessageObject != null && !replyingMessageObject.isTopicMainMessage) {
+            messageObject.replyMessageObject = replyingMessageObject;
+        }
+        messageObject.sendPreview = true;
+        messageObject.isOutOwnerCached = true;
+        messageObject.type = MessageObject.TYPE_TEXT;
+        messageObject.generateLayout(null);
+        messageObject.notime = true;
+        final ArrayList<MessageObject> messages = new ArrayList<>();
+        messages.add(messageObject);
+        messageSendPreview.setMessageObjects(messages);
+
+        // sends the text through the composer once the voice is gone; the preview leaves as the message appears
+        // one send only: unlike the composer's (a second sendMessage finds the field empty), each run would put the
+        // text in again — a second tap while the preview leaves sent the message twice
+        final Utilities.Callback3<Boolean, Integer, Integer> send = (notify, date, repeat) -> {
+            if (sent[0]) return;
+            sent[0] = true;
+            sentFromPreview = System.currentTimeMillis();
+            handOff.run();
+            final long at = voiceLiveApply(text, () -> sendMessageInternal(notify, date, repeat, 0, true), 0, true);
+            dismissSendPreviewSent = date == 0;
+            AndroidUtilities.cancelRunOnUIThread(dismissSendPreview);
+            AndroidUtilities.runOnUIThread(dismissSendPreview, at + 500);
+        };
+        messageSendPreview.setSendButton(sendButton, true, v -> send.run(true, 0, 0));
+        if (dialog_id >= 0) {
+            messageSendPreview.allowEffectSelector(parentFragment);
+            messageSendPreview.setEffectId(effectId);
+        }
+
+        final ItemOptions options = ItemOptions.makeOptions(this, resourcesProvider, sendButton);
+        final boolean self = parentFragment != null && UserObject.isUserSelf(parentFragment.getCurrentUser());
+        if (parentFragment != null && parentFragment.canScheduleMessage()) {
+            options.add(R.drawable.msg_calendar2, getString(self ? R.string.SetReminder : R.string.ScheduleMessage), () -> {
+                AlertsCreator.createScheduleDatePickerDialog(parentActivity, parentFragment.getDialogId(), new AlertsCreator.ScheduleDatePickerDelegate() {
+                    @Override
+                    public void didSelectDate(boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
+                        send.run(notify, scheduleDate, scheduleRepeatPeriod);
+                    }
+                }, resourcesProvider);
+            });
+        }
+        if (!(self || slowModeTimer > 0 && !isInScheduleMode())) {
+            options.add(R.drawable.input_notify_off, getString(R.string.SendWithoutSound), () -> send.run(false, 0, 0));
+        }
+        options.setupSelectors();
+        messageSendPreview.setItemOptions(options);
+        messageSendPreview.show();
+    }
+
+    /** @return when the text lands in the field (ms from now); {@code sender} non-null: sent from there */
+    private long voiceLiveApply(String text, Runnable sender, long delayMs, boolean keyboard) {
+        // [VTT-CLIP-AWAY] user 11-25: the cancel's exit brought the clip back before the transcript landed (and Always-AI
+        // kept the text in the field while rewriting, the clip beside it): it stays away from here on
+        if (!TextUtils.isEmpty(text)) voiceLiveClipPending = true;
+        // [VOICE-LIVE-REVIEW] user 11-13: from a paused / previewed voice (after a style) Edit kept the voice and put no
+        // text in — the preview is deleted first (as the bin does), the field comes back, then the text goes in
+        if (!recordingAudioVideo && audioToSend != null) {
+            resetRecordedState();
+            delayMs = Math.max(delayMs, 420);
+        }
+        if (recordingAudioVideo || recordCircle != null && recordCircle.isSendButtonVisible()) {
+            millisecondsRecorded = 0;
+            dictCancelling = true;
+            try {
+                cancelRecordingAudioVideo();
+            } finally {
+                dictCancelling = false;
+            }
+        }
+        AndroidUtilities.runOnUIThread(() -> {
+            if (destroyed || messageEditText == null) return;
+            final Editable e = messageEditText.getText();
+            if (e == null) return;
+            final int len = e.length();
+            final String insert = (len > 0 && !Character.isWhitespace(e.charAt(len - 1)) ? " " : "") + text;
+            voiceLiveClipHidden = true;
+            voiceLiveClipPending = false;
+            e.insert(len, insert);
+            messageEditText.setSelection(e.length());
+            if (sender != null) {
+                sender.run();
+            } else {
+                if (keyboard) openKeyboard(); // [VOICE-FIELD] Enhance: no keyboard, as in the demo
+                // user 11-13: the paperclip came back with the cancelled voice's exit although the field now has text —
+                // once that exit is over, the composer's normal "has text" state takes over (no clip)
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (destroyed) return;
+                    checkSendButton(true);
+                }, 420);
+            }
+        }, delayMs); // [VOICE-LIVE-FLY] lands as the flying transcript reaches the field
+        return delayMs;
+    }
+
+    /** [VOICE-LIVE] a transcript put into the field: no paperclip (in the field or floating beside it) until it's emptied */
+    private boolean voiceLiveClipPending;
+
+    private boolean voiceLiveClipActive() {
+        if (voiceLiveClipPending) return true;
+        if (voiceLiveClipHidden && (messageEditText == null || messageEditText.length() == 0)) voiceLiveClipHidden = false;
+        return voiceLiveClipHidden;
+    }
+
+    /** [VOICE-PREVIEW-CLIP] the paperclip stays hidden while a voice is being recorded / previewed (the "preview ready"
+     *  send-button pass showed it under the send button for a few frames on pause) and over an inserted transcript; it
+     *  returns animated with the delete / send, as before */
+    private boolean attachHiddenBySend(boolean captionNearAttach) {
+        return SystemClock.uptimeMillis() < clipHoldUntil || captionNearAttach || audioToSend != null || isRecordingAudioVideo() || voiceLiveClipActive();
+    }
+
+    private org.telegram.ui.VoiceLive.VoiceLiveController ensureVoiceLive() {
+        if (voiceLive == null) {
+            voiceLive = new org.telegram.ui.VoiceLive.VoiceLiveController(getContext(), new org.telegram.ui.VoiceLive.VoiceLiveController.Host() {
+                @Override public ViewGroup getRoot() { return sizeNotifierLayout; }
+                @Override public View getComposerChild() {
+                    View v = ChatActivityEnterView.this;
+                    while (v != null && v.getParent() != sizeNotifierLayout) {
+                        v = v.getParent() instanceof View ? (View) v.getParent() : null;
+                    }
+                    return v;
+                }
+                @Override public float getInputTopInRoot() {
+                    final int[] a = new int[2], b = new int[2];
+                    ChatActivityEnterView.this.getLocationInWindow(a);
+                    sizeNotifierLayout.getLocationInWindow(b);
+                    return a[1] - b[1]; // the composer's top (a reply panel included)
+                }
+                @Override public boolean isRecordingVoice() { return voiceLiveRecording(); }
+                @Override public boolean isRecordLocked() { return ChatActivityEnterView.this.isRecordLocked(); }
+                @Override public int getAccentColor() {
+                    return getThemedColor(Theme.key_chat_messagePanelSend) | 0xFF000000;
+                }
+                @Override public int getCaretColor() { // [CARET-SEND] = the send circle's fill
+                    return getThemedColor(Theme.key_chat_messagePanelCursor) | 0xFF000000; // user 11-25: the composer's own caret blue
+                }
+                @Override public int getCurrentAccount() { return currentAccount; }
+                @Override public long getDialogId() { return dialog_id; }
+                @Override public Theme.ResourcesProvider getResourcesProvider() { return resourcesProvider; }
+                @Override public void applyEdit(String text, long delayMs) { voiceLiveApply(text, false, delayMs); }
+                @Override public void applySend(String text, long delayMs) { voiceLiveApply(text, true, delayMs); }
+                @Override public void showSendPreview(String text, Runnable handOff, org.telegram.ui.VoiceLive.VoiceFieldOverlay field) { voiceLiveSendPreview(text, handOff, field); }
+                @Override public Drawable getEffectEmoji() {
+                    if (effectId == 0) return null;
+                    if (voiceLiveEffectId != effectId) {
+                        voiceLiveEffectId = effectId;
+                        final TLRPC.TL_availableEffect fx = MessagesController.getInstance(currentAccount).getEffect(effectId);
+                        voiceLiveEffectEmoji = fx != null ? Emoji.getEmojiDrawable(fx.emoticon) : null;
+                    }
+                    return voiceLiveEffectEmoji;
+                }
+                @Override public boolean getFieldTextRect(android.graphics.RectF out) { // [VOICE-LIVE-FLY]
+                    if (messageEditText == null || messageEditText.getWidth() <= 0) return false;
+                    final int[] a = new int[2], b = new int[2];
+                    messageEditText.getLocationInWindow(a);
+                    sizeNotifierLayout.getLocationInWindow(b);
+                    final float x = a[0] - b[0], y = a[1] - b[1];
+                    out.set(x + messageEditText.getPaddingLeft(), y + messageEditText.getPaddingTop(),
+                        x + messageEditText.getWidth() - messageEditText.getPaddingRight(), y + messageEditText.getHeight() - messageEditText.getPaddingBottom());
+                    return true;
+                }
+                @Override public float getFieldTextSize() { return messageEditText != null ? messageEditText.getTextSize() : AndroidUtilities.dp(18); }
+                @Override public void showAiStylesMenu(org.telegram.ui.VoiceLive.VoiceLiveOverlay ov, org.telegram.messenger.Utilities.Callback<Object> onPick) { // [VOICE-LIVE-AI]
+                    if (!(parentFragment instanceof ChatActivity)) return;
+                    // the pill's content as a view laid exactly over the pill (invisible itself: the menu draws it)
+                    final android.graphics.RectF r = new android.graphics.RectF();
+                    ov.getEditPillRect(r);
+                    final View content = ov.createEditPillContent();
+                    final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) r.width(), (int) r.height());
+                    lp.gravity = Gravity.TOP | Gravity.LEFT;
+                    lp.leftMargin = (int) (r.left + ov.getLeft());
+                    lp.topMargin = (int) (r.top + ov.getTop());
+                    content.setAlpha(0f);
+                    sizeNotifierLayout.addView(content, lp);
+                    final org.telegram.ui.Components.ChannelMembershipMenu.PillGlass pill = new org.telegram.ui.Components.ChannelMembershipMenu.PillGlass() {
+                        @Override public View getGlassOwner() { return ov; }
+                        @Override public void getGlassRect(android.graphics.RectF out) { ov.getEditPillRect(out); }
+                        @Override public void setGlassHidden(boolean hidden) { ov.setEditPillHidden(hidden); }
+                    };
+                    content.post(() -> {
+                        final org.telegram.ui.Components.PillMenu menu = ((ChatActivity) parentFragment).createPillMenu(content, pill);
+                        if (menu == null) {
+                            AndroidUtilities.removeFromParent(content);
+                            return;
+                        }
+                        final int textColor = getThemedColor(Theme.key_actionBarDefaultSubmenuItem);
+                        for (org.telegram.ui.Dictation.DictationAi.Style st : ensureDictation().styleList()) {
+                            menu.addRow(org.telegram.ui.Dictation.DictationController.makeStyleRow(getContext(), st, textColor, currentAccount), 48, () -> onPick.run(st)); // user 11-13: roomier rows
+                        }
+                        menu.setOnClosed(() -> {
+                            AndroidUtilities.removeFromParent(content);
+                            voiceLiveMenuOpen = false;
+                            if (recordCircle != null) recordCircle.invalidate();
+                        });
+                        voiceLiveMenuOpen = true;
+                        if (recordCircle != null) recordCircle.invalidate();
+                        menu.setOnProgress(ov::setEditMenuProgress);
+                        final int[] cl = new int[2];
+                        ChatActivityEnterView.this.getLocationInWindow(cl);
+                        menu.setBottomLimit(cl[1]); // never over the composer / the recording bar
+                        menu.setMaxHeight(316); // [VOICE-LIVE] as voice-to-text's menus: they scroll past ~7 rows
+                        menu.show();
+                    });
+                }
+                @Override public void showLanguageMenu(org.telegram.ui.VoiceLive.VoiceLiveOverlay ov, java.util.List<CharSequence> names, int checked, java.util.List<org.telegram.ui.VoiceLive.VoiceLiveController.LangVariants> variants, org.telegram.messenger.Utilities.Callback<Integer> onPick) { // [VOICE-LIVE-LANG]
+                    if (!(parentFragment instanceof ChatActivity)) return;
+                    final android.graphics.RectF r = new android.graphics.RectF();
+                    ov.getLanguagePillRect(r);
+                    if (r.isEmpty()) return;
+                    final View content = ov.createLanguagePillContent();
+                    final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) r.width(), (int) r.height());
+                    lp.gravity = Gravity.TOP | Gravity.LEFT;
+                    lp.leftMargin = (int) (r.left + ov.getLeft());
+                    lp.topMargin = (int) (r.top + ov.getTop());
+                    content.setAlpha(0f);
+                    sizeNotifierLayout.addView(content, lp);
+                    final org.telegram.ui.Components.ChannelMembershipMenu.PillGlass pill = new org.telegram.ui.Components.ChannelMembershipMenu.PillGlass() {
+                        @Override public View getGlassOwner() { return ov; }
+                        @Override public void getGlassRect(android.graphics.RectF out) { ov.getLanguagePillRect(out); }
+                        @Override public void setGlassHidden(boolean hidden) { ov.setLanguagePillHidden(hidden); }
+                    };
+                    content.post(() -> {
+                        final org.telegram.ui.Components.PillMenu menu = ((ChatActivity) parentFragment).createPillMenu(content, pill);
+                        if (menu == null) {
+                            AndroidUtilities.removeFromParent(content);
+                            return;
+                        }
+                        final int textColor = getThemedColor(Theme.key_actionBarDefaultSubmenuItem);
+                        for (int i = 0; i < names.size(); i++) {
+                            final int index = i;
+                            final org.telegram.ui.VoiceLive.VoiceLiveController.LangVariants v = variants != null && i < variants.size() ? variants.get(i) : null;
+                            if (v == null) {
+                                menu.addRow(org.telegram.ui.Dictation.DictationController.makeCheckRow(getContext(), names.get(i), textColor, i == checked), 44, () -> onPick.run(index));
+                                continue;
+                            }
+                            // [ASR-VARIANTS] "Uzbek (Latin) ›": its variants on a second page
+                            final View row = org.telegram.ui.Dictation.DictationController.makeCheckRow(getContext(), names.get(i), v.subtitle, textColor, i == checked);
+                            menu.addRow(row, org.telegram.ui.Dictation.DictationController.SUBTITLE_ROW_DP, null);
+                            row.setOnClickListener(x -> {
+                                final java.util.ArrayList<View> rows = new java.util.ArrayList<>();
+                                final java.util.ArrayList<Runnable> actions = new java.util.ArrayList<>();
+                                for (int j = 0; j < v.names.size(); j++) {
+                                    final int vj = j;
+                                    rows.add(org.telegram.ui.Dictation.DictationController.makeCheckRow(getContext(), v.names.get(j), textColor, j == v.checked));
+                                    actions.add(() -> v.onPick.run(vj));
+                                }
+                                menu.openPage(rows, actions, 44);
+                            });
+                        }
+                        menu.setOnClosed(() -> AndroidUtilities.removeFromParent(content));
+                        final int[] cl = new int[2];
+                        ChatActivityEnterView.this.getLocationInWindow(cl);
+                        menu.setBottomLimit(cl[1]); // never over the composer / the recording bar
+                        menu.setMaxHeight(316); // [VOICE-LIVE] as voice-to-text's menus: they scroll past ~7 rows
+                        menu.show();
+                    });
+                }
+                @Override public void showFieldLanguageMenu(org.telegram.ui.VoiceLive.VoiceFieldOverlay f, java.util.List<CharSequence> names, int checked, java.util.List<org.telegram.ui.VoiceLive.VoiceLiveController.LangVariants> variants, org.telegram.messenger.Utilities.Callback<Integer> onPick, Runnable onSettings) { // [VOICE-FIELD-LANG]
+                    final android.graphics.RectF r = new android.graphics.RectF();
+                    f.getLanguagePillRect(r);
+                    if (r.isEmpty() || sizeNotifierLayout == null) return;
+                    final FrameLayout box = new FrameLayout(getContext());
+                    sizeNotifierLayout.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                    // [VOICE-FIELD-LANG-MORPH] user 11-24: the menu grew out of an invisible stand-in while the real pill (drawn by
+                    // the field) stayed — it read as a popup flying out over the pill and back. The stand-in now hands the
+                    // morph's fade to the pill itself: the pill dissolves into the growing glass and returns as it folds
+                    final View anchor = new View(getContext()) {
+                        @Override
+                        public void setAlpha(float alpha) {
+                            super.setAlpha(alpha);
+                            f.setLanguagePillAlpha(alpha);
+                        }
+                    };
+                    box.addView(anchor, new FrameLayout.LayoutParams((int) r.width(), (int) r.height(), Gravity.TOP | Gravity.LEFT));
+                    box.post(() -> {
+                        final int[] fo = new int[2], bo = new int[2];
+                        f.getLocationInWindow(fo);
+                        box.getLocationInWindow(bo);
+                        final FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) anchor.getLayoutParams();
+                        lp.leftMargin = Math.round(r.left + fo[0] - bo[0]);
+                        lp.topMargin = Math.round(r.top + fo[1] - bo[1]);
+                        anchor.setLayoutParams(lp);
+                        anchor.post(() -> {
+                            final org.telegram.ui.Gifts.GiftMarketMorphMenu menu = new org.telegram.ui.Gifts.GiftMarketMorphMenu(getContext(), anchor, resourcesProvider, c -> {
+                                final int[] b2 = new int[2], s2 = new int[2];
+                                box.getLocationInWindow(b2);
+                                sizeNotifierLayout.getLocationInWindow(s2);
+                                c.save();
+                                c.translate(s2[0] - b2[0], s2[1] - b2[1]);
+                                final Drawable bg = sizeNotifierLayout.getBackgroundImage();
+                                if (bg != null) bg.draw(c);
+                                final View list = parentFragment != null ? parentFragment.getChatListView() : null;
+                                if (list != null && list.getWidth() > 0) {
+                                    c.translate(list.getX(), list.getY());
+                                    list.draw(c);
+                                }
+                                c.restore();
+                            });
+                            menu.setGrowUp(true).setGrowFromAnchor(true).setMinWidth(220).setAnchorFill(0); // grows out of the pill (the pill fades into it; a stand-in plate flashed on close)
+                            menu.setMorphGlass(createGlass(menu)); // [MENU-ONE-GLASS] the pill's own glass grows into the menu
+                            menu.setAnchorContent((cv, a) -> { // the pill's own label, drawn on the one glass (no field copy under it)
+                                final int[] mo = new int[2], fo2 = new int[2];
+                                menu.getLocationInWindow(mo);
+                                f.getLocationInWindow(fo2);
+                                cv.save();
+                                cv.translate(fo2[0] - mo[0], fo2[1] - mo[1]);
+                                f.drawLanguagePillContent(cv, a);
+                                cv.restore();
+                            });
+                            menu.setAnchorSync(() -> { // [MENU-ANCHOR-SYNC] user 11-25: the field grew with new text while the menu
+                                // was open, the fold landed on the pill's OLD place and jumped to the new one: follow the real pill
+                                final android.graphics.RectF pr = new android.graphics.RectF();
+                                f.getLanguagePillRect(pr);
+                                if (pr.isEmpty()) return;
+                                final int[] fo3 = new int[2], bo3 = new int[2];
+                                f.getLocationInWindow(fo3);
+                                box.getLocationInWindow(bo3);
+                                final int l = Math.round(pr.left + fo3[0] - bo3[0]), t = Math.round(pr.top + fo3[1] - bo3[1]);
+                                final int w = Math.round(pr.width()), h = Math.round(pr.height());
+                                if (anchor.getLeft() == l && anchor.getTop() == t && anchor.getWidth() == w && anchor.getHeight() == h) return;
+                                final FrameLayout.LayoutParams alp = (FrameLayout.LayoutParams) anchor.getLayoutParams();
+                                alp.leftMargin = l; alp.topMargin = t; alp.width = w; alp.height = h; // for a later layout pass
+                                anchor.layout(l, t, l + w, t + h); // now: the fold reads it this frame
+                            });
+                            f.setLanguageMenuUp(true);
+                            final int textColor = getThemedColor(Theme.key_windowBackgroundWhiteBlackText);
+                            // the languages scroll within the room above the pill (11 of them didn't fit)
+                            // the room in the menu's own frame: from its top (8 dp margin) to the pill (8 dp gap), less the
+                            // column's padding (6 + 6)
+                            final int room = lp.topMargin - dp(8 + 8 + 12);
+                            // user 11-14: at most 6.5 languages tall — the half row shows the list scrolls
+                            int rowsH = 0; // [ASR-VARIANTS] a language with variants is a taller row (its variant under the name)
+                            for (int i = 0; i < names.size(); i++) {
+                                rowsH += dp(variants != null && i < variants.size() && variants.get(i) != null ? org.telegram.ui.Dictation.DictationController.SUBTITLE_ROW_DP : 44);
+                            }
+                            // [MENU-OVERLAP] user 11-25: with the keyboard up there was room for ~2 rows above the pill: the menu
+                            // may then span from under the header down to the composer, over the recognised text
+                            final int[] bo4 = new int[2], eo4 = new int[2];
+                            box.getLocationInWindow(bo4);
+                            ChatActivityEnterView.this.getLocationInWindow(eo4);
+                            int topLimit = dp(8);
+                            if (parentFragment != null && parentFragment.getActionBar() != null) {
+                                final int[] ao = new int[2];
+                                parentFragment.getActionBar().getLocationInWindow(ao);
+                                topLimit = ao[1] - bo4[1] + parentFragment.getActionBar().getHeight() + dp(8);
+                            }
+                            final int bottomLimit = eo4[1] - bo4[1] - dp(8);
+                            final int roomAll = bottomLimit - topLimit - dp(12);
+                            final boolean overlap = room < dp(44 * 4.5f) && roomAll > room;
+                            if (overlap) menu.setOverlapRange(topLimit, bottomLimit);
+                            final int listH = Math.min(Math.min(rowsH, dp(44 * 6.5f)), Math.max(dp(44) * 3, overlap ? roomAll : room));
+                            final android.widget.ScrollView sv = new android.widget.ScrollView(getContext());
+                            // [LANG-MENU-EDGE] user 11-25: the menu's 6 dp top / bottom padding sat OUTSIDE this list, so the
+                            // rows were cut on a line 6 dp inside the menu: the list fills the menu, the 6 dp is its own padding
+                            sv.setPadding(0, dp(6), 0, dp(6));
+                            sv.setClipToPadding(false);
+                            sv.setVerticalScrollBarEnabled(false);
+                            sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                            // the menu itself sits in a scroll view: the languages' drags are this list's, never the menu's
+                            // (it moved the whole menu — Settings too — by a few px and the list didn't scroll)
+                            sv.setOnTouchListener((v, ev) -> {
+                                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
+                                return false;
+                            });
+                            final android.widget.LinearLayout col = new android.widget.LinearLayout(getContext());
+                            col.setOrientation(android.widget.LinearLayout.VERTICAL);
+                            for (int i = 0; i < names.size(); i++) {
+                                final int index = i;
+                                final org.telegram.ui.VoiceLive.VoiceLiveController.LangVariants vr = variants != null && i < variants.size() ? variants.get(i) : null;
+                                final View row = org.telegram.ui.Dictation.DictationController.makeCheckRow(getContext(), names.get(i), vr != null ? vr.subtitle : null, textColor, i == checked);
+                                row.setBackground(Theme.createSelectorDrawable(Theme.multAlpha(textColor, .08f), Theme.RIPPLE_MASK_ALL));
+                                if (vr == null) {
+                                    row.setOnClickListener(v -> menu.close(() -> onPick.run(index)));
+                                } else { // [ASR-VARIANTS] "Uzbek (Latin) ›": its variants on a second page
+                                    row.setOnClickListener(v -> {
+                                        final java.util.ArrayList<View> rows = new java.util.ArrayList<>();
+                                        final java.util.ArrayList<Runnable> actions = new java.util.ArrayList<>();
+                                        for (int j = 0; j < vr.names.size(); j++) {
+                                            final int vj = j;
+                                            rows.add(org.telegram.ui.Dictation.DictationController.makeCheckRow(getContext(), vr.names.get(j), textColor, j == vr.checked));
+                                            actions.add(() -> vr.onPick.run(vj));
+                                        }
+                                        menu.openPage(rows, actions, 44);
+                                    });
+                                }
+                                col.addView(row, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(vr != null ? org.telegram.ui.Dictation.DictationController.SUBTITLE_ROW_DP : 44)));
+                            }
+                            sv.addView(col);
+                            // user 11-14: the languages scroll
+                            final FrameLayout listBox = new FrameLayout(getContext());
+                            listBox.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                            menu.addRow(listBox, Math.round(listH / AndroidUtilities.density) + 12, null);
+                            listBox.setBackground(null);
+                            if (listBox.getParent() instanceof View) ((View) listBox.getParent()).setPadding(0, 0, 0, 0); // [LANG-MENU-EDGE]
+                            if (checked > 0) sv.post(() -> sv.scrollTo(0, Math.max(0, checked * dp(44) - listH / 2)));
+                            // user 11-19: no Settings row here any more (the ⚙ beside the pill opens them)
+                            voiceLangMenu = menu; // [LANG-MENU-BACK] the chat's Back closes it (focus stays with the recorder while live)
+                            menu.setOnClosed(() -> { if (voiceLangMenu == menu) voiceLangMenu = null; f.setLanguagePillAlpha(1f); f.setLanguageMenuUp(false); AndroidUtilities.removeFromParent(box); });
+                            box.addView(menu, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                            // [VOICE-FIELD-LANG-BACK] user 11-24: Back went to the chat (a "Discard voice message?" dialog over the
+                            // open menu): the menu takes focus, Back closes a page / the menu
+                            menu.setFocusableInTouchMode(true);
+                            menu.setOnKeyListener((kv, keyCode, event) -> {
+                                if (keyCode != KeyEvent.KEYCODE_BACK) return false;
+                                if (event.getAction() == KeyEvent.ACTION_UP && !menu.closePage()) menu.close(null);
+                                return true;
+                            });
+                            menu.requestFocus();
+                            menu.open();
+                        });
+                    });
+                }
+                @Override public void openSpeechSettings() {
+                    if (parentFragment != null) parentFragment.presentFragment(new org.telegram.ui.Dictation.SpeechSettingsActivity());
+                }
+                @Override public void pauseRecording() { // [VOICE-LIVE-REVIEW] as the pause pill does
+                    if (!recordingAudioVideo || MediaController.getInstance().isRecordingPaused()) return;
+                    if (recordCircle != null && recordCircle.isSendButtonVisible()) calledRecordRunnable = true;
+                    MediaController.getInstance().toggleRecordingPause(voiceOnce);
+                    delegate.needStartRecordAudio(0);
+                    if (slideText != null) slideText.setEnabled(false);
+                }
+                @Override public float getPauseCenterYInRoot() {
+                    if (controlsView == null || pauseRect.isEmpty() || controlsView.getVisibility() != View.VISIBLE) return -1;
+                    final int[] a = new int[2], b = new int[2];
+                    controlsView.getLocationInWindow(a);
+                    sizeNotifierLayout.getLocationInWindow(b);
+                    return a[1] - b[1] + pauseRect.centerY();
+                }
+                @Override public boolean hasVoiceDraft() {
+                    return recordingAudioVideo || audioToSend != null || MediaController.getInstance().isRecordingAudio();
+                }
+                @Override public android.graphics.drawable.Drawable styleIcon(Object style) {
+                    if (!(style instanceof org.telegram.ui.Dictation.DictationAi.Style)) return null;
+                    final org.telegram.ui.Dictation.DictationAi.Style st = (org.telegram.ui.Dictation.DictationAi.Style) style;
+                    if (st.emojiId != 0) return AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_KEYBOARD, st.emojiId);
+                    if (st.enhance) {
+                        final org.telegram.ui.Components.AiButtonDrawable d = new org.telegram.ui.Components.AiButtonDrawable(getContext());
+                        d.setColorFilter(new PorterDuffColorFilter(Theme.isCurrentThemeDark() ? 0xFFFFFFFF : getThemedColor(Theme.key_windowBackgroundWhiteBlackText), PorterDuff.Mode.SRC_IN));
+                        return d;
+                    }
+                    return null;
+                }
+                @Override public String styleTitle(Object style) {
+                    return style instanceof org.telegram.ui.Dictation.DictationAi.Style ? ((org.telegram.ui.Dictation.DictationAi.Style) style).title() : null;
+                }
+                @Override public void runAiStyle(Object style, String src, org.telegram.messenger.Utilities.Callback<String> done) {
+                    if (!(style instanceof org.telegram.ui.Dictation.DictationAi.Style)) { done.run(null); return; }
+                    ensureDictation().runStyle((org.telegram.ui.Dictation.DictationAi.Style) style, src, done);
+                }
+                // ---- [VOICE-FIELD]
+                @Override public boolean isVoicePaused() {
+                    return MediaController.getInstance().isRecordingPaused() || audioToSend != null;
+                }
+                @Override public boolean getFieldFrame(android.graphics.RectF out, boolean paused) {
+                    if (sizeNotifierLayout == null || getWidth() <= 0) return false;
+                    final int[] a = new int[2], b = new int[2];
+                    ChatActivityEnterView.this.getLocationInWindow(a);
+                    sizeNotifierLayout.getLocationInWindow(b);
+                    final float x = a[0] - b[0], y = a[1] - b[1];
+                    if (paused) {
+                        // user 11-14: paused, the field takes the composer's full width (as the preview row below: the
+                        // bin's left edge … the send button's right edge); the mic rises above it, beside Enhance
+                        // user 11-14: exactly the preview row's visible island = this view's own bounds (it's laid out inset
+                        // already: 21 … 1059 of 1080 px on the device; an extra inset made the field narrower)
+                        final float inset = 0;
+                        out.set(x + inset, 0, x + getWidth() - inset, y); // user 11-14: 2 dp closer still
+                        return out.width() > dp(80);
+                    }
+                    float right = x + getWidth() - dp(64);
+                    if (controlsView != null && !pauseRect.isEmpty() && controlsView.getVisibility() == View.VISIBLE) {
+                        final int[] c = new int[2];
+                        controlsView.getLocationInWindow(c);
+                        right = c[0] - b[0] + pauseRect.left - dp(8);
+                    }
+                    // user 11-14: 6 dp closer to the recording / audio island; the left edge = the composer's from the start
+                    // (as when paused), so a pause only widens it to the right
+                    out.set(x, 0, right, y);
+                    return out.width() > dp(80);
+                }
+                @Override public org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable createGlass(View owner) {
+                    final org.telegram.ui.Components.chat.ChatInputViewsContainer c = findInputViewsContainer();
+                    if (newVoiceGlassFactory == null || c == null || c.blurredBackgroundDrawable == null || c.blurredBackgroundDrawable.getColorProvider() == null) return null;
+                    return newVoiceGlassFactory.create(owner, c.blurredBackgroundDrawable.getColorProvider());
+                }
+                @Override public boolean getTrim(float[] out) {
+                    if (audioTimelineView == null || audioToSend == null || audioTimelineView.getVisibility() != View.VISIBLE) return false;
+                    out[0] = audioTimelineView.getAudioLeft();
+                    out[1] = audioTimelineView.getAudioRight();
+                    out[2] = audioTimelineView.isTrimming() ? 1 : 0;
+                    return true;
+                }
+                @Override public void setFieldMicLine(float cy, float k) { setVoiceFieldMicLine(cy, k); }
+                @Override public void setFieldMicFade(float a) { // [VF-MIC-LEAVE]
+                    if (Math.abs(vfMicFade - a) < .002f) return;
+                    vfMicFade = a;
+                    if (controlsView != null && !Float.isNaN(vfMicFade)) controlsView.setAlpha(vfMicAlpha * vfMicFade);
+                }
+                @Override public float getScrimDim() { return parentFragment != null ? parentFragment.getScrimDim() : 0f; } // [VOICE-FIELD-SCRIM]
+                @Override public boolean isChatCovered() { // [VOICE-FIELD-COVER] the message menu, a dialog or a sheet is up
+                    if (parentFragment == null) return false;
+                    if (parentFragment.scrimPopupWindow != null) return true;
+                    final android.app.Dialog d = parentFragment.getVisibleDialog();
+                    return d != null && d.isShowing();
+                }
+                @Override public void showFieldStylesMenu(org.telegram.ui.VoiceLive.VoiceFieldOverlay f, org.telegram.messenger.Utilities.Callback<Object> onPick) {
+                    // user 11-14: the first VTT's own styles menu — glass grown out of the Enhance pill, upwards over the
+                    // chat (the pill stays visible below it); an invisible anchor sits exactly on the pill
+                    final android.graphics.RectF r = new android.graphics.RectF();
+                    f.getPillRect(r);
+                    if (r.isEmpty() || sizeNotifierLayout == null) return;
+                    // the root lays its children out its own way: the anchor and the menu live in a plain full-size frame
+                    final FrameLayout box = new FrameLayout(getContext());
+                    sizeNotifierLayout.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                    final View anchor = new View(getContext()) { // [MENU-FROM-ANCHOR] the morph's fade goes to the real pill
+                        @Override
+                        public void setAlpha(float alpha) {
+                            super.setAlpha(alpha);
+                            f.setPillAlpha(alpha);
+                        }
+                    };
+                    box.addView(anchor, new FrameLayout.LayoutParams((int) r.width(), (int) r.height(), Gravity.TOP | Gravity.LEFT));
+                    box.post(() -> {
+                        final int[] fo = new int[2], bo = new int[2];
+                        f.getLocationInWindow(fo);
+                        box.getLocationInWindow(bo);
+                        final FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) anchor.getLayoutParams();
+                        lp.leftMargin = Math.round(r.left + fo[0] - bo[0]);
+                        lp.topMargin = Math.round(r.top + fo[1] - bo[1]);
+                        anchor.setLayoutParams(lp);
+                        anchor.post(() -> ensureDictation().showStylesMenu(box, anchor, c -> {
+                            final int[] b2 = new int[2], s2 = new int[2];
+                            box.getLocationInWindow(b2);
+                            sizeNotifierLayout.getLocationInWindow(s2);
+                            c.save();
+                            c.translate(s2[0] - b2[0], s2[1] - b2[1]);
+                            final Drawable bg = sizeNotifierLayout.getBackgroundImage();
+                            if (bg != null) bg.draw(c);
+                            final View list = parentFragment != null ? parentFragment.getChatListView() : null;
+                            if (list != null && list.getWidth() > 0) {
+                                c.translate(list.getX(), list.getY());
+                                list.draw(c);
+                            }
+                            c.restore();
+                        }, st -> onPick.run(st), () -> { f.setPillAlpha(1f); AndroidUtilities.removeFromParent(box); }));
+                    });
+                }
+                @Override public boolean enhanceAllowed() {
+                    return parentFragment == null || !parentFragment.isSecretChat();
+                }
+                @Override public Object enhanceStyle() {
+                    final java.util.ArrayList<org.telegram.ui.Dictation.DictationAi.Style> l = ensureDictation().styleList();
+                    return l.isEmpty() ? org.telegram.ui.Dictation.DictationAi.ENHANCE : l.get(0);
+                }
+                @Override public void applyEditWithStyle(String text, long delayMs0, Object style) {
+                    // [VOICE-FIELD] from the paused preview the text lands later (the preview is deleted first): the style
+                    // waits for it (it ran on an empty field)
+                    final long delayMs = voiceLiveApply(text, false, delayMs0, false);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (destroyed || !(style instanceof org.telegram.ui.Dictation.DictationAi.Style)) return;
+                        ensureDictation().adopt((org.telegram.ui.Dictation.DictationAi.Style) style);
+                    }, delayMs + 60);
+                }
+            });
+        }
+        return voiceLive;
+    }
+
+    // ---------------------------------------------------------------- [DICT-VOICE]
+
+    /** [DICT-HOLD] Voice forbidden here: the hold-to-dictate button only while {@link org.telegram.ui.Dictation.Dictation#canReplaceVoice}
+     *  holds (the speech_to_text app config — Premium for "premium" — and a server model for a keyboard language), else
+     *  the disabled mic and its hint. Asked again when Premium or the app config changes and on each press; never in the
+     *  middle of a dictation (the next press asks). */
+    private void dictRefreshHoldMode() {
+        if (!dictVoiceForbidden || destroyed || recordingAudioVideo || dictation != null && dictation.isActive()) return;
+        final boolean hold = sendPlainEnabled && !isLiveComment && org.telegram.ui.Dictation.Dictation.canReplaceVoice(getContext());
+        if (hold != dictHoldMode) dictModelsChanged.run();
+    }
+
+    /** press on the dictation button: the recording UI (circle, lock, pause, slide to cancel) without recording any
+     *  voice; the dictation listens itself and writes into the field, which stays visible */
+    private void startDictRecording() {
+        dictSetPaused(false, false);
+        startedDraggingX = -1;
+        recordingAudioVideo = true;
+        updateRecordInterface(RECORD_STATE_ENTER, true);
+        dictPinRecordPanel();
+        if (recordCircle != null) recordCircle.showWaves(true, true);
+        if (recordDot != null) recordDot.enterAnimation = false;
+        audioVideoButtonContainer.getParent().requestDisallowInterceptTouchEvent(true);
+        ensureDictation().startEmbedded();
+    }
+
+    /** the recording UI goes quietly (no trash, as when dictation takes a recording over) */
+    private void dictRecordingEndUi() {
+        if (!recordingAudioVideo && (recordCircle == null || !recordCircle.isSendButtonVisible())) return;
+        recordingAudioVideo = false;
+        millisecondsRecorded = 0;
+        dictCancelling = true;
+        try {
+            updateRecordInterface(RECORD_STATE_CANCEL, true);
+        } finally {
+            dictCancelling = false;
+        }
+        // the field got its text while "recording" (checkSendButton waits for that to end): mic → send now
+        AndroidUtilities.runOnUIThread(() -> {
+            if (!destroyed && !recordingAudioVideo) checkSendButton(true);
+        }, 120);
+    }
+
+    /** [DICT-VOICE] over a multi-line field the recording's bin sits on the bottom line, where the smiley is (a voice
+     *  recording keeps its own top placement) */
+    private void dictPinRecordPanel() {
+        if (recordPanel == null || !(recordPanel.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        final FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) recordPanel.getLayoutParams();
+        final int g = dictHold() ? Gravity.BOTTOM : Gravity.NO_GRAVITY;
+        if (lp.gravity != g) {
+            lp.gravity = g;
+            recordPanel.setLayoutParams(lp);
+        }
+    }
+
+    /** [DICT-VOICE] dictating: the field's right margin that ends the text a little before the record circle (41 dp around the
+     *  mic button, and its waves) — the right buttons are hidden then, but the circle is wider than the send button */
+    private int dictCircleMargin() {
+        final View parent = messageEditText == null ? null : (View) messageEditText.getParent();
+        if (parent == null || parent.getWidth() == 0 || audioVideoButtonContainer == null || audioVideoButtonContainer.getWidth() == 0) {
+            return dp(28);
+        }
+        final int[] p = new int[2], b = new int[2];
+        parent.getLocationInWindow(p);
+        audioVideoButtonContainer.getLocationInWindow(b);
+        final float circleLeft = b[0] - audioVideoButtonContainer.getTranslationX() + audioVideoButtonContainer.getWidth() / 2f - dpf2(41) - dp(8);
+        return Math.max(dp(2), Math.round(p[0] + parent.getWidth() - circleLeft));
+    }
+
+    /** [DICT-VOICE] the embedded dictation writes into the field during the recording UI */
+    private boolean dictTypingIntoField() {
+        return dictHoldMode && dictation != null && dictation.isEmbedded();
+    }
+
+    // ⏸ while locked: listening stops but the recording UI stays (its pause pill turns into the mic, as a paused voice);
+    // 🎤 goes on listening, the new words after the text
+    private boolean dictPaused;
+    private float dictPausedT;
+    private android.animation.ValueAnimator dictPausedAnimator;
+
+    private void dictTogglePause() {
+        if (!recordingAudioVideo) return;
+        if (!dictPaused) {
+            if (messageEditText == null || messageEditText.length() == 0) {
+                // nothing heard yet: no resume mic left hanging over an empty field — it ends as a release with nothing does
+                dictRecordingStop();
+                return;
+            }
+            dictSetPaused(true, true);
+            if (dictation != null) dictation.stopEmbedded();
+        } else {
+            dictSetPaused(false, true);
+            ensureDictation().startEmbedded();
+        }
+        try {
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+        } catch (Exception ignore) {}
+    }
+
+    private void dictSetPaused(boolean paused, boolean animated) {
+        if (dictPausedAnimator != null) {
+            dictPausedAnimator.cancel();
+            dictPausedAnimator = null;
+        }
+        dictPaused = paused;
+        if (recordCircle != null && recordingAudioVideo && paused) recordCircle.setAmplitude(0);
+        if (!animated) {
+            dictPausedT = paused ? 1f : 0f;
+            if (controlsView != null) controlsView.invalidate();
+            if (recordCircle != null) recordCircle.invalidate();
+            return;
+        }
+        dictPausedAnimator = android.animation.ValueAnimator.ofFloat(dictPausedT, paused ? 1f : 0f);
+        dictPausedAnimator.addUpdateListener(a -> {
+            dictPausedT = (float) a.getAnimatedValue();
+            if (controlsView != null) controlsView.invalidate();
+            if (recordCircle != null) recordCircle.invalidate();
+        });
+        dictPausedAnimator.setDuration(220);
+        dictPausedAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+        dictPausedAnimator.start();
+    }
+
+    /** the recording UI is leaving: no longer paused, but it keeps the paused look on its way out (the resume mic, the
+     *  small circle, no waves) — snapping back to ⏸ and the big circle for the exit read as a glitch; the next start resets it */
+    private void dictEndPaused() {
+        if (dictPausedAnimator != null) {
+            dictPausedAnimator.cancel();
+            dictPausedAnimator = null;
+        }
+        if (!recordingAudioVideo) {
+            dictSetPaused(false, false);
+            return;
+        }
+        if (dictPaused) {
+            dictPausedT = 1f;
+            sendAppearSuppressUntil = SystemClock.uptimeMillis() + 1500; // the circle already is the send button: no fly-in
+        }
+        dictPaused = false;
+    }
+
+    /** lifted / ⏸: listening stops, the text stays in the field with Enhance and the bin (nothing heard → nothing) */
+    private void dictRecordingStop() {
+        dictEndPaused();
+        // the text stays: the row's bin becomes the smiley slot's bin in place — the slot is at full size from this frame
+        // (the exit would grow it from 0 while the dot vanishes: bin → smiley → bin)
+        if (dictation != null) dictation.stopEmbedded();
+        if (messageEditText != null && messageEditText.length() > 0) {
+            EMOJI_BUTTON_SCALE.set(emojiButton, 1f);
+            EMOJI_BUTTON_ALPHA.set(emojiButton, emojiButtonRestricted ? 0.5f : 1f);
+        }
+        // the text stays, so the send button comes next: the attach / scheduled buttons don't come back for a moment in between
+        dictRightStayHidden = recordingAudioVideo && messageEditText != null && messageEditText.length() > 0;
+        try {
+            dictRecordingEndUi();
+        } finally {
+            dictRightStayHidden = false;
+        }
+        if (emojiButton != null) emojiButton.invalidate();
+    }
+
+    /** the locked circle: the text goes as a message now (paused: what the field holds) */
+    private void dictVoiceSend() {
+        dictEndPaused();
+        dictRecordingEndUi();
+        if (dictation != null && dictation.isListening()) {
+            dictation.sendEmbedded();
+        } else if (messageEditText != null && messageEditText.length() > 0) {
+            sendMessage();
+        }
+    }
+
+    /** the locked circle's press: 0 — none, 1 — held (a lift sends), 2 — the long press fired (the rest of the touch is swallowed) */
+    private int dictSendPress;
+    /** [DICT-VOICE] the recording UI leaves with the text kept in the field: its exit doesn't bring the right buttons back */
+    private boolean dictRightStayHidden;
+    private int dictSendOptionsTries;
+    /** the locked circle held: listening stops and the text stays, as on ⏸ / a lift — then the send button's own options */
+    private final Runnable dictSendLongPress = () -> {
+        if (dictSendPress != 1 || destroyed) return;
+        dictSendPress = 2;
+        if (!recordingAudioVideo) return; // the recording UI went meanwhile (the bin, a restriction)
+        dictRecordingStop();
+        dictSendOptionsTries = 0;
+        AndroidUtilities.cancelRunOnUIThread(this.dictSendOptions);
+        AndroidUtilities.runOnUIThread(this.dictSendOptions, 150);
+    };
+    /** the options open over the native send button: once it stands in place and the last words have landed */
+    private final Runnable dictSendOptions = new Runnable() {
+        @Override
+        public void run() {
+            if (destroyed || recordingAudioVideo || messageEditText == null || sendButton == null) return;
+            final boolean listening = dictation != null && dictation.isListening();
+            if (!listening && messageEditText.length() == 0) return; // nothing was heard
+            final boolean ready = !listening && sendButton.getVisibility() == VISIBLE && sendButton.getAlpha() >= 0.99f
+                && sendButtonContainer.getVisibility() == VISIBLE && runningAnimation == null;
+            if (ready) {
+                onSendLongClick(sendButton);
+            } else if (++dictSendOptionsTries < 40) {
+                AndroidUtilities.runOnUIThread(this, 50);
+            }
+        }
+    };
+
+    /** the bin while locked: the dictated words go, with the recording's own cancel */
+    private void dictVoiceDiscard() {
+        dictEndPaused();
+        if (dictation != null && dictation.isListening()) {
+            dictation.cancelEmbedded();
+        } else if (dictation != null && dictation.isEmbedded()) { // paused: the text it left goes too
+            if (messageEditText != null) messageEditText.setText("");
+            dictation.finishAll();
+        }
+        if (recordingAudioVideo) {
+            recordingAudioVideo = false;
+            millisecondsRecorded = 0;
+            updateRecordInterface(RECORD_STATE_CANCEL, true);
+        }
+    }
+
+    private android.animation.ValueAnimator dictTrashAnimator;
+    private boolean dictTrashLeaving;
+
+    /** the bin tapped: the text fades out as the bin shrinks away, then the field clears and the smiley grows back */
+    private void dictTrashTap() {
+        if (dictTrashAnimator != null) return;
+        dictTrashLeaving = true;
+        final float baseAlpha = emojiButtonRestricted ? 0.5f : 1f;
+        dictTrashAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        dictTrashAnimator.addUpdateListener(a -> {
+            final float t = (float) a.getAnimatedValue();
+            if (messageEditText != null) messageEditText.setAlpha(1f - t);
+            EMOJI_BUTTON_SCALE.set(emojiButton, lerp(1f, .6f, t));
+            EMOJI_BUTTON_ALPHA.set(emojiButton, baseAlpha * (1f - t));
+        });
+        dictTrashAnimator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                dictTrashAnimator = null;
+                dictTrashLeaving = false;
+                if (destroyed) return;
+                if (messageEditText != null) {
+                    messageEditText.setText("");
+                    messageEditText.setAlpha(1f);
+                }
+                if (dictation != null) dictation.finishAll();
+                emojiButton.invalidate();
+                // the smiley in its place: 60 % → 100 %, fading in
+                final android.animation.ValueAnimator in = android.animation.ValueAnimator.ofFloat(0f, 1f);
+                in.addUpdateListener(a -> {
+                    final float t = (float) a.getAnimatedValue();
+                    EMOJI_BUTTON_SCALE.set(emojiButton, lerp(.6f, 1f, t));
+                    EMOJI_BUTTON_ALPHA.set(emojiButton, baseAlpha * t);
+                });
+                in.setDuration(200);
+                in.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+                in.start();
+            }
+        });
+        dictTrashAnimator.setDuration(180);
+        dictTrashAnimator.setInterpolator(CubicBezierInterpolator.EASE_IN);
+        dictTrashAnimator.start();
+    }
+
+    /** [DICT-VOICE] the dictated text waits in the field (after the recording UI): the bin stands where the smiley is */
+    private boolean dictTrashShown() {
+        if (dictTrashLeaving) return true; // still the bin while it shrinks away
+        return dictHoldMode && dictation != null && dictation.isEmbedded() && !recordingAudioVideo
+            && (dictation.isListening() ? dictation.isFinishing() : true) && messageEditText != null && messageEditText.length() > 0;
+    }
+
+    private RLottieDrawable dictTrashBin;
+    private final float[] dictDotC = new float[2], dictEmojiC = new float[2];
+    private final int[] dictLoc = new int[2];
+
+    /** {@code v}'s laid-out centre in window coordinates (its own scale ignored: the record dot is at 0 by then) */
+    private boolean dictLayoutCenterInWindow(View v, float[] out) {
+        if (v == null || v.getWidth() <= 0 || !(v.getParent() instanceof View)) return false;
+        ((View) v.getParent()).getLocationInWindow(dictLoc);
+        out[0] = dictLoc[0] + v.getX() + v.getWidth() / 2f;
+        out[1] = dictLoc[1] + v.getY() + v.getHeight() / 2f;
+        return true;
+    }
+
+    /** the outline bin of the recording row (RecordDot's), its closed first frame in the same grey */
+    private RLottieDrawable dictTrashBin(View parent) {
+        if (dictTrashBin == null) {
+            dictTrashBin = new RLottieDrawable(R.raw.chat_audio_record_delete_outline, dp(28), dp(28), false, null);
+            dictTrashBin.setAllowDecodeSingleFrame(true);
+            dictTrashBin.setInvalidateOnProgressSet(false);
+            final int grey = getThemedColor(Theme.key_chat_messagePanelVoiceDelete);
+            dictTrashBin.beginApplyLayerColors();
+            dictTrashBin.setLayerColor("Cup Grey", grey);
+            dictTrashBin.setLayerColor("Box_Grey 2", grey);
+            dictTrashBin.setLayerColor("Box Grey", grey);
+            dictTrashBin.commitApplyLayerColors();
+            dictTrashBin.setMasterParent(parent);
+            dictTrashBin.setProgress(0f);
+        }
+        return dictTrashBin;
+    }
+
+    private org.telegram.ui.Dictation.DictationController ensureDictation() {
+        if (dictation == null) {
+            dictation = new org.telegram.ui.Dictation.DictationController(getContext(), new org.telegram.ui.Dictation.DictationController.Host() {
+                @Override public android.widget.EditText getEditText() { return messageEditText; }
+                @Override public View getCancelAnchor() { return emojiButton; }
+                @Override public View getRightAnchor() { return audioVideoButtonContainer; }
+                @Override public View getChatList() { return parentFragment != null ? parentFragment.getChatListView() : null; }
+                @Override public boolean getSendRestInWindow(float[] out) {
+                    sendAppearSuppressUntil = SystemClock.uptimeMillis() + 1500;
+                    return ChatActivityEnterView.this.getSendRestInWindow(out);
+                }
+                @Override public void setNativeButtonsHidden(float t) {
+                    dictationButtonsHidden = t;
+                    if (t >= 1f || t <= 0f) {
+                        final Editable ed = messageEditText.getText();
+                        showAiButton(messageEditText.getLineCount() > 2 && ed != null && !TextUtils.isEmpty(ed.toString().trim()));
+                    }
+                    updateEmojiButtonParams();
+                    if (attachLayout != null) attachLayout.invalidate();
+                    if (attachButton != null) attachButton.invalidate();
+                    sendButtonContainer.setAlpha(sendButtonContainerBaseAlpha * (1f - t));
+                }
+                @Override public View getEmojiButton() { return emojiButton; }
+                @Override public void openAiEditor(CharSequence text, Utilities.Callback<CharSequence> onUse) {
+                    openAiEditorFor(text, onUse); // [AI-INLINE] full sheet: Send + Always too
+                }
+                @Override public void setEmojiTint(int color, float k) {
+                    // quantised + cached filters: no allocation per frame once the palette has been seen
+                    final int base = getThemedColor(Theme.key_glass_defaultIcon);
+                    if (k <= 0.004f) {
+                        // at rest: EXACTLY the stock icon colour, alpha included (the semi-transparent composer grey)
+                        if (dictEmojiTint == 0) return;
+                        dictEmojiTint = 0;
+                        emojiButton.setColorFilter(new PorterDuffColorFilter(base, PorterDuff.Mode.SRC_IN));
+                        return;
+                    }
+                    // the tint blends in proportionally to the glow, alpha too (stock alpha → opaque bright colour)
+                    final int c = ColorUtils.blendARGB(base, color | 0xFF000000, Math.min(1f, k));
+                    final int q = c & 0xF8F8F8F8;
+                    if (q == dictEmojiTint) return;
+                    dictEmojiTint = q;
+                    android.graphics.ColorFilter f = dictEmojiFilters.get(q);
+                    if (f == null) {
+                        f = new PorterDuffColorFilter(q, PorterDuff.Mode.SRC_IN);
+                        if (dictEmojiFilters.size() > 512) dictEmojiFilters.clear();
+                        dictEmojiFilters.put(q, f);
+                    }
+                    emojiButton.setColorFilter(f);
+                }
+                @Override public void setEmojiShown(float t) {
+                    dictationEmojiShown = t;
+                    updateEmojiButtonParams();
+                }
+                @Override public void setListeningHint(CharSequence hint) {
+                    if (messageEditText != null) messageEditText.setFitHint(null, true);
+                    setOverrideHint(hint, true);
+                }
+                @Override public void setListeningHint(CharSequence hint, CharSequence counter) {
+                    // too long for the field's hint (it ellipsized): a text of its own, scaled down to the field's
+                    // width, the counter's digits animated; the field's hint leaves meanwhile
+                    setOverrideHint("", true);
+                    if (messageEditText != null) messageEditText.setFitHint(TextUtils.concat(hint, counter), true);
+                }
+                @Override public void onEmbeddedLevel(float level) { // [DICT-VOICE] the record circle's waves
+                    if (recordCircle != null && recordingAudioVideo) recordCircle.setAmplitude(level * WaveDrawable.MAX_AMPLITUDE);
+                }
+                @Override public void onActiveChanged() {
+                    if (emojiButton != null) emojiButton.invalidate(); // [DICT-VOICE] the bin ↔ smiley
+                    updateFieldRight(lastAttachVisible); // [DICT-VOICE] dictating into the field: its full width
+                    updateRichForDictation();
+                    if (parentFragment != null) parentFragment.onDictationListeningChanged();
+                }
+                @Override public void setTopFade(boolean on) {
+                    dictTopFade = on;
+                    if (messageEditText != null) messageEditText.invalidate();
+                }
+                @Override public void send() { sendMessage(); }
+                @Override public ViewGroup getRoot() { return sizeNotifierLayout; }
+                @Override public org.telegram.ui.Components.chat.ChatInputViewsContainer getInputContainer() { return findInputViewsContainer(); }
+                @Override public BlurredBackgroundDrawableViewFactory getGlassFactory() { return newVoiceGlassFactory; }
+                @Override public void drawBackdrop(Canvas c) {
+                    final Drawable bg = sizeNotifierLayout.getBackgroundImage();
+                    if (bg != null) {
+                        bg.draw(c);
+                    }
+                    final View list = parentFragment != null ? parentFragment.getChatListView() : null;
+                    if (list != null && list.getWidth() > 0) {
+                        c.save();
+                        c.translate(list.getX(), list.getY());
+                        list.draw(c);
+                        c.restore();
+                    }
+                }
+                @Override public int getCurrentAccount() { return currentAccount; }
+                @Override public long getDialogId() { return dialog_id; }
+                @Override public Theme.ResourcesProvider getResourcesProvider() { return resourcesProvider; }
+                @Override public void setLineAnimation(long startUptime, long endUptime, android.view.animation.Interpolator curve) {
+                    dictWinEnd = endUptime;
+                    dictWinCurve = curve;
+                }
+                @Override public void presentFragment(org.telegram.ui.ActionBar.BaseFragment fragment) {
+                    if (parentFragment != null) parentFragment.presentFragment(fragment);
+                }
+            });
+        }
+        return dictation;
+    }
+
     public void cancelRecordingAudioVideo() {
         if (hasRecordVideo && isInVideoMode()) {
-            CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
             delegate.needStartRecordVideo(5, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
             sendButton.setEffect(effectId = 0);
         } else {
@@ -6795,8 +10858,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         topView = view;
-        addView(topView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, height, Gravity.TOP | Gravity.LEFT, iOSMessageInputFieldAvailable() ? 50 : 0, 0, 0, 0));
-        checkBubbles();
+        addView(topView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, height, Gravity.TOP | Gravity.LEFT));
         needShowTopView = false;
 
         checkUi_TopViewVisibility();
@@ -7011,6 +11073,19 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public void onDestroy() {
+        aiAlwaysCancel(false); // [AI-ALWAYS]
+        if (voiceLive != null) { // [VOICE-LIVE]
+            voiceLive.onDestroy();
+            voiceLive = null;
+        }
+        if (dictModelsListening) { // [DICT-HOLD]
+            dictModelsListening = false;
+            org.telegram.ui.Dictation.DictationAsr.removeListener(dictModelsChanged);
+        }
+        if (dictation != null) { // [DICTATION]
+            dictation.onDestroy();
+            dictation = null;
+        }
         if (audioTimelineView != null) {
             audioTimelineView.destroy();
         }
@@ -7022,6 +11097,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordPaused);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordResumed);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStartError);
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.aiChatStyleUpdated); // [AI-ALWAYS]
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStopped);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordProgressChanged);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.closeChats);
@@ -7035,6 +11111,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.updateBotMenuButton);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.didUpdatePremiumGiftFieldIcon);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.appConfigUpdated); // [DICT-HOLD] speech_to_text
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
         if (emojiView != null) {
             emojiView.onDestroy();
@@ -7097,24 +11174,47 @@ public class ChatActivityEnterView extends FrameLayout implements
             audioVideoButtonContainerForbidden = userFull.voice_messages_forbidden;
             userInfo = userFull;
         }
+        // [DICT-HOLD] forbidden voice → the dictation button where a model for the keyboard's languages exists; round
+        // videos, where allowed (a group may forbid voices only), stay the button's other mode
+        if (chat != null || userFull != null) {
+            dictAvForbidden = audioVideoButtonContainerForbidden;
+            dictVoiceForbidden = chat != null ? !ChatObject.canSendVoice(chat) : userFull.voice_messages_forbidden; // a user's forbids both
+            dictVideoAllowed = chat != null && ChatObject.canSendRoundVideo(chat) && hasRecordVideo;
+        }
+        dictHoldMode = dictVoiceForbidden && sendPlainEnabled && !isLiveComment && org.telegram.ui.Dictation.Dictation.canReplaceVoice(getContext());
+        audioVideoButtonContainerForbidden = dictAvForbidden && !dictHoldMode;
+        dictPinRecordPanel();
+        if (dictVoiceForbidden && !dictModelsListening) { // the server's model list may come later: asked again then
+            dictModelsListening = true;
+            org.telegram.ui.Dictation.DictationAsr.addListener(dictModelsChanged);
+            org.telegram.ui.Dictation.Dictation.refreshModels();
+        }
 
         audioVideoButtonContainer.setAlpha(audioVideoButtonContainerForbidden ? 0.5f : 1.0f);
         audioVideoButtonContainer.invalidate();
-        applyAudioVideoButtonColor();
+        audioVideoSendButton.setColorFilter(new PorterDuffColorFilter(audioVideoButtonContainerForbidden ?
+            getThemedColor(Theme.key_glass_defaultIcon) : Color.WHITE, PorterDuff.Mode.SRC_IN));
         audioVideoSendButton.invalidate();
         updateFieldHint(false);
         boolean currentModeVideo = isInVideoMode;
         if (!sendRoundEnabled && currentModeVideo) {
             currentModeVideo = false;
         }
-        if (!sendVoiceEnabled && !currentModeVideo) {
+        if (dictHoldMode && dictVideoAllowed) {
+            // [DICT-HOLD] dictation ⇄ round video: the mode last picked (the dialog's setup forced video, voices being forbidden)
+            currentModeVideo = MessagesController.getGlobalMainSettings().getBoolean("currentModeVideo", false);
+        }
+        if (!sendVoiceEnabled && !currentModeVideo && !dictHoldMode) { // [DICT-HOLD] the voice slot dictates: it stays
             if (hasRecordVideo) {
                 currentModeVideo = true;
             } else {
                 currentModeVideo = false;
             }
         }
+        if (dictHoldMode && !dictVideoAllowed) currentModeVideo = false; // [DICT-VOICE] video messages are forbidden too: always the voice flow
         setRecordVideoButtonVisible(currentModeVideo, false);
+        if (recordDot != null) recordDot.setDictBin(dictHold());
+        if (audioVideoSendButton != null) audioVideoSendButton.invalidate(); // the dictation / camera glyph
     }
 
     public void onBeginHide() {
@@ -7137,6 +11237,8 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     public void onPause() {
         isPaused = true;
+        if (voiceLive != null) voiceLive.dispose("chat paused"); // [VOICE-LIVE]
+        if (dictHold() && recordingAudioVideo) dictRecordingStop(); // [DICT-VOICE] nothing records: the text stays
         if (senderSelectPopupWindow != null) {
             senderSelectPopupWindow.setPauseNotifications(false);
             senderSelectPopupWindow.dismiss();
@@ -7154,6 +11256,14 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     public void onResume() {
         isPaused = false;
+        // [VOICE-FIELD-KEEP] a paused voice restored in this chat brings its field text back (the draft may land a bit later)
+        if (org.telegram.ui.VoiceLive.VoiceLive.isFieldMode()) {
+            for (long d : new long[]{150, 500, 1200}) {
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (!isPaused && !destroyed && audioToSend != null) ensureVoiceLive().sync();
+                }, d);
+            }
+        }
         if (hideKeyboardRunnable != null) {
             AndroidUtilities.cancelRunOnUIThread(hideKeyboardRunnable);
             hideKeyboardRunnable = null;
@@ -7190,14 +11300,30 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
+    /** How tall the field is once emptied (one line): the send transition aims the message above it. */
+    public int getRestingFieldHeight() {
+        if (messageEditText == null) return dp(DEFAULT_HEIGHT);
+        final FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) messageEditText.getLayoutParams();
+        final int line = messageEditText.getPaddingTop() + messageEditText.getPaddingBottom() + messageEditText.getLineHeight();
+        return Math.max(dp(DEFAULT_HEIGHT), line + lp.topMargin + lp.bottomMargin);
+    }
+
+    @Override
+    public float getEditFieldBottomOffset() {
+        if (messageEditText == null) return 0;
+        return ((FrameLayout.LayoutParams) messageEditText.getLayoutParams()).bottomMargin - dp(1.5f);
+    }
+
     public void setDialogId(long id, int account) {
         dialog_id = id;
+        AndroidUtilities.runOnUIThread(this::updateAiAlways); // [AI-ALWAYS] after the account switch below
         if (currentAccount != account) {
             notificationsLocker.unlock();
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStarted);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordPaused);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordResumed);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStartError);
+            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.aiChatStyleUpdated); // [AI-ALWAYS]
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStopped);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordProgressChanged);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.closeChats);
@@ -7211,12 +11337,14 @@ public class ChatActivityEnterView extends FrameLayout implements
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.updateBotMenuButton);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.didUpdatePremiumGiftFieldIcon);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
+            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.appConfigUpdated); // [DICT-HOLD] speech_to_text
             currentAccount = account;
             accountInstance = AccountInstance.getInstance(currentAccount);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordStarted);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordPaused);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordResumed);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordStartError);
+            NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.aiChatStyleUpdated); // [AI-ALWAYS]
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordStopped);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordProgressChanged);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.closeChats);
@@ -7230,6 +11358,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.updateBotMenuButton);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.didUpdatePremiumGiftFieldIcon);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
+            NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.appConfigUpdated); // [DICT-HOLD] speech_to_text
         }
 
         sendPlainEnabled = true;
@@ -7284,9 +11413,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             sendRoundEnabled = ChatObject.canSendRoundVideo(chat);
             sendVoiceEnabled = ChatObject.canSendVoice(chat);
         }
-        /*if (!SharedConfig.inappCamera) {
+        if (!SharedConfig.inappCamera) {
             hasRecordVideo = false;
-        }*/
+        }
         boolean currentModeVideo = false;
         if (hasRecordVideo) {
             if (SharedConfig.hasCameraCache) {
@@ -7500,6 +11629,9 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (recordPannelAnimation != null && recordPannelAnimation.isRunning()) {
             return;
         }
+        if (newVoiceActive) {
+            setNewVoiceIslands(false, true);
+        }
 
         audioToSendPath = null;
         audioToSend = null;
@@ -7515,9 +11647,9 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         if (wasSent) {
             if (attachButton != null) {
-                attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                attachButton.setScaleX(0f);
-                attachButton.setScaleY(0f);
+                attachButton.setAlpha(attachButtonAlpha = 0f);
+                attachButton.setScaleX(0);
+                attachButton.setScaleY(0);
             }
 
             emojiButtonAlpha = 0;
@@ -7533,7 +11665,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             animators.add(ObjectAnimator.ofFloat(recordDeleteImageView, View.SCALE_Y, 0.0f));
 
             animators.add(ObjectAnimator.ofFloat(recordedAudioPanel, View.ALPHA, 0.0f));
-            if (attachButton != null && !iOSMessageInputFieldAvailable()) {
+            if (attachButton != null) {
                 if (attachButtonAnimator != null) {
                     attachButtonAnimator.cancel();
                     attachButtonAnimator = null;
@@ -7567,8 +11699,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                 public void onAnimationEnd(Animator animation) {
                     if (recordedAudioPanel != null) {
                         recordedAudioPanel.setVisibility(GONE);
-                        if (iOSMessageInputFieldAvailable()) disableAttachButton(attachDisabledBySlowMode);
                     }
+                    resetNewVoice();
                     if (messageEditText != null) {
                         messageEditText.requestFocus();
                     }
@@ -7577,7 +11709,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             });
 
         } else {
-            if (recordDeleteImageView != null) {
+            final boolean vacuumed = newVoiceDeleteVacuumed;
+            if (recordDeleteImageView != null && !vacuumed) {
                 recordDeleteImageView.playAnimation();
             }
             AnimatorSet exitAnimation = new AnimatorSet();
@@ -7601,20 +11734,27 @@ public class ChatActivityEnterView extends FrameLayout implements
                     exitAnimation.playTogether(messageEditTextAniamtor);
                 }
             } else {
-                if (messageEditText != null && emojiButtonPaddingAlpha == 1f) {
+                if (messageEditText != null && emojiButtonPaddingAlpha == 1f && !vacuumed) {
                     messageEditText.setAlpha(1f);
                     messageTextTranslationX = 0;
                     updateMessageTextParams();
                 } else {
                     messageTextTranslationX = 0;
                     updateMessageTextParams();
+                    if (vacuumed && messageEditText != null) {
+                        messageEditText.setAlpha(0f);
+                    }
                     ObjectAnimator messageEditTextAniamtor = ObjectAnimator.ofFloat(messageEditText, View.ALPHA, 1);
-                    messageEditTextAniamtor.setStartDelay(750);
-                    messageEditTextAniamtor.setDuration(200);
+                    // [DICTATION] dust: the placeholder fades in as the grains clear the field (they stream left into the bin)
+                    messageEditTextAniamtor.setStartDelay(vacuumed ? 600 : 750);
+                    messageEditTextAniamtor.setDuration(vacuumed ? 360 : 200);
+                    if (vacuumed) messageEditTextAniamtor.setInterpolator(CubicBezierInterpolator.EASE_OUT);
                     exitAnimation.playTogether(messageEditTextAniamtor);
                 }
-                animators.add(ObjectAnimator.ofFloat(audioTimelineView, View.ALPHA, 0.0f));
-                animators.add(ObjectAnimator.ofFloat(audioTimelineView, View.TRANSLATION_X, -dp(20)));
+                if (!vacuumed) {
+                    animators.add(ObjectAnimator.ofFloat(audioTimelineView, View.ALPHA, 0.0f));
+                    animators.add(ObjectAnimator.ofFloat(audioTimelineView, View.TRANSLATION_X, -dp(20)));
+                }
 //                animators.add(ObjectAnimator.ofFloat(recordedAudioSeekBar, View.ALPHA, 0.0f));
 //                animators.add(ObjectAnimator.ofFloat(recordedAudioPlayButton, View.ALPHA, 0.0f));
 //                animators.add(ObjectAnimator.ofFloat(recordedAudioBackground, View.ALPHA, 0.0f));
@@ -7632,14 +11772,29 @@ public class ChatActivityEnterView extends FrameLayout implements
             exitAnimation.setDuration(200);
 
             AnimatorSet attachIconAnimator;
-            if (attachButton != null && !iOSMessageInputFieldAvailable()) {
+            if (vacuumed) { // [CLIP-WITH-MIC] user 11-25: the bin's delete returns the clip as the slide / Cancel do
+                attachIconAnimator = null;
+                // user 11-25: it lay under the dissolving strip — hidden until the strip has cleared its place, then it
+                // comes out onto the freed spot
+                attachLayoutAlpha = 0f;
+                clipHoldUntil = Math.max(clipHoldUntil, SystemClock.uptimeMillis() + 270); // nothing else may show it meanwhile
+                if (attachButton != null) { // the visible clip is this button (outside attachLayout): held too
+                    if (attachButtonAnimator != null) {
+                        attachButtonAnimator.cancel();
+                        attachButtonAnimator = null;
+                    }
+                    attachButton.setAlpha(attachButtonAlpha = 0f);
+                }
+                updateAttachLayoutParams();
+                AndroidUtilities.runOnUIThread(() -> earlyClipReturn(true), 260); // user 11-25: 130 → 260 ms (still under the strip)
+            } else if (attachButton != null) {
                 if (attachButtonAnimator != null) {
                     attachButtonAnimator.cancel();
                     attachButtonAnimator = null;
                 }
-                attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                attachButton.setScaleX(0f);
-                attachButton.setScaleY(0f);
+                attachButton.setAlpha(attachButtonAlpha = 0f);
+                attachButton.setScaleX(0);
+                attachButton.setScaleY(0);
 
                 attachIconAnimator = new AnimatorSet();
                 attachIconAnimator.playTogether(
@@ -7648,21 +11803,23 @@ public class ChatActivityEnterView extends FrameLayout implements
                         ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 1.0f)
                 );
                 attachIconAnimator.setDuration(150);
-                attachIconAnimator.setStartDelay(iOSMessageInputFieldAvailable() ? 750 : 0);
             } else {
                 attachIconAnimator = null;
             }
 
-            emojiButtonAlpha = emojiButtonScale = 0;
+            emojiButtonAlpha = 0;
+            emojiButtonScale = vacuumed ? 0.6f : 0f; // [DICTATION] dust discard: the smiley grows from 60 %, not from a dot
             updateEmojiButtonParams();
 
             AnimatorSet iconsEndAnimator = new AnimatorSet();
 
+            // [DICTATION] dust discard: one cross-morph trash → smiley in place (trash 1 → 0.6 + fade, smiley 0.6 → 1 +
+            // fade, same frames, one curve) — no red lid animation, no shrink to a dot
+            final float trashTo = vacuumed ? 0.6f : 0.0f;
             iconsEndAnimator.playTogether(
                     ObjectAnimator.ofFloat(recordDeleteImageView, View.ALPHA, 0.0f),
-                    ObjectAnimator.ofFloat(recordDeleteImageView, View.SCALE_X, 0.0f),
-                    ObjectAnimator.ofFloat(recordDeleteImageView, View.SCALE_Y, 0.0f),
-                    ObjectAnimator.ofFloat(recordDeleteImageView, View.ALPHA, 0.0f),
+                    ObjectAnimator.ofFloat(recordDeleteImageView, View.SCALE_X, trashTo),
+                    ObjectAnimator.ofFloat(recordDeleteImageView, View.SCALE_Y, trashTo),
 
                     ObjectAnimator.ofFloat(emojiButton, EMOJI_BUTTON_ALPHA, emojiButtonRestricted ? 0.5f : 1.0f),
                     ObjectAnimator.ofFloat(emojiButton, EMOJI_BUTTON_SCALE, 1.0f)
@@ -7680,26 +11837,34 @@ public class ChatActivityEnterView extends FrameLayout implements
                 );
             }
 
-            iconsEndAnimator.setDuration(150);
-            iconsEndAnimator.setStartDelay(600);
+            iconsEndAnimator.setDuration(vacuumed ? BIN_SMILE_MS : 150);
+            if (vacuumed) iconsEndAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+            iconsEndAnimator.setStartDelay(vacuumed ? 0 : 600);
 
             recordPannelAnimation = new AnimatorSet();
+            // [BIN-SWAP-SYNC] user 11-24: after a paused voice the bin closed and only then (a fixed 1040 ms) turned into the
+            // smiley; now, as on a cancelled recording, the swap rides the suction — it starts at 70 % of the lid's close
+            // (see the vacuum's onProgress), in one motion with it
+            if (vacuumed) {
+                vacuumSwapAnimator = iconsEndAnimator;
+                vacuumSwapStarted = false;
+            }
             if (attachIconAnimator != null) {
-                recordPannelAnimation.playTogether(
-                        exitAnimation,
-                        attachIconAnimator,
-                        iconsEndAnimator
-                );
+                if (vacuumed) recordPannelAnimation.playTogether(exitAnimation, attachIconAnimator);
+                else recordPannelAnimation.playTogether(exitAnimation, attachIconAnimator, iconsEndAnimator);
             } else {
-                recordPannelAnimation.playTogether(
-                        exitAnimation,
-                        iconsEndAnimator
-                );
+                if (vacuumed) recordPannelAnimation.playTogether(exitAnimation);
+                else recordPannelAnimation.playTogether(exitAnimation, iconsEndAnimator);
             }
 
             recordPannelAnimation.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
+                    if (audioTimelineView != null && audioTimelineView.isVacuuming()) {
+                        // let the last pieces land before the panel goes away
+                        pendingAfterVacuum = () -> onAnimationEnd(animation);
+                        return;
+                    }
                     if (videoTimelineView != null) {
                         videoTimelineView.setVisibility(GONE);
                     }
@@ -7736,6 +11901,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private void hideRecordedAudioPanelInternal() {
+        resetNewVoice();
         audioToSendPath = null;
         audioToSend = null;
         audioToSendMessageObject = null;
@@ -7777,10 +11943,15 @@ public class ChatActivityEnterView extends FrameLayout implements
             recordedAudioPanel.setVisibility(GONE);
         }
         isRecordingStateChanged();
-        if (iOSMessageInputFieldAvailable()) disableAttachButton(attachDisabledBySlowMode);
     }
 
     public boolean sendMessage() {
+        if (dictation != null && dictation.isBusy()) {
+            return false; // [DICTATION] Enhance / style in progress: never send the old text
+        }
+        if (aiAlwaysIntercept()) {
+            return true; // [AI-ALWAYS] rewritten first, sent automatically afterwards
+        }
         if (richDraftActive && !UserConfig.getInstance(currentAccount).isPremium()) {
             RichEditor.openConversionSheet(getContext(), this::openRichEditorWithoutFormatting, () -> {
                 if (parentFragment != null) {
@@ -7847,6 +12018,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                 }, 100);
                 millisecondsRecorded = 0;
+                return;
+            } else if (audioToSend != null && newVoiceActive && voiceTextMode) {
+                sendVoiceAsText(notify, scheduleDate, scheduleRepeatPeriod, payStars);
                 return;
             } else if (audioToSend != null) {
                 MessageObject playing = MediaController.getInstance().getPlayingMessageObject();
@@ -8099,7 +12273,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (parentFragment == null || !ChatObject.isChannelAndNotMegaGroup(parentFragment.getCurrentChat())) {
             return;
         }
-        BulletinFactory.of(parentFragment).createCaptionLimitBulletin(MessagesController.getInstance(currentAccount).captionLengthLimitPremium, () -> {
+        BulletinFactory.of(parentFragment).createCaptionLimitBulletin(MessagesController.getInstance(currentAccount).config.captionLengthLimitPremium.get(), () -> {
             if (parentFragment != null) {
                 parentFragment.presentFragment(new PremiumPreviewFragment("caption_limit"));
             }
@@ -8193,7 +12367,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 } catch (Exception ignored) {}
             }
 
-            if (!MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && MessagesController.getInstance(currentAccount).captionLengthLimitPremium > codePointCount) {
+            if (!MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && MessagesController.getInstance(currentAccount).config.captionLengthLimitPremium.get() > codePointCount) {
                 showCaptionLimitBulletin();
             }
             return;
@@ -8448,8 +12622,26 @@ public class ChatActivityEnterView extends FrameLayout implements
         return isInScheduleMode() || animatorEphemeralMessageVisibility.getValue();
     }
 
+    // [VOICE-PAUSE-FLICKER] Pause: recordPaused drops recordingAudioVideo at once, but the preview (audioDidSent) comes
+    // async a little later. In that gap checkSendButton ran with no audio and no recording → it flipped the composer's
+    // button send → mic, and audioDidSent snapped it back right before the drop morph — the button blinked. Hold the
+    // button as it is until the preview arrives (or resume / stop / error, or 800 ms); pause / resume / send logic untouched.
+    private long pausePreviewPendingUntil;
+    private static final long PAUSE_PREVIEW_WAIT = 800;
+    private static final long PAUSE_PREVIEW_WAIT_VIDEO = 1500;
+
+    private boolean pausePreviewPending() {
+        if (pausePreviewPendingUntil == 0) return false;
+        if (SystemClock.uptimeMillis() < pausePreviewPendingUntil) return true;
+        pausePreviewPendingUntil = 0;
+        return false;
+    }
+
     public void checkSendButton(boolean animated) {
         if (editingMessageObject != null || recordingAudioVideo) {
+            return;
+        }
+        if (pausePreviewPending()) { // [VOICE-PAUSE-FLICKER]
             return;
         }
         if (isPaused) {
@@ -8490,10 +12682,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                         if (sideButtons != null) {
                             sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
                         }
-                        if (attachButton != null && !iOSMessageInputFieldAvailable()) {
+                        if (attachButton != null) {
                             animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 0.0f));
-                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 0.0f));
-                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 0.0f));
+                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 0.5f));
+                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 0.5f));
                         }
                         if (scheduledButton != null) {
                             scheduledButton.setScaleY(1.0f);
@@ -8560,20 +12752,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     animators.add(ObjectAnimator.ofFloat(slowModeButton, View.SCALE_X, 1.0f));
                     animators.add(ObjectAnimator.ofFloat(slowModeButton, View.SCALE_Y, 1.0f));
                     animators.add(ObjectAnimator.ofFloat(slowModeButton, View.ALPHA, 1.0f));
-
-                    final int fromBubbleWidth = computeEffectiveSendWidth();
                     setSlowModeButtonVisible(true);
-                    final int toBubbleWidth = computeEffectiveSendWidth();
-
-                    ValueAnimator bubbleWidthAnimator = ValueAnimator.ofInt(fromBubbleWidth, toBubbleWidth);
-                    bubbleWidthAnimator.addUpdateListener(a -> {
-                        applyBubblesWhenReady(chatInputViewsContainer, bubblesProgress, (int) a.getAnimatedValue());
-                    });
-                    animators.add(bubbleWidthAnimator);
-                    bubbleWidthAnimationRunning = true;
-
                     runningAnimation.playTogether(animators);
-                    runningAnimation.setDuration(iOSMessageInputFieldAvailable() ? 480 : 220);
+                    runningAnimation.setDuration(220);
                     runningAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
                     runningAnimation.addListener(new AnimatorListenerAdapter() {
                         @Override
@@ -8587,8 +12768,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 }
                                 runningAnimation = null;
                                 runningAnimationType = 0;
-                                bubbleWidthAnimationRunning = false;
-                                checkBubbles();
                             }
                         }
 
@@ -8596,8 +12775,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                         public void onAnimationCancel(Animator animation) {
                             if (animation.equals(runningAnimation)) {
                                 runningAnimation = null;
-                                runningAnimationType = 0;
-                                bubbleWidthAnimationRunning = false;
                             }
                         }
                     });
@@ -8639,10 +12816,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                         if (sideButtons != null) {
                             sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, false);
                         }
-                        if (attachButton != null && !iOSMessageInputFieldAvailable()) {
+                        if (attachButton != null) {
                             attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                            attachButton.setScaleX(0f);
-                            attachButton.setScaleY(0f);
+                            attachButton.setScaleX(0.5f);
+                            attachButton.setScaleY(0.5f);
                         }
                     }
                     scheduleButtonHidden = false;
@@ -8674,9 +12851,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                 color = getThemedColor(Theme.key_chat_messagePanelSend);
             }
             boolean captionNearAttach = isCaptionNearAttach();
-            // a recording (paused too) has its own panel in the input: the attach button is neither in it nor over it
-            final boolean recordShown = recordInterfaceState != 0 || audioToSend != null || videoToSendMessageObject != null;
-            final boolean attachInInput = !captionNearAttach && !recordShown;
 
             if (color != sendButtonBackgroundColor) {
                 sendButtonBackgroundColor = color;
@@ -8707,16 +12881,16 @@ public class ChatActivityEnterView extends FrameLayout implements
                             attachButtonAnimator = null;
                         }
                         if (sideButtons != null) {
-                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !recordShown, true);
+                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !voiceLiveClipActive(), true);
                             if (attachButton != null) {
-                                animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = attachInInput ? 1.0f : 0.0f));
-                                animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, attachInInput ? 1.0f : 0.5f));
-                                animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, attachInInput ? 1.0f : 0.5f));
+                                animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = attachHiddenBySend(captionNearAttach) ? 0.0f : 1.0f));
+                                animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, attachHiddenBySend(captionNearAttach) ? 0.5f : 1.0f));
+                                animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, attachHiddenBySend(captionNearAttach) ? 0.5f : 1.0f));
                             }
-                        } else if (attachButton != null && !iOSMessageInputFieldAvailable()) {
+                        } else if (attachButton != null) {
                             animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 0.0f));
-                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 0.0f));
-                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 0.0f));
+                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 0.5f));
+                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 0.5f));
                         }
                         boolean hasScheduled = delegate != null && delegate.hasScheduledMessages();
                         scheduleButtonHidden = true;
@@ -8798,30 +12972,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                         getSendButtonInternal().setVisibility(VISIBLE);
                     }
 
-                    final boolean hidingSlowMode = slowModeButton.getVisibility() == VISIBLE;
-                    if (hidingSlowMode) {
-                        final int fromBubbleWidth = computeEffectiveSendWidth();
-                        int toBubbleWidth = dp(DEFAULT_HEIGHT);
-                        if (caption == null && sendButton.starsPrice > 0 && message.length() > 0) {
-                            toBubbleWidth = Math.max(toBubbleWidth, sendButton.width() - dp(12));
-                        }
-                        final int fromPadding = messageEditText != null ? messageEditText.getPaddingRight() : 0;
-                        ValueAnimator bubbleWidthAnimator = ValueAnimator.ofInt(fromBubbleWidth, toBubbleWidth);
-                        bubbleWidthAnimator.addUpdateListener(a -> {
-                            applyBubblesWhenReady(chatInputViewsContainer, bubblesProgress, (int) a.getAnimatedValue());
-                            if (messageEditText != null && fromPadding != 0) {
-                                final int p = (int) lerp(fromPadding, 0, a.getAnimatedFraction());
-                                if (messageEditText.getPaddingRight() != p) {
-                                    messageEditText.setPadding(0, dp(9), p, dp(10));
-                                }
-                            }
-                        });
-                        animators.add(bubbleWidthAnimator);
-                        bubbleWidthAnimationRunning = true;
-                    }
-
                     runningAnimation.playTogether(animators);
-                    runningAnimation.setDuration(hidingSlowMode && iOSMessageInputFieldAvailable() ? 480 : 220);
+                    runningAnimation.setDuration(220);
                     runningAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
                     runningAnimation.addListener(new AnimatorListenerAdapter() {
                         @Override
@@ -8841,8 +12993,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 setSlowModeButtonVisible(false);
                                 runningAnimation = null;
                                 runningAnimationType = 0;
-                                bubbleWidthAnimationRunning = false;
-                                checkBubbles();
                             }
                         }
 
@@ -8850,8 +13000,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                         public void onAnimationCancel(Animator animation) {
                             if (animation.equals(runningAnimation)) {
                                 runningAnimation = null;
-                                runningAnimationType = 0;
-                                bubbleWidthAnimationRunning = false;
                             }
                         }
                     });
@@ -8900,16 +13048,16 @@ public class ChatActivityEnterView extends FrameLayout implements
                         updateFieldRight(0);
 
                         if (sideButtons != null) {
-                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !recordShown, true);
+                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !voiceLiveClipActive(), true);
                             if (attachButton != null) {
-                                attachButton.setAlpha(attachButtonAlpha = attachInInput ? 1.0f : 0.0f);
-                                attachButton.setScaleX(attachInInput ? 1.0f : 0.5f);
-                                attachButton.setScaleY(attachInInput ? 1.0f : 0.5f);
+                                attachButton.setAlpha(attachButtonAlpha = attachHiddenBySend(captionNearAttach) ? 0.0f : 1.0f);
+                                attachButton.setScaleX(attachHiddenBySend(captionNearAttach) ? 0.5f : 1.0f);
+                                attachButton.setScaleY(attachHiddenBySend(captionNearAttach) ? 0.5f : 1.0f);
                             }
-                        } else if (attachButton != null && !iOSMessageInputFieldAvailable()) {
+                        } else if (attachButton != null) {
                             attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                            attachButton.setScaleX(0f);
-                            attachButton.setScaleY(0f);
+                            attachButton.setScaleX(0.5f);
+                            attachButton.setScaleY(0.5f);
                         }
                     }
                     scheduleButtonHidden = true;
@@ -8925,17 +13073,17 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                 }
             } else {
-                if (sideButtons != null && !iOSMessageInputFieldAvailable()) {
-                    sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !recordShown, true);
+                if (sideButtons != null) {
+                    sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !voiceLiveClipActive(), true);
                     if (attachButton != null) {
                         if (attachButtonAnimator != null) {
                             attachButtonAnimator.cancel();
                             attachButtonAnimator = null;
                         }
                         attachButtonAnimator = attachButton.animate()
-                            .alpha(attachButtonAlpha = attachInInput ? 1.0f : 0.0f)
-                            .scaleX(attachInInput ? 1.0f : 0.5f)
-                            .scaleY(attachInInput ? 1.0f : 0.5f)
+                            .alpha(attachButtonAlpha = attachHiddenBySend(captionNearAttach) ? 0.0f : 1.0f)
+                            .scaleX(attachHiddenBySend(captionNearAttach) ? 0.5f : 1.0f)
+                            .scaleY(attachHiddenBySend(captionNearAttach) ? 0.5f : 1.0f)
                             .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
                             .setDuration(320);
                         attachButtonAnimator.start();
@@ -8966,7 +13114,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     if (sideButtons != null) {
                         sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
                     }
-                    if (attachButton != null && !isRecordUiTransitionRunning()) {
+                    if (attachButton != null) {
                         if (attachButtonAnimator != null) {
                             attachButtonAnimator.cancel();
                             attachButtonAnimator = null;
@@ -9066,7 +13214,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                     public void onAnimationCancel(Animator animation) {
                         if (animation.equals(runningAnimation)) {
                             runningAnimation = null;
-                            runningAnimationType = 0;
                         }
                     }
                 });
@@ -9150,7 +13297,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     if (sideButtons != null) {
                         sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
                     }
-                    if (attachButton != null && !isRecordUiTransitionRunning()) {
+                    if (attachButton != null) {
                         if (attachButtonAnimator != null) {
                             attachButtonAnimator.cancel();
                             attachButtonAnimator = null;
@@ -9216,9 +13363,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                 TLRPC.Chat chat = parentFragment == null ? null : parentFragment.getCurrentChat();
                 TLRPC.UserFull userFull = parentFragment == null ? userInfo : parentFragment.getCurrentUserInfo();
                 if (chat != null) {
-                    alpha = (ChatObject.canSendVoice(chat) || ChatObject.canSendRoundVideo(chat)) ? 1.0f : 0.5f;
+                    alpha = (ChatObject.canSendVoice(chat) || ChatObject.canSendRoundVideo(chat)) || dictHoldMode ? 1.0f : 0.5f;
                 } else if (userFull != null) {
-                    alpha = userFull.voice_messages_forbidden ? 0.5f : 1.0f;
+                    alpha = userFull.voice_messages_forbidden && !dictHoldMode ? 0.5f : 1.0f;
                 }
 
                 animators.add(ObjectAnimator.ofFloat(audioVideoSendButton, View.SCALE_X, 1f));
@@ -9242,27 +13389,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                     animators.add(ObjectAnimator.ofFloat(getSendButtonInternal(), View.ALPHA, 0.0f));
                 }
 
-                final int fromBubbleWidth = computeEffectiveSendWidth();
-                final int toBubbleWidth = dp(DEFAULT_HEIGHT);
-                ValueAnimator bubbleWidthAnimator = ValueAnimator.ofInt(fromBubbleWidth, toBubbleWidth);
-                bubbleWidthAnimator.addUpdateListener(a -> {
-                    applyBubblesWhenReady(chatInputViewsContainer, bubblesProgress, (int) a.getAnimatedValue());
-                });
-                animators.add(bubbleWidthAnimator);
-                bubbleWidthAnimationRunning = true;
-
                 runningAnimation.playTogether(animators);
-                runningAnimation.setDuration(iOSMessageInputFieldAvailable() ? 480 : 220);
-                runningAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                runningAnimation.setDuration(150);
                 runningAnimation.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
                         if (animation.equals(runningAnimation)) {
-                            getSendButtonInternal().setVisibility(GONE);
-                            cancelBotButton.setVisibility(GONE);
-                            if (expandStickersButton != null) {
-                                expandStickersButton.setVisibility(GONE);
-                            }
                             setSlowModeButtonVisible(false);
                             runningAnimation = null;
                             runningAnimationType = 0;
@@ -9270,8 +13402,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                             if (audioVideoButtonContainer != null) {
                                 audioVideoButtonContainer.setVisibility(VISIBLE);
                             }
-                            bubbleWidthAnimationRunning = false;
-                            checkBubbles();
                         }
                     }
 
@@ -9279,8 +13409,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                     public void onAnimationCancel(Animator animation) {
                         if (animation.equals(runningAnimation)) {
                             runningAnimation = null;
-                            runningAnimationType = 0;
-                            bubbleWidthAnimationRunning = false;
                         }
                     }
                 });
@@ -9318,7 +13446,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     attachLayout.setVisibility(VISIBLE);
                     updateFieldRight(1);
                 }
-                if (attachButton != null && !isRecordUiTransitionRunning()) {
+                if (attachButton != null) {
                     if (attachButtonAnimator != null) {
                         attachButtonAnimator.cancel();
                         attachButtonAnimator = null;
@@ -9351,12 +13479,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                 suggestButton.setTranslationX(shownSendButton ? -Math.max(0, sendButton.width() - dp(64)) : dp(42));
             }
         }
-
-        sendTextButtonActive = sendButton.starsPrice > 0 && messageEditText != null && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim());
-        if (iOSMessageInputFieldAvailable()) {
-            disableAttachButton(slowModeTimer > 0 && slowModeTimer != Integer.MAX_VALUE && !isSlowModeIgnored());
-        }
-        checkBubbles();
     }
 
     private void setSlowModeButtonVisible(boolean visible) {
@@ -9377,7 +13499,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         int oldRightMargin = layoutParams.rightMargin;
         if (isStories && isLiveComment) {
             layoutParams.rightMargin = dp(suggestButtonVisible ? 50 : 2) + Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT));
-        } else if (attachVisible == 1 || attachVisible == 2/* && layoutParams.rightMargin != dp(2)*/) {
+        } else if ((attachVisible == 1 || attachVisible == 2/* && layoutParams.rightMargin != dp(2)*/) && !dictTypingIntoField()) {
+            // [DICT-VOICE] (not while dictating into the field: the right buttons are hidden then, and go once it has text)
             if (botButton != null && botButton.getVisibility() == VISIBLE && scheduledButton != null && scheduledButton.getVisibility() == VISIBLE && attachButton != null && attachButton.getVisibility() == VISIBLE) {
                 layoutParams.rightMargin = dp(146);
             } else if (botButton != null && botButton.getVisibility() == VISIBLE || notifyButton != null && notifyButton.getVisibility() == VISIBLE || scheduledButton != null && scheduledButton.getTag() != null) {
@@ -9385,12 +13508,18 @@ public class ChatActivityEnterView extends FrameLayout implements
             } else {
                 layoutParams.rightMargin = dp(50);
             }
+            if (suggestButtonVisible) {
+                layoutParams.rightMargin += dp(48);
+            }
         } else {
             if (scheduledButton != null && scheduledButton.getTag() != null) {
                 layoutParams.rightMargin = dp(50);
             } else {
                 layoutParams.rightMargin = dp(2);
             }
+        }
+        if (dictTypingIntoField() || dictHold() && recordingAudioVideo) {
+            layoutParams.rightMargin = dictCircleMargin(); // [DICT-VOICE] the text stops before the send circle (paused too)
         }
         layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT)));
         if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
@@ -9404,8 +13533,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             layoutParams2.rightMargin = editingMessageObject == null ? Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT)) : 0;
             recordedAudioPanel.setLayoutParams(layoutParams2);
         }
-
-        checkBubbles();
     }
 
     public void startMessageTransition() {
@@ -9425,6 +13552,8 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private int lastRecordState;
     protected void updateRecordInterface(int recordState, boolean animated) {
+        sendAppearSuppressUntil = SystemClock.uptimeMillis() + 1500; // [DICTATION]
+        voiceLiveOnRecordState(recordState); // [VOICE-LIVE]
         if (moveToSendStateRunnable != null) {
             AndroidUtilities.cancelRunOnUIThread(moveToSendStateRunnable);
             moveToSendStateRunnable = null;
@@ -9491,6 +13620,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             if (recordDot != null) {
                 recordDot.resetAlpha();
+                recordDot.prepareTrash(); // [VOICE-TRASH] the outline bin's first frame is decoded before any cancel
 
                 recordDot.setScaleX(0);
                 recordDot.setScaleY(0);
@@ -9499,6 +13629,10 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             runningAnimationAudio = new AnimatorSet();
 
+            // [DICT-VOICE] the live text takes the timer's and "slide to cancel"'s place (the gesture itself stays)
+            recordTimerView.setVisibility(dictHold() ? INVISIBLE : VISIBLE);
+            if (slideText != null) slideText.setVisibility(dictHold() ? INVISIBLE : VISIBLE);
+            if (recordDot != null) recordDot.setDictBin(dictHold());
             recordTimerView.setTranslationX(dp(20));
             recordTimerView.setAlpha(0);
             if (lastRecordState != RECORD_STATE_PREPARING) {
@@ -9546,10 +13680,14 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             AnimatorSet viewTransition = new AnimatorSet();
             viewTransition.playTogether(
-                    ObjectAnimator.ofFloat(messageEditText, MESSAGE_TEXT_TRANSLATION_X, dp(20)),
-                    ObjectAnimator.ofFloat(messageEditText, View.ALPHA, 0),
+                    ObjectAnimator.ofFloat(messageEditText, View.ALPHA, dictHold() ? 1 : 0), // [DICT-VOICE] the text is dictated into it
                     ObjectAnimator.ofFloat(recordedAudioPanel, View.ALPHA, 1f)
             );
+            if (!dictHold()) {
+                // [DICT-VOICE] dictating, the field stays seen: its left is left to dictHideSenderSelect (animating it here too,
+                // both wrote it at once — the text slid past its place and jumped back)
+                viewTransition.playTogether(ObjectAnimator.ofFloat(messageEditText, MESSAGE_TEXT_TRANSLATION_X, dp(20)));
+            }
             if (fromPause) {
                 viewTransition.playTogether(ObjectAnimator.ofFloat(audioTimelineView, View.ALPHA, 0.0f));
 //                viewTransition.playTogether(ObjectAnimator.ofFloat(recordedAudioSeekBar, View.ALPHA, 0.0f));
@@ -9580,9 +13718,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     attachButtonAnimator = null;
                 }
                 viewTransition.playTogether(
-                    ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 0.0f),
-                    ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 0.0f),
-                    ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 0.0f)
+                    ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 0f),
+                    ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 0.5f),
+                    ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 0.5f)
                 );
             }
             if (sideButtons != null) {
@@ -9611,7 +13749,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         controlsView.showTooltipIfNeed();
                     }
                     if (messageEditText != null) {
-                        messageEditText.setAlpha(0f);
+                        messageEditText.setAlpha(dictHold() ? 1f : 0f); // [DICT-VOICE] the dictated text stays seen
                     }
                     if (fromPause) {
                         if (audioTimelineView != null) {
@@ -9720,25 +13858,17 @@ public class ChatActivityEnterView extends FrameLayout implements
                         attachButtonAnimator.cancel();
                         attachButtonAnimator = null;
                     }
+                    prepareAttachReturn(); // [ATTACH-RETURN] a short slide + a light scale instead of the full path from the button
                     runningAnimationAudio.playTogether(
                         ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_TRANSLATION_X, 0),
-                        ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, 1f)
+                        ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, voiceLiveClipActive() ? 0f : 1f) /* [VTT-CLIP-AWAY] */
                     );
-                    if (iOSMessageInputFieldAvailable()) {
-                        ObjectAnimator alphaAnim = ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 1.0f);
-                        ObjectAnimator scaleXAnim = ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f);
-                        ObjectAnimator scaleYAnim = ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 1.0f);
-                        alphaAnim.setStartDelay(700);
-                        scaleXAnim.setStartDelay(700);
-                        scaleYAnim.setStartDelay(700);
-                        runningAnimationAudio.playTogether(alphaAnim, scaleXAnim, scaleYAnim);
-                    } else {
-                        runningAnimationAudio.playTogether(
-                            ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 1.0f),
-                            ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f),
-                            ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 1.0f)
-                        );
-                    }
+                    runningAnimationAudio.playTogether(attachReturnScale());
+                    runningAnimationAudio.playTogether(
+                        ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 1.0f),
+                        ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f),
+                        ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 1.0f)
+                    );
                 }
                 if (sideButtons != null) {
                     sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
@@ -9750,11 +13880,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             } else if (recordState == RECORD_STATE_PREPARING) {
                 createRecordAudioPanel();
                 createRecordCircle();
-                if (attachButton != null && iOSMessageInputFieldAvailable()) {
-                    attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                    attachButton.setScaleX(0f);
-                    attachButton.setScaleY(0f);
-                }
+                applyNewVoiceStyle(animated);
                 if (slideText != null) {
                     slideText.setEnabled(false);
                 }
@@ -9843,17 +13969,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
                     FrameLayout.LayoutParams newLayoutParams = new FrameLayout.LayoutParams(parent.getMeasuredWidth() - (editingMessageObject == null ? Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT)) : 0), dp(DEFAULT_HEIGHT));
                     newLayoutParams.gravity = Gravity.BOTTOM;
-                    if (iOSMessageInputFieldAvailable()) {
-                        int[] anchorLoc = new int[2];
-                        textFieldContainer.getLocationOnScreen(anchorLoc);
-                        int[] targetParentLoc = new int[2];
-                        sizeNotifierLayout.getLocationOnScreen(targetParentLoc);
-                        int realLeftMargin = anchorLoc[0] - targetParentLoc[0];
-
-                        newLayoutParams.leftMargin = realLeftMargin;
-                    } else {
-                        newLayoutParams.leftMargin = dp(7);
-                    }
+                    newLayoutParams.leftMargin = dp(7);
                     newLayoutParams.rightMargin = dp(7);
                     sizeNotifierLayout.addView(recordedAudioPanel, newLayoutParams);
                     videoTimelineView.setVisibility(GONE);
@@ -9884,7 +14000,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 //                            recordedAudioPlayButton.setScaleY(progressToSeekbarStep3);
 //                            recordedAudioSeekBar.setAlpha(progressToSeekbarStep3);
 //                            recordedAudioSeekBar.invalidate();
-                            audioTimelineView.setAlpha(progressToSeekbarStep3);
+                            audioTimelineView.setAlpha(newVoiceActive ? 1f : progressToSeekbarStep3);
                             audioTimelineView.invalidate();
                         }
                     }
@@ -9944,7 +14060,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         float value = (float) animation.getAnimatedValue();
                         recordCircle.setTransformToSeekbar(value);
                         if (!isInVideoMode()) {
-                            audioTimelineView.setAlpha(recordCircle.getTransformToSeekbarProgressStep3());
+                            audioTimelineView.setAlpha(newVoiceActive ? 1f : recordCircle.getTransformToSeekbarProgressStep3());
                             audioTimelineView.invalidate();
                         }
                         isRecordingStateChanged();
@@ -9957,7 +14073,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                             isRecordingStateChanged();
                         }
                     });
-                    transformToSeekbar.setDuration(isInVideoMode() ? 490 : 580);
+                    transformToSeekbar.setDuration(isInVideoMode() ? 490 : newVoiceActive ? 560 : 580);
+                    if (newVoiceActive && !isInVideoMode()) transformToSeekbar.setInterpolator(new android.view.animation.LinearInterpolator()); // [DICTATION] drop paces itself
 
                     AnimatorSet iconsAnimator = new AnimatorSet();
 
@@ -10004,8 +14121,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                         }
                     });
 
-                    iconsAnimator.setDuration(150);
-                    iconsAnimator.setStartDelay(150);
+                    // [DICTATION] drop: "Cancel" + timer leave BEFORE the stretching strip reaches them
+                    final boolean dropFx = newVoiceActive && !isInVideoMode();
+                    iconsAnimator.setDuration(dropFx ? 120 : 150);
+                    iconsAnimator.setStartDelay(dropFx ? 0 : 150);
 
                     if (isInVideoMode()) {
 //                        recordedAudioTimeTextView.setAlpha(0);
@@ -10064,7 +14183,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 recordIsCanceled = true;
                 isRecordingStateChanged();
+                final Animator vtSeq = createRecordCancelDust(); // [VOICE-TRASH] dot → bin, button → dust → bin → smiley
+                if (vtSeq != null) AndroidUtilities.runOnUIThread(this::earlyClipReturn, 80); // [CLIP-WITH-MIC] user 11-25
                 AnimatorSet iconsAnimator = new AnimatorSet();
+                if (vtSeq == null)
                 iconsAnimator.playTogether(
                         ObjectAnimator.ofFloat(emojiButton, EMOJI_BUTTON_SCALE, 1),
                         ObjectAnimator.ofFloat(emojiButton, EMOJI_BUTTON_ALPHA, emojiButtonRestricted ? 0.5f : 1.0f),
@@ -10072,7 +14194,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                         ObjectAnimator.ofFloat(recordDot, View.SCALE_X, 0)
                 );
                 if (controlsView != null) {
-                    iconsAnimator.playTogether(ObjectAnimator.ofFloat(controlsView, View.ALPHA, 0));
+                    // user 11-13: the pause / once pills hung on for 0.7 s after the circle had gone, then slid down — they
+                    // now leave right away with the circle
+                    final ObjectAnimator pillsOut = ObjectAnimator.ofFloat(controlsView, View.ALPHA, 0);
+                    pillsOut.setDuration(160);
+                    pillsOut.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+                    runningAnimationAudio.playTogether(pillsOut);
                     controlsView.hideHintView();
                 }
 
@@ -10083,6 +14210,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                             ObjectAnimator.ofFloat(botCommandsMenuButton, View.ALPHA, 1));
                 }
                 AnimatorSet recordTimer = new AnimatorSet();
+                if (vtSeq != null) { // [VOICE-TRASH] the slide text fades at once, in place (the dust passes over it)
+                    recordTimer.playTogether(ObjectAnimator.ofFloat(slideText, View.ALPHA, 0.0f));
+                } else
                 recordTimer.playTogether(
                         ObjectAnimator.ofFloat(recordTimerView, View.ALPHA, 0.0f),
                         ObjectAnimator.ofFloat(recordTimerView, View.TRANSLATION_X, -dp(20)),
@@ -10094,17 +14224,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     audioVideoButtonContainer.setScaleX(0);
                     audioVideoButtonContainer.setScaleY(0);
 
-                    if (iOSMessageInputFieldAvailable()) {
-                        if (attachButton != null && attachButton.getVisibility() == View.VISIBLE) {
-                            attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                            attachButton.setScaleX(0f);
-                            attachButton.setScaleY(0f);
-                        }
-                    } else {
-                        if (attachButton != null && attachButton.getVisibility() == View.VISIBLE) {
-                            attachButton.setScaleX(0f);
-                            attachButton.setScaleY(0f);
-                        }
+                    if (attachButton != null && attachButton.getVisibility() == View.VISIBLE) {
+                        attachButton.setScaleX(0.5f);
+                        attachButton.setScaleY(0.5f);
                     }
 
                     if (botButton != null && botButton.getVisibility() == View.VISIBLE) {
@@ -10123,10 +14245,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                             attachButtonAnimator.cancel();
                             attachButtonAnimator = null;
                         }
+                        prepareAttachReturn(); // [ATTACH-RETURN] a short slide + a light scale instead of the full path from the button
                         iconsAnimator.playTogether(
-                            ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, 1f),
+                            ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, voiceLiveClipActive() || dictRightStayHidden ? 0f : 1f) /* [VTT-CLIP-AWAY] */,
                             ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_TRANSLATION_X, 0)
                         );
+                        iconsAnimator.playTogether(attachReturnScale());
                         iconsAnimator.playTogether(
                             ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 1.0f),
                             ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f),
@@ -10150,24 +14274,27 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                     if (scheduledButton != null) {
                         iconsAnimator.playTogether(
-                            ObjectAnimator.ofFloat(scheduledButton, View.ALPHA, 1f),
+                            ObjectAnimator.ofFloat(scheduledButton, View.ALPHA, dictRightStayHidden ? 0f : 1f),
                             animateScheduledTranslationX(0)
                         );
                     }
                 } else {
                     AnimatorSet icons2 = new AnimatorSet();
-                    icons2.playTogether(
-                            ObjectAnimator.ofFloat(audioVideoButtonContainer, View.ALPHA, 1.0f)
-                    );
+                    if (recordState != RECORD_STATE_CANCEL_BY_GESTURE) {
+                        // [DICTATION] by gesture the returning record circle hands off to the mic itself (full opacity at landing)
+                        icons2.playTogether(ObjectAnimator.ofFloat(audioVideoButtonContainer, View.ALPHA, 1.0f));
+                    }
                     if (attachLayout != null) {
                         if (attachButtonAnimator != null) {
                             attachButtonAnimator.cancel();
                             attachButtonAnimator = null;
                         }
+                        prepareAttachReturn(); // [ATTACH-RETURN] a short slide + a light scale instead of the full path from the button
                         icons2.playTogether(
                             ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_TRANSLATION_X, 0),
-                            ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, 1f)
+                            ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, voiceLiveClipActive() || dictRightStayHidden ? 0f : 1f) /* [VTT-CLIP-AWAY] */
                         );
+                        icons2.playTogether(attachReturnScale());
                         icons2.playTogether(
                             ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 1.0f),
                             ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f),
@@ -10179,13 +14306,13 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                     if (scheduledButton != null) {
                         icons2.playTogether(
-                            ObjectAnimator.ofFloat(scheduledButton, View.ALPHA, 1f),
+                            ObjectAnimator.ofFloat(scheduledButton, View.ALPHA, dictRightStayHidden ? 0f : 1f),
                             animateScheduledTranslationX(0)
                         );
                     }
 
                     icons2.setDuration(150);
-                    icons2.setStartDelay(iOSMessageInputFieldAvailable() ? 750 : 110);
+                    icons2.setStartDelay(110);
                     icons2.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
@@ -10193,23 +14320,49 @@ public class ChatActivityEnterView extends FrameLayout implements
                             if (audioVideoSendButton != null) {
                                 audioVideoSendButton.setAlpha(1f);
                             }
+                            if (audioVideoButtonContainer != null) audioVideoButtonContainer.setAlpha(1f); // safety net
                         }
                     });
                     runningAnimationAudio.playTogether(icons2);
                 }
 
                 iconsAnimator.setDuration(150);
-                iconsAnimator.setStartDelay(700);
+                iconsAnimator.setStartDelay(dictCancelling ? 0 : 700); // [DICTATION] no wait for a trash animation
 
-                recordTimer.setDuration(200);
-                recordTimer.setStartDelay(200);
+                recordTimer.setDuration(dictCancelling ? 110 : vtSeq != null ? 140 : 200);
+                recordTimer.setStartDelay(dictCancelling || vtSeq != null ? 0 : 200);
+                if (vtSeq != null && recordTimerView != null) {
+                    // [VOICE-TRASH] the timer goes at once and nearly in place (it used to slide 20 dp over the bin)
+                    recordTimerView.animate().cancel();
+                    recordTimerView.setPivotX(0);
+                    recordTimerView.setPivotY(recordTimerView.getHeight() / 2f);
+                    final AnimatorSet timerOut = new AnimatorSet();
+                    timerOut.playTogether(
+                        ObjectAnimator.ofFloat(recordTimerView, View.ALPHA, 0f),
+                        ObjectAnimator.ofFloat(recordTimerView, View.TRANSLATION_X, recordTimerView.getTranslationX() - dp(6)),
+                        ObjectAnimator.ofFloat(recordTimerView, View.SCALE_X, 0.94f),
+                        ObjectAnimator.ofFloat(recordTimerView, View.SCALE_Y, 0.94f)
+                    );
+                    timerOut.setDuration(140);
+                    timerOut.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+                    runningAnimationAudio.playTogether(timerOut);
+                }
 
                 messageTextTranslationX = 0;
                 updateMessageTextParams();
 
                 ObjectAnimator messageEditTextAniamtor = ObjectAnimator.ofFloat(messageEditText, View.ALPHA, 1);
-                messageEditTextAniamtor.setStartDelay(emojiButtonPaddingAlpha == 1f ? 300 : 700);
+                messageEditTextAniamtor.setStartDelay(dictCancelling ? 110 : emojiButtonPaddingAlpha == 1f ? 300 : 700);
                 messageEditTextAniamtor.setDuration(200);
+                if (vtSeq != null) {
+                    // [VOICE-TRASH] the placeholder comes in as the dust clears the field
+                    messageEditTextAniamtor.setStartDelay((long) Math.max(300, vtCloseAt - 120));
+                    messageEditTextAniamtor.setDuration(320);
+                    messageEditTextAniamtor.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+                    runningAnimationAudio.playTogether(vtSeq);
+                    final Animator mic = vtMicIn();
+                    if (mic != null) runningAnimationAudio.playTogether(mic);
+                }
 
                 runningAnimationAudio.playTogether(
                         iconsAnimator,
@@ -10225,14 +14378,20 @@ public class ChatActivityEnterView extends FrameLayout implements
                     runningAnimationAudio.playTogether(cancel);
                 } else {
                     Animator recordCircleAnimator = ObjectAnimator.ofFloat(this, "exitTransition", 1.0f);
-                    recordCircleAnimator.setDuration(360);
-                    recordCircleAnimator.setStartDelay(490);
+                    recordCircleAnimator.setDuration(dictCancelling ? 280 : 360);
+                    recordCircleAnimator.setStartDelay(dictCancelling ? 0 : 490); // [DICTATION] hands over to the stop button at once
                     runningAnimationAudio.playTogether(
                             recordCircleAnimator
                     );
                 }
                 if (recordDot != null) {
-                    recordDot.playDeleteAnimation();
+                    if (dictCancelling) {
+                        // [DICTATION] no trash: the dictation controls morph this dot into ✕ from this very frame
+                        recordDot.setScaleX(0);
+                        recordDot.setScaleY(0);
+                    } else if (vtSeq == null) { // [VOICE-TRASH] (else the dot is already turning into the bin)
+                        recordDot.playDeleteAnimation();
+                    }
                 }
             } else {
 
@@ -10269,11 +14428,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                         attachButtonAnimator.cancel();
                         attachButtonAnimator = null;
                     }
-                    attachLayoutTranslationX = 0;
-                    updateAttachLayoutParams();
+                    // user 11-25 (video): with a transcript in the field this path showed the clip at once by the button and
+                    // slid it the last ~20 px — the same short return as the other cancels (hidden → fade + scale, 8 dp)
+                    prepareAttachReturn();
                     iconsAnimator.playTogether(
-                        ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, 1f)
+                        ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, voiceLiveClipActive() || dictRightStayHidden ? 0f : 1f),
+                        ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_TRANSLATION_X, 0)
                     );
+                    iconsAnimator.playTogether(attachReturnScale());
                     iconsAnimator.playTogether(
                         ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 1.0f),
                         ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f),
@@ -10285,7 +14447,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 if (scheduledButton != null) {
                     iconsAnimator.playTogether(
-                        ObjectAnimator.ofFloat(scheduledButton, View.ALPHA, 1f),
+                        ObjectAnimator.ofFloat(scheduledButton, View.ALPHA, dictRightStayHidden ? 0f : 1f),
                         animateScheduledTranslationX(0)
                     );
                 }
@@ -10346,7 +14508,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         delegate.onAudioVideoInterfaceUpdated();
         updateSendAsButton();
         lastRecordState = recordState;
-        checkBubbles();
+        dictUpdateControlsShift(); // [DICT-VOICE] the recording's start / end
+        if (dictHoldMode) updateFieldRight(lastAttachVisible); // [DICT-VOICE] the circle's margin comes / goes with its UI
     }
 
     private void cancelRecordInterfaceInternal() {
@@ -10371,7 +14534,6 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         delegate.onAudioVideoInterfaceUpdated();
         updateSendAsButton();
-        if (iOSMessageInputFieldAvailable()) disableAttachButton(attachDisabledBySlowMode);
     }
 
     protected void isRecordingStateChanged() {
@@ -10383,8 +14545,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             return;
         }
 
-        boolean dotInAttachBubble = iOSMessageInputFieldAvailable() && attachBubble != null;
-
         recordPanel = new FrameLayout(getContext()) {
             @Override
             public boolean onTouchEvent(MotionEvent event) {
@@ -10395,21 +14555,19 @@ public class ChatActivityEnterView extends FrameLayout implements
         recordPanel.setVisibility(GONE);
         messageEditTextContainer.addView(recordPanel, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DEFAULT_HEIGHT));
         recordPanel.setOnTouchListener((v, event) -> true);
-        recordPanel.addView(slideText = new SlideTextView(getContext()), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, dotInAttachBubble ? Gravity.CENTER_VERTICAL : Gravity.NO_GRAVITY, dotInAttachBubble ? 40 : 45, 0, 0, 0));
+        recordPanel.addView(slideText = new SlideTextView(getContext()), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.NO_GRAVITY, 45, 0, 0, 0));
 
         recordTimeContainer = new LinearLayout(getContext());
         recordTimeContainer.setOrientation(LinearLayout.HORIZONTAL);
         recordTimeContainer.setPadding(dp(13), 0, 0, 0);
         recordTimeContainer.setFocusable(false);
 
-        if (dotInAttachBubble) {
-            recordDot = new RecordDot(getContext());
-            attachBubble.addView(recordDot, LayoutHelper.createFrame(28, 28, Gravity.CENTER));
-            messageEditTextContainer.addView(recordTimerView = new TimerView(getContext()), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44, Gravity.CENTER_VERTICAL, 55, 0, 0, 0));
-        } else {
-            recordTimeContainer.addView(recordDot = new RecordDot(getContext()), LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL, 0, 0, 0, 0));
-            recordTimeContainer.addView(recordTimerView = new TimerView(getContext()), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER_VERTICAL, 6, 0, 0, 0));
-        }
+        recordTimeContainer.addView(recordDot = new RecordDot(getContext()), LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL, 0, 0, 0, 0));
+        recordDot.setDictBin(dictHold());
+        recordDot.setOnClickListener(v -> { // [DICT-VOICE] the bin: discards the locked dictation (held, the finger is busy)
+            if (dictHold() && recordingAudioVideo && recordCircle != null && recordCircle.isSendButtonVisible()) dictVoiceDiscard();
+        });
+        recordTimeContainer.addView(recordTimerView = new TimerView(getContext()), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER_VERTICAL, 6, 0, 0, 0));
 
         recordPanel.addView(recordTimeContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER_VERTICAL));
     }
@@ -10523,10 +14681,10 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (attachLayout != null) {
                 attachLayout.setVisibility(GONE);
             }
-            if (attachButton != null && !iOSMessageInputFieldAvailable()) {
+            if (attachButton != null) {
                 attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                attachButton.setScaleX(0f);
-                attachButton.setScaleY(0f);
+                attachButton.setScaleX(0.5f);
+                attachButton.setScaleY(0.5f);
             }
             sendButtonContainer.setVisibility(GONE);
             if (scheduledButton != null) {
@@ -10724,28 +14882,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                 layoutParams.rightMargin = 0;
                 recordedAudioPanel.setLayoutParams(layoutParams);
             }
-            if (attachButtonAnimator != null) {
-                attachButtonAnimator.cancel();
-                attachButtonAnimator = null;
-            }
-            if (runningAnimation != null) {
-                runningAnimation.cancel();
-                runningAnimation = null;
-                runningAnimationType = 0;
-            }
-            if (runningAnimation2 != null) {
-                runningAnimation2.cancel();
-                runningAnimation2 = null;
-            }
             getSendButtonInternal().setVisibility(GONE);
             setSlowModeButtonVisible(false);
             cancelBotButton.setVisibility(GONE);
             audioVideoButtonContainer.setVisibility(GONE);
             attachLayout.setVisibility(GONE);
-            if (attachButton != null && !iOSMessageInputFieldAvailable()) {
+            if (attachButton != null) {
                 attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                attachButton.setScaleX(0f);
-                attachButton.setScaleY(0f);
+                attachButton.setScaleX(0.5f);
+                attachButton.setScaleY(0.5f);
             }
             sendButtonContainer.setVisibility(GONE);
             if (scheduledButton != null) {
@@ -10790,16 +14935,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                 attachLayoutAlpha = 0f;
                 updateAttachLayoutParams();
                 attachLayout.setVisibility(GONE);
-                if (attachButton != null && !iOSMessageInputFieldAvailable()) {
+                if (attachButton != null) {
                     attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                    attachButton.setScaleX(0f);
-                    attachButton.setScaleY(0f);
+                    attachButton.setScaleX(0.5f);
+                    attachButton.setScaleY(0.5f);
                 }
-                audioVideoSendButton.setScaleX(0.1f);
-                audioVideoSendButton.setScaleY(0.1f);
-                audioVideoSendButton.setAlpha(0.0f);
-                audioVideoButtonContainer.setScaleX(1.0f);
-                audioVideoButtonContainer.setScaleY(1.0f);
+                audioVideoButtonContainer.setScaleX(0.1f);
+                audioVideoButtonContainer.setScaleY(0.1f);
+                audioVideoButtonContainer.setAlpha(0.0f);
                 audioVideoButtonContainer.setVisibility(GONE);
             } else {
                 getSendButtonInternal().setScaleX(0.1f);
@@ -10819,12 +14962,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     attachButton.setScaleX(1.0f);
                     attachButton.setScaleY(1.0f);
                 }
-                audioVideoSendButton.setScaleX(1.0f);
-                audioVideoSendButton.setScaleY(1.0f);
-                audioVideoSendButton.setAlpha(1.0f);
                 audioVideoButtonContainer.setScaleX(1.0f);
                 audioVideoButtonContainer.setScaleY(1.0f);
-                audioVideoButtonContainer.setAlpha(audioVideoButtonContainerForbidden ? 0.5f : 1.0f);
+                audioVideoButtonContainer.setAlpha(1.0f);
                 audioVideoButtonContainer.setVisibility(VISIBLE);
             }
             createScheduledButton();
@@ -11006,7 +15146,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         final float toScaleX = show ? 1.0f : 0.1f;
         final float fromScaleY = /*show ? 1 :*/ getSendButtonInternal().getScaleY();
         final float toScaleY = show ? 1.0f : 0.1f;
-        if (show && fromAlpha < 0.25f && getSendButtonInternal() instanceof SendButton) {
+        if (show && fromAlpha < 0.25f && getSendButtonInternal() instanceof SendButton && SystemClock.uptimeMillis() > sendAppearSuppressUntil) { // [DICTATION] no fly-in when a morph hands over to it
             ((SendButton) getSendButtonInternal()).appear();
         }
         ValueAnimator a = ValueAnimator.ofFloat(0, 1);
@@ -11035,9 +15175,65 @@ public class ChatActivityEnterView extends FrameLayout implements
         return trendingStickersAlert;
     }
 
+    // [INPUT-ICON-VIBRANT] (from Anim) Night: the attach / emoji glyphs and the "Message" placeholder are drawn white through
+    // a hardware layer that adds them (PLUS) over the input island's blurred backdrop — see-through, tinted by what's
+    // behind. Typed text stays solid: the field's layer exists only while it is empty.
+    private Paint iosIconLayerPaint, iosHintLayerPaint;
+    private boolean iosIconVibrantOn;
+    private static final float ICON_GLYPH_A = .70f, ICON_HINT_A = .54f, ICON_TINT_K = .20f;
+
+    private void checkIosIconVibrant() {
+        final boolean on = Build.VERSION.SDK_INT >= 29 && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
+        if (on) {
+            if (iosIconLayerPaint == null) iosIconLayerPaint = new Paint();
+            if (iosHintLayerPaint == null) iosHintLayerPaint = new Paint();
+            for (Paint lp : new Paint[]{iosIconLayerPaint, iosHintLayerPaint}) {
+                lp.setBlendMode(android.graphics.BlendMode.PLUS);
+                lp.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+            }
+            iosIconLayerPaint.setAlpha(Math.round(255 * ICON_GLYPH_A));
+            // attach / emoji: white with 20 % of the composer's blue (the send button's)
+            iosIconLayerPaint.setColorFilter(new PorterDuffColorFilter(ColorUtils.blendARGB(0xFFFFFFFF, getThemedColor(Theme.key_chat_messagePanelSend) | 0xFF000000, ICON_TINT_K), PorterDuff.Mode.SRC_IN));
+            iosHintLayerPaint.setAlpha(Math.round(255 * ICON_HINT_A));
+            iosIconVibrantOn = true;
+            setIosIconLayer(emojiButton, true, iosIconLayerPaint);
+            setIosIconLayer(attachButton, true, iosIconLayerPaint);
+            setIosIconLayer(messageEditText, messageEditText != null && messageEditText.length() == 0, iosHintLayerPaint);
+        } else if (iosIconVibrantOn) {
+            iosIconVibrantOn = false;
+            setIosIconLayer(emojiButton, false, null);
+            setIosIconLayer(attachButton, false, null);
+            setIosIconLayer(messageEditText, false, null);
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        checkIosIconVibrant(); // [INPUT-ICON-VIBRANT] the first frame already (updateColors comes only on a theme change)
+    }
+
+    /** [INPUT-ICON-VIBRANT] Night: the layer paint the hold-state glyphs (lock, ^, slide text) are added through, as attach / emoji; null otherwise */
+    Paint nightGlyphLayer() {
+        return iosIconVibrantOn ? iosIconLayerPaint : null;
+    }
+
+    private void setIosIconLayer(View v, boolean on, Paint layerPaint) {
+        if (v == null) return;
+        if (on) {
+            v.setLayerType(View.LAYER_TYPE_HARDWARE, layerPaint);
+        } else if (v.getLayerType() != View.LAYER_TYPE_NONE) {
+            v.setLayerType(View.LAYER_TYPE_NONE, null);
+        }
+    }
+
     @Override
     public void updateColors() {
         updateColorsExtra();
+        checkIosIconVibrant(); // [INPUT-ICON-VIBRANT]
+        if (dictation != null) { // [DICTATION]
+            dictation.updateColors();
+        }
         if (messageSendPreview != null) {
             messageSendPreview.updateColors();
         }
@@ -11084,7 +15280,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
         // emojiButton / deleteRichDraftButton / sendOutlineView icon colors are ThemeBind bindings
         final int audioVideoColor = audioVideoButtonContainerForbidden ? getThemedColor(Theme.key_glass_defaultIcon) : Color.WHITE;
-        if (audioVideoSendButton != null && !iOSMessageInputFieldAvailable() && (!audioVideoColorApplied || audioVideoColor != lastAudioVideoColor)) {
+        if (audioVideoSendButton != null && (!audioVideoColorApplied || audioVideoColor != lastAudioVideoColor)) {
             audioVideoColorApplied = true;
             lastAudioVideoColor = audioVideoColor;
             audioVideoSendButton.setColorFilter(new PorterDuffColorFilter(audioVideoColor, PorterDuff.Mode.SRC_IN));
@@ -11096,7 +15292,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (emojiButton != null) {
                 emojiButton.setBackground(Theme.createSelectorDrawable(selectorColor));
             }
-            if (deleteRichDraftButton != null && !(deleteRichDraftButton.getBackground() instanceof BlurredBackgroundDrawable)) {
+            if (deleteRichDraftButton != null) {
                 deleteRichDraftButton.setBackground(Theme.createInsetRoundRectDrawable(selectorColor, dp(19), dp(1), dp(3)));
             }
         }
@@ -11129,7 +15325,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (slowModeButton != null) {
                 slowModeButton.setTextColor(getThemedColor(Theme.key_glass_defaultIcon));
             }
-            if (stickersArrow != null && !iOSMessageInputFieldAvailable()) {
+            if (stickersArrow != null) {
                 stickersArrow.setColor(getThemedColor(Theme.key_glass_defaultIcon));
             }
             if (sendButton != null && sendButtonBackgroundColor != 0 && sendButton.getBackground() != null) {
@@ -11377,7 +15573,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
         editor.setResourceProvider(resourcesProvider);
         editor.setChatActivity(parentFragment);
-        if (!iOSMessageInputFieldAvailable()) editor.animateFrom(parentFragment);
+        editor.animateFrom(parentFragment);
         editor.setOnSent(() -> {
             if (messageEditText != null) {
                 messageEditText.setText("");
@@ -11525,8 +15721,8 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private void updateButtons() {
-        showAiButton(messageEditText != null && messageEditText.getLineCount() > (iOSMessageInputFieldAvailable() ? 3 : 2) && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
-        showRichButton(messageEditText != null && messageEditText.getLineCount() > (iOSMessageInputFieldAvailable() ? 3 : 2) && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
+        showAiButton(messageEditText != null && messageEditText.getLineCount() > 2 && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
+        showRichButton(messageEditText != null && messageEditText.getLineCount() > 2 && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
     }
 
     private void sendRichDraftAsSimpleMessage() {
@@ -11682,7 +15878,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     public void updateGiftButton(boolean animated) {
 
-        /* final TLRPC.UserFull userInfo = getParentFragment() == null ? null : getParentFragment().getCurrentUserInfo();
+        final TLRPC.UserFull userInfo = getParentFragment() == null ? null : getParentFragment().getCurrentUserInfo();
         final TLRPC.UserFull myUserInfo = MessagesController.getInstance(currentAccount).getUserFull(UserConfig.getInstance(currentAccount).getClientUserId());
         final TLRPC.User user = getParentFragment() == null ? null : getParentFragment().getCurrentUser();
         final boolean visible =
@@ -11696,8 +15892,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             (
                 (
                     !user.premium &&
-                    MessagesController.getInstance(currentAccount).giftAttachMenuIcon &&
-                    MessagesController.getInstance(currentAccount).giftTextFieldIcon &&
+                    MessagesController.getInstance(currentAccount).config.giftAttachMenuIcon.get() &&
+                    MessagesController.getInstance(currentAccount).config.giftTextFieldIcon.get() &&
                     MessagesController.getInstance(currentAccount).getMainSettings().getBoolean("show_gift_for_" + parentFragment.getDialogId(), true)
                 ) || (
                     BirthdayController.isToday(userInfo.birthday) &&
@@ -11728,7 +15924,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         });
         if (visible) {
             checkBirthdayHint();
-        }*/
+        }
     }
 
     private void checkBirthdayHint() {
@@ -11872,6 +16068,50 @@ public class ChatActivityEnterView extends FrameLayout implements
         updateSendAsButton(true);
     }
 
+    /**
+     * [DICT-VOICE] The send-as avatar goes for the recording UI while the field stays seen (the text is dictated into it).
+     * The stock hide slides the text and the smiley by the avatar's width and lays them out without it only at its end,
+     * which, with the recording's own animations, put the text past its place and back. Here the avatar goes at once,
+     * and once laid out without it, the text and the smiley glide from where they were to their new left.
+     */
+    private void dictHideSenderSelect() {
+        final float textFrom = messageEditText.getLeft() + messageEditText.getTranslationX();
+        final float emojiFrom = emojiButton.getLeft() + emojiButton.getTranslationX();
+        senderSelectView.setVisibility(GONE);
+        senderSelectView.setTranslationX(0);
+        senderSelectView.setAlpha(0f);
+        final View text = messageEditText;
+        text.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                text.getViewTreeObserver().removeOnPreDrawListener(this);
+                if (messageEditText != text || senderSelectView == null || senderSelectView.getVisibility() == VISIBLE) return true;
+                final float textDx = textFrom - text.getLeft() - messageTextPaddingTranslationX; // where it was, in its new place
+                final float emojiDx = emojiFrom - emojiButton.getLeft();
+                final ValueAnimator glide = ValueAnimator.ofFloat(1f, 0f).setDuration(150);
+                glide.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                glide.addUpdateListener(a -> {
+                    final float v = (float) a.getAnimatedValue();
+                    messageTextTranslationX = textDx * v;
+                    updateMessageTextParams();
+                    emojiButton.setTranslationX(emojiDx * v);
+                });
+                glide.addListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        if (senderSelectView != null && senderSelectView.getTag() == glide) senderSelectView.setTag(null);
+                    }
+                });
+                senderSelectView.setTag(glide); // a later show cancels it, as it does the stock animation
+                messageTextTranslationX = textDx;
+                updateMessageTextParams();
+                emojiButton.setTranslationX(emojiDx);
+                glide.start();
+                return true;
+            }
+        });
+    }
+
     public void updateSendAsButton(boolean animated) {
         updateSendAsButton(false, animated);
     }
@@ -11880,8 +16120,9 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (delegate == null) {
             return;
         }
-        if (CherrygramChatsConfig.INSTANCE.getHideSendAsChannel())
+        if (CherrygramChatsConfig.INSTANCE.getHideSendAsChannel()) {
             return;
+        }
         createMessageEditText();
         TLRPC.Chat chat;
         TLRPC.Peer defPeer;
@@ -11941,6 +16182,11 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (animator != null) {
             animator.cancel();
             senderSelectView.setTag(null);
+        }
+
+        if (!isVisible && senderSelectView != null && dictHold() && recordingAudioVideo && messageEditText != null && animated) {
+            dictHideSenderSelect();
+            return;
         }
 
         if ((isLiveComment || parentFragment != null && parentFragment.getOtherSameChatsDiff() == 0 && parentFragment.fragmentOpened) && animated) {
@@ -12188,7 +16434,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         showPopup(0, POPUP_CONTENT_EMOJI_KEYBOARD);
                     }
                     SharedPreferences preferences = MessagesController.getMainSettings(currentAccount);
-                    preferences.edit().putInt("answered_" + getTopicKeyString(), botButtonsMessageObject.getId()).apply();
+                    preferences.edit().putInt("answered_" + getTopicKeyString(), botButtonsMessageObject.getId()).commit();
                 }
                 if (delegate != null) {
                     delegate.onMessageSend(null, true, 0, 0, 0);
@@ -13961,7 +18207,6 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     @Override
     public void onSizeChanged(int height, boolean isWidthGreater) {
-        checkBubbles();
         if (searchingType != 0) {
             lastSizeChangeValue1 = height;
             lastSizeChangeValue2 = isWidthGreater;
@@ -13972,10 +18217,10 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (height > dp(50) && keyboardVisible && !AndroidUtilities.isInMultiwindow) {
             if (isWidthGreater) {
                 keyboardHeightLand = height;
-                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height_land3", keyboardHeightLand).apply();
+                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height_land3", keyboardHeightLand).commit();
             } else {
                 keyboardHeight = height;
-                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height", keyboardHeight).apply();
+                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height", keyboardHeight).commit();
             }
         }
 
@@ -14113,6 +18358,10 @@ public class ChatActivityEnterView extends FrameLayout implements
     @SuppressWarnings("unchecked")
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
+        if (id == NotificationCenter.aiChatStyleUpdated) { // [AI-ALWAYS] set here, on another device or reverted after an error
+            if (account == currentAccount && args.length > 0 && (long) args[0] == aiDialogId()) updateAiAlways();
+            return;
+        }
         if (id == NotificationCenter.emojiLoaded) {
             if (emojiView != null) {
                 emojiView.invalidateViews();
@@ -14147,6 +18396,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (guid != recordingGuid) {
                 return;
             }
+            pausePreviewPendingUntil = 0; // [VOICE-PAUSE-FLICKER]
             if (recordingAudioVideo) {
                 recordingAudioVideo = false;
                 if (id == NotificationCenter.recordStopped) {
@@ -14198,7 +18448,15 @@ public class ChatActivityEnterView extends FrameLayout implements
             recordingAudioVideo = false;
             audioToSend = null;
             videoToSendMessageObject = null;
+            { // [VOICE-PAUSE-FLICKER] hold the button until the preview arrives (round video waits for the encoder: longer)
+                final long wait = isInVideoMode() ? PAUSE_PREVIEW_WAIT_VIDEO : PAUSE_PREVIEW_WAIT;
+                pausePreviewPendingUntil = SystemClock.uptimeMillis() + wait;
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (pausePreviewPendingUntil != 0 && !pausePreviewPending()) checkSendButton(true); // it never came: settle
+                }, wait + 16);
+            }
         } else if (id == NotificationCenter.recordResumed) {
+            pausePreviewPendingUntil = 0; // [VOICE-PAUSE-FLICKER]
             audioToSend = null;
             videoToSendMessageObject = null;
             if (recordTimerView != null) {
@@ -14212,6 +18470,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (guid != recordingGuid) {
                 return;
             }
+            pausePreviewPendingUntil = 0; // [VOICE-PAUSE-FLICKER] the preview is here: the button may change again
             millisecondsRecorded = 0;
             Object audio = args[1];
             if (audio instanceof VideoEditedInfo) {
@@ -14284,9 +18543,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                         }
                     }
                     if (fromDraft && attachButton != null) {
-                        attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                        attachButton.setScaleX(0f);
-                        attachButton.setScaleY(0f);
+                        attachButton.setAlpha(attachButtonAlpha = 0f);
+                        attachButton.setScaleX(0);
+                        attachButton.setScaleY(0);
                     }
                     millisecondsRecorded = (long) (duration * 1000L);
                     audioTimelineView.init(audioToSendPath, duration, waveform, left, right);
@@ -14304,6 +18563,13 @@ public class ChatActivityEnterView extends FrameLayout implements
                         }
                     }
                     updateRecordInterface(RECORD_STATE_PREPARING, !fromDraft);
+                    if (fromDraft && org.telegram.ui.VoiceLive.VoiceLive.isFieldMode()) {
+                        // [VOICE-FIELD-KEEP] user 11-14: back in the chat the draft's bar popped in (it loads a moment after
+                        // the chat opens, unanimated) — it now fades / rises in, and the field's text comes up on the same frame
+                        // user 11-14: no entrance either way (the field rose from below, the islands came from above) — the bar,
+                        // the field and its islands are simply there, on the same frame
+                        if (!destroyed && audioToSend != null) ensureVoiceLive().sync();
+                    }
                 } else {
                     if (delegate != null) {
                         delegate.onMessageSend(null, true, 0, 0, 0);
@@ -14376,6 +18642,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (richDraftActive && sendButton != null) {
                 sendButton.setLocked(!UserConfig.getInstance(currentAccount).isPremium());
             }
+            dictRefreshHoldMode(); // [DICT-HOLD] speech_to_text "premium": Premium bought or lost
+        } else if (id == NotificationCenter.appConfigUpdated) {
+            dictRefreshHoldMode(); // [DICT-HOLD] speech_to_text changed (or arrived after the default "enabled")
         }
     }
 
@@ -14845,7 +19114,6 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         public void onCancelButtonPressed() {
             if (hasRecordVideo && isInVideoMode()) {
-                CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
                 delegate.needStartRecordVideo(5, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                 sendButton.setEffect(effectId = 0);
             } else {
@@ -14884,9 +19152,10 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             slideToCancelString = getString(R.string.SlideToCancel2);
 
-            cancelString = getString("Cancel", R.string.Cancel).toUpperCase();
+            // sentence case from the langpack ("Cancel"), no forced caps
+            cancelString = getString("Cancel", R.string.Cancel);
 
-            cancelCharOffset = slideToCancelString.indexOf(cancelString);
+            cancelCharOffset = slideToCancelString.toLowerCase().indexOf(cancelString.toLowerCase());
 
             updateColors();
         }
@@ -14954,8 +19223,12 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             int w = cancelLayout.getWidth() + dp(16);
 
-            grayPaint.setColor(getThemedColor(Theme.key_chat_recordTime));
-            grayPaint.setAlpha((int) (slideToAlpha * (1f - cancelToProgress) * slideProgress));
+            // [DICTATION] Dark: same grey as the lock icon (one tone for the whole hold state); Light unchanged
+            final boolean darkUi = AndroidUtilities.computePerceivedBrightness(getThemedColor(Theme.key_windowBackgroundWhite)) < .5f;
+            final int slideColor = darkUi && controlsView != null ? controlsView.lockPaint.getColor() : getThemedColor(Theme.key_chat_recordTime);
+            grayPaint.setColor(slideColor);
+            // keep the colour's own alpha (the lock grey is a translucent white in Dark — overriding it gave pure white)
+            grayPaint.setAlpha((int) (Color.alpha(slideColor) * (1f - cancelToProgress) * slideProgress));
             bluePaint.setAlpha((int) (cancelAlpha * cancelToProgress));
             arrowPaint.setColor(grayPaint.getColor());
 
@@ -14965,19 +19238,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                 long dt = (System.currentTimeMillis() - lastUpdateTime);
                 lastUpdateTime = System.currentTimeMillis();
                 if (cancelToProgress == 0 && slideProgress > 0.8f) {
-                    if (moveForward) {
-                        xOffset += (dp(3) / 250f) * dt;
-                        if (xOffset > dp(6)) {
-                            xOffset = dp(6);
-                            moveForward = false;
-                        }
-                    } else {
-                        xOffset -= (dp(3) / 250f) * dt;
-                        if (xOffset < -dp(6)) {
-                            xOffset = -dp(6);
-                            moveForward = true;
-                        }
-                    }
+                    // [DICTATION] one shared clock for all three hold hints (^ to lock, ↖ to →A, ‹ to cancel): every
+                    // arrow moves toward its target on the same frames — same 2 s triangle wave as the pills' chevrons
+                    final float tw = (System.currentTimeMillis() % 2000L) / 2000f;
+                    final float wave = tw < .5f ? -1f + 4f * tw : 3f - 4f * tw;
+                    xOffset = -dp(6) * wave;
                 }
             }
 
@@ -14993,6 +19258,8 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             if (cancelToProgress != 1) {
                 int slideDelta = (int) (-getMeasuredWidth() / 4 * (1f - slideProgress) + recordCircle.getTranslationX() * 0.3f);
+                final Paint vibS = nightGlyphLayer(); // [SLIDE-VIBRANT] user 11-25: "‹ Slide to cancel" in the attach / emoji style (Night)
+                final int vibSave = vibS != null ? canvas.saveLayer(0, 0, getMeasuredWidth(), getMeasuredHeight(), vibS) : -1;
                 canvas.save();
                 canvas.clipRect((recordTimerView == null ? 0 : recordTimerView.getLeftProperty()) + dp(4), 0, getMeasuredWidth(), getMeasuredHeight());
                 canvas.save();
@@ -15005,6 +19272,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 slideToLayout.draw(canvas);
                 canvas.restore();
                 canvas.restore();
+                if (vibSave >= 0) canvas.restoreToCount(vibSave);
             }
 
             float xi;
@@ -15013,7 +19281,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                 yi -= (dp(12) - offsetY);
             }
             if (enableTransition) {
-                xi = x + offset;
+                // x carries the slide text's +16dp; drop it as the label settles so "Cancel" ends exactly centred
+                xi = x + offset - dp(16) * cancelToProgress;
             } else {
                 xi = cancelX;
             }
@@ -15118,9 +19387,10 @@ public class ChatActivityEnterView extends FrameLayout implements
         protected void onDraw(Canvas canvas) {
             if (textPaint == null) {
                 textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-                textPaint.setTextSize(dp(15));
+                textPaint.setTextSize(dp(14));
                 textPaint.setTypeface(AndroidUtilities.bold());
-                textPaint.setColor(getThemedColor(Theme.key_chat_recordTime));
+                textPaint.setFontFeatureSettings("tnum");
+                textPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
             }
             long currentTimeMillis = System.currentTimeMillis();
             long t = isRunning
@@ -15271,7 +19541,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         public void updateColors() {
             if (textPaint != null) {
-                textPaint.setColor(getThemedColor(Theme.key_chat_recordTime));
+                textPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
             }
         }
 
@@ -15306,7 +19576,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (botCommandsMenuButton != null && botCommandsMenuButton.getTag() != null) {
             botCommandsMenuButton.measure(widthMeasureSpec, heightMeasureSpec);
             ((MarginLayoutParams) emojiButton.getLayoutParams()).leftMargin = dp(10) + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth());
-            if (deleteRichDraftButton != null && deleteRichDraftButton.getParent() == messageEditTextContainer) {
+            if (deleteRichDraftButton != null) {
                 ((MarginLayoutParams) deleteRichDraftButton.getLayoutParams()).leftMargin = dp(10) + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth());
             }
             if (messageEditText != null) {
@@ -15318,8 +19588,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         } else if (senderSelectView != null && senderSelectView.getVisibility() == View.VISIBLE) {
             int width = senderSelectView.getLayoutParams().width, height = senderSelectView.getLayoutParams().height;
             senderSelectView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
-            ((MarginLayoutParams) emojiButton.getLayoutParams()).leftMargin = dp(iOSMessageInputFieldAvailable() ? 5 : 7) + width;
-            if (deleteRichDraftButton != null && deleteRichDraftButton.getParent() == messageEditTextContainer) {
+            ((MarginLayoutParams) emojiButton.getLayoutParams()).leftMargin = dp(7) + width;
+            if (deleteRichDraftButton != null) {
                 ((MarginLayoutParams) deleteRichDraftButton.getLayoutParams()).leftMargin = dp(7) + width;
             }
             if (messageEditText != null) {
@@ -15330,7 +19600,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         } else {
             ((MarginLayoutParams) emojiButton.getLayoutParams()).leftMargin = dp(3);
-            if (deleteRichDraftButton != null && deleteRichDraftButton.getParent() == messageEditTextContainer) {
+            if (deleteRichDraftButton != null) {
                 ((MarginLayoutParams) deleteRichDraftButton.getLayoutParams()).leftMargin = dp(3);
             }
             if (messageEditText != null) {
@@ -15476,6 +19746,10 @@ public class ChatActivityEnterView extends FrameLayout implements
     protected void dispatchDraw(Canvas canvas) {
         if (emojiView == null || emojiView.getVisibility() != View.VISIBLE || emojiView.getStickersExpandOffset() == 0) {
             super.dispatchDraw(canvas);
+            if (newVoiceActive && audioTimelineView != null && audioTimelineView.getTrimProgress() > 0) {
+                getLocationInWindow(nvLocHost);
+                drawNewVoiceTrimBubble(this, canvas, nvLocHost[0], nvLocHost[1], nvLocHost[1], 100000);
+            }
         } else {
             canvas.save();
             canvas.clipRect(0, dp(2), getMeasuredWidth(), getMeasuredHeight());
@@ -15486,6 +19760,10 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private int getThemedColor(int key) {
+        // [VOICE-ONE-ACCENT] user 11-24: the record circle / its waves / the drop / the recorded strip use the send button's
+        // colour, as in the default theme (where the two keys are equal) — emoji themes set a paler voice background, so the
+        // mic, the big circle, send and the strip read as four different tones
+        if (key == Theme.key_chat_messagePanelVoiceBackground) key = Theme.key_chat_messagePanelSend;
         if (resourcesProvider != null) {
             return resourcesProvider.getColor(key);
         }
@@ -15504,14 +19782,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         emojiButtonPaddingScale = s;
         emojiButtonPaddingAlpha = progress;
         updateEmojiButtonParams();
-        final boolean ios = iOSMessageInputFieldAvailable();
-        if (!ios) {
-            emojiButton.setTranslationX(-leftPadding);
-        }
-        if (attachBubble != null) {
-            attachBubble.setAlpha(progress);
-        }
-        messageTextPaddingTranslationX = -leftPadding - (messageEditText == null ? 0 : dp(ios ? 55 : 40) + (senderSelectView != null && senderSelectView.getVisibility() == View.VISIBLE ? dp(18) : 0)) * (1f - progress);
+        emojiButton.setTranslationX(-leftPadding);
+        messageTextPaddingTranslationX = -leftPadding - (messageEditText == null ? 0 : dp(40) + (senderSelectView != null && senderSelectView.getVisibility() == View.VISIBLE ? dp(18) : 0)) * (1f - progress);
         if (recordDeleteImageView != null) {
             recordDeleteImageView.setTranslationX(-leftPadding);
         }
@@ -15531,7 +19803,8 @@ public class ChatActivityEnterView extends FrameLayout implements
 //            recordedAudioTimeTextView.setTranslationX(leftPadding);
 //        }
         sendButtonContainer.setTranslationX(rightPadding);
-        sendButtonContainer.setAlpha(progress);
+        sendButtonContainerBaseAlpha = progress; // [DICTATION]
+        sendButtonContainer.setAlpha(progress * (1f - dictationButtonsHidden));
         if (suggestButton != null) {
             suggestButton.setAlpha(suggestButton.getScaleX() > 0.7f ? progress : 0);
         }
@@ -15573,11 +19846,100 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
+    // [ATTACH-RETURN] user 11-24: after a cancelled recording the attach / right icons came back over the whole way from
+    // the record button; now they start just a little to the right (8 dp) at 88 % and settle with the fade
+    private void prepareAttachReturn() {
+        if (attachLayout == null) return;
+        // user 11-25: on Cancel the clip was hidden by its visibility / view alpha while attachLayoutAlpha stayed 1 — it
+        // popped in whole and slid the full way: whatever hides it counts, and the fade starts from 0
+        final boolean hidden = attachLayoutAlpha < 0.05f || attachLayout.getVisibility() != VISIBLE || attachLayout.getAlpha() < 0.05f;
+        if (hidden && attachLayoutAlpha >= 0.05f) {
+            attachLayoutAlpha = 0f;
+            updateAttachLayoutParams();
+        }
+        if (hidden && attachLayoutTranslationX > dp(8)) {
+            attachLayoutTranslationX = dp(8);
+            updateAttachLayoutParams();
+        }
+        if (hidden) {
+            attachLayout.setPivotX(attachLayout.getWidth());
+            attachLayout.setPivotY(attachLayout.getHeight() / 2f);
+            attachLayout.setScaleX(0.88f);
+            attachLayout.setScaleY(0.88f);
+        }
+    }
+
+    /** [CLIP-WITH-MIC] user 11-25: on a cancel the clip comes back as the send button turns into the mic (~80 ms in),
+     *  not with the smiley ~700 ms later — the same short slide + scale + fade; the later return then finds it in place */
+    private long clipHoldUntil;
+    private float clipReturnDx; // [CLIP-WITH-MIC] the clip's own short slide-in offset // [CLIP-WITH-MIC] the clip stays hidden until then (the bin's delete waits for the strip)
+
+    private void earlyClipReturn() {
+        earlyClipReturn(false);
+    }
+
+    /** {@code force}: start from hidden even if the stock path already put the clip in place (the bin's delete did) */
+    private void earlyClipReturn(boolean force) {
+        if (attachButton != null) attachButton.invalidate(); // [CLIP-WITH-MIC] the hold is over: draw it again
+        if (attachLayout == null || destroyed || recordingAudioVideo || voiceLiveClipActive() || audioToSend != null) return;
+        if (messageEditText != null && messageEditText.length() > 0) return; // text in the field: no clip
+        clipHoldUntil = 0;
+        if (force) {
+            attachLayoutAlpha = 0f;
+            updateAttachLayoutParams();
+        }
+        prepareAttachReturn();
+        // user 11-25: the slide in rides its own offset — the stock exit animated attachLayoutTranslationX at the same time
+        // and the clip jittered left-right between the two
+        attachLayoutTranslationX = 0;
+        clipReturnDx = dp(8);
+        updateAttachLayoutParams();
+        final ValueAnimator dxAnim = ValueAnimator.ofFloat(dp(8), 0);
+        dxAnim.addUpdateListener(an -> {
+            clipReturnDx = (float) an.getAnimatedValue();
+            updateAttachLayoutParams();
+        });
+        final AnimatorSet set = new AnimatorSet();
+        set.playTogether(
+            ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, 1f),
+            dxAnim,
+            attachReturnScale()
+        );
+        if (attachButton != null) {
+            if (attachButtonAnimator != null) {
+                attachButtonAnimator.cancel();
+                attachButtonAnimator = null;
+            }
+            if (force || attachButton.getAlpha() < .05f) { // the same short return for the button itself
+                attachButton.setAlpha(attachButtonAlpha = 0f);
+                attachButton.setScaleX(.88f);
+                attachButton.setScaleY(.88f);
+            }
+            set.playTogether(
+                ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 1.0f),
+                ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f),
+                ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 1.0f)
+            );
+        }
+        set.setDuration(220);
+        set.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        set.start();
+    }
+
+    private Animator attachReturnScale() {
+        final AnimatorSet set = new AnimatorSet();
+        set.playTogether(
+            ObjectAnimator.ofFloat(attachLayout, View.SCALE_X, 1f),
+            ObjectAnimator.ofFloat(attachLayout, View.SCALE_Y, 1f)
+        );
+        return set;
+    }
+
     private void updateAttachLayoutParams() {
         updateAttachButtonTranslationX();
         if (attachLayout != null) {
-            attachLayout.setTranslationX(attachLayoutPaddingTranslationX + attachLayoutTranslationX);
-            attachLayout.setAlpha(attachLayoutAlpha * attachLayoutPaddingAlpha);
+            attachLayout.setTranslationX(attachLayoutPaddingTranslationX + attachLayoutTranslationX + clipReturnDx);
+            attachLayout.setAlpha(SystemClock.uptimeMillis() < clipHoldUntil ? 0f : attachLayoutAlpha * attachLayoutPaddingAlpha); // [CLIP-WITH-MIC] hold
             attachLayout.setVisibility(attachLayout.getAlpha() > 0 ? View.VISIBLE : View.GONE);
             if (attachButton != null && isStories) {
                 attachButton.setAlpha(attachButtonAlpha * attachLayoutPaddingAlpha);
@@ -15594,19 +19956,17 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private void updateAttachButtonTranslationX() {
         if (attachButton == null) return;
-        if (iOSMessageInputFieldAvailable()) {
-            attachButton.setTranslationX(0);
-            return;
-        }
-        attachButton.setTranslationX(attachLayoutPaddingTranslationX + attachLayoutTranslationX + (sendButton != null ? (
+        attachButton.setTranslationX(attachLayoutPaddingTranslationX + attachLayoutTranslationX + clipReturnDx + (sendButton != null ? (
             -Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT + 12)) * sendButton.getAlpha()
         ) : 0));
     }
 
     private void updateEmojiButtonParams() {
-        emojiButton.setScaleX(emojiButtonPaddingScale * emojiButtonScale);
-        emojiButton.setScaleY(emojiButtonPaddingScale * emojiButtonScale);
-        emojiButton.setAlpha(emojiButtonPaddingAlpha * emojiButtonAlpha);
+        final float emojiHidden = dictationButtonsHidden * (1f - dictationEmojiShown); // [DICTATION]
+        final float dictScale = emojiHidden > 0f ? lerp(1f, .6f, emojiHidden) : 1f; // ✕ ↔ smiley cross-morph: from 60 %
+        emojiButton.setScaleX(emojiButtonPaddingScale * emojiButtonScale * dictScale);
+        emojiButton.setScaleY(emojiButtonPaddingScale * emojiButtonScale * dictScale);
+        emojiButton.setAlpha(emojiButtonPaddingAlpha * emojiButtonAlpha * (1f - emojiHidden));
     }
 
     public void setOverrideHint(CharSequence overrideHint) {
@@ -15679,6 +20039,16 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     @SuppressLint("ViewConstructor")
     public static class SendButton extends View implements ItemOptions.ScrimView {
+        private boolean iconDimmed;
+        private final AnimatedFloat iconDimT = new AnimatedFloat(this, 0, 260, CubicBezierInterpolator.EASE_OUT_QUINT);
+
+        public void setIconDimmed(boolean dimmed) {
+            if (iconDimmed != dimmed) {
+                iconDimmed = dimmed;
+                invalidate();
+            }
+        }
+
         public static final float INFINITE_LOADING = -3f;
 
         public final Theme.ResourcesProvider resourcesProvider;
@@ -15941,7 +20311,18 @@ public class ChatActivityEnterView extends FrameLayout implements
         private final AnimatedTextView.AnimatedTextDrawable count = new AnimatedTextView.AnimatedTextDrawable(true, true, true);
         private float countBounceScale = 1f;
 
-        private final AnimatedFloat appear = new AnimatedFloat(this, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
+        /** [AI-ALWAYS] sparkles / rewriting wave on the resting circle (null = off) */
+        public AiAlways.SendFx aiFx;
+        private final RectF aiOpenRect = new RectF(); // [AI-SEND-PREVIEW]
+        ChatActivityEnterView aiOwner; // [VOICE-SEND-SPARKLE] asked whether this send is a plain voice / video note
+        public float restCx, restCy, restR; // [DICTATION]
+        public int restIconL, restIconT;
+        public boolean restValid;
+
+        // [SEND-APPEAR-INIT] starts settled: the fly-in plays only on appear(). It started at 0, so a send button's FIRST draw
+        // in a chat flew its plane in — after a voice pause that first draw is the hand-off from the record circle, and the
+        // two planes overlapped half-transparent (a pale blink)
+        private final AnimatedFloat appear = new AnimatedFloat(1f, this, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
         public void appear() {
             appear.force(0);
             invalidate();
@@ -15964,9 +20345,17 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             updateColors();
             checkBackgroundRect();
+            final boolean aiFxOn = aiFx != null && isNewDesignSendButton && starsPrice <= 0 && Math.abs(backgroundRect.width() - backgroundRect.height()) < 1 // [AI-ALWAYS]
+                && (aiOwner == null || !aiOwner.isPlainMediaSend()); // [VOICE-SEND-SPARKLE] no AI sparkles on a plain voice / video note
+            if (!aiFxOn && aiFx != null && aiOwner != null && aiOwner.aiPlainMediaUptime != 0) { // [VOICE-SEND-SPARKLE] back after the grace
+                final long left = AI_PLAIN_MEDIA_GRACE - (SystemClock.uptimeMillis() - aiOwner.aiPlainMediaUptime);
+                if (left > 0) postInvalidateDelayed(left + 16);
+            }
+            // user 11-25: no halo around the send button while Always-AI rewrites (aiFx.drawGlow)
             if (isNewDesignSendButton) {
                 canvas.drawRoundRect(backgroundRect, dp(RADIUS), dp(RADIUS), backgroundPaint);
             }
+            if (aiFxOn) aiFx.drawUnder(canvas, backgroundRect, backgroundPaint.getColor());
 
             final boolean inactive = isInactive();
             final Drawable drawable = inactive ? this.inactiveDrawable : this.drawable;
@@ -15998,11 +20387,16 @@ public class ChatActivityEnterView extends FrameLayout implements
                 final float s = lerp(0.35f, 1.0f, appear);
                 canvas.scale(s, s, x + drawable.getIntrinsicWidth() / 2f, y + drawable.getIntrinsicHeight() / 2f);
                 canvas.rotate(60 * (1f - appear), x + drawable.getIntrinsicWidth() / 2f, y + drawable.getIntrinsicHeight() / 2f);
+                if (aiFxOn) { // [AI-ALWAYS] the plane bobs / sways while the rewrite wave runs (0 at rest)
+                    canvas.translate(0, aiFx.planeDy());
+                    canvas.rotate(aiFx.planeRot(), x + drawable.getIntrinsicWidth() / 2f, y + drawable.getIntrinsicHeight() / 2f);
+                }
                 drawable.setBounds(x, y, x + drawable.getIntrinsicWidth(), y + drawable.getIntrinsicHeight());
-                drawable.setAlpha((int) (0xFF * (1.0f - priceProgress)));
+                drawable.setAlpha((int) (0xFF * (1.0f - priceProgress) * lerp(1f, 0.6f, iconDimT.set(iconDimmed))));
                 drawable.draw(canvas);
                 canvas.restore();
             }
+            if (aiFxOn && openProgress < 1) aiFx.drawOver(canvas, backgroundRect, drawableColor, backgroundPaint.getColor()); // [AI-ALWAYS]
             final float right, cy, h;
             if (newCounterPos) {
                 right = lerp(getMeasuredWidth() - getMeasuredHeight() / 2.0f, getMeasuredWidth() - dp(4), openProgress) - circlePadX;
@@ -16101,7 +20495,20 @@ public class ChatActivityEnterView extends FrameLayout implements
                 } else {
                     drawableInverse.setBounds(x, y, x + drawable.getIntrinsicWidth(), y + drawable.getIntrinsicHeight());
                 }
+                // [DICTATION] the resting circle + icon, so morphs ending on this button can land on it to the pixel
+                if (openProgress >= 1f && priceProgress <= 0f && loadingShown <= 0f && w > 0) {
+                    restCx = right - w / 2.0f;
+                    restCy = cy;
+                    restR = h / 2f;
+                    restIconL = drawableInverse.getBounds().left;
+                    restIconT = drawableInverse.getBounds().top;
+                    restValid = true;
+                }
                 drawableInverse.draw(canvas);
+                if (aiFxOn && loadingShown <= 0f && priceProgress <= 0f && w > 0) { // [AI-SEND-PREVIEW] the open (preview) circle sparkles too
+                    aiOpenRect.set(right - w, cy - h / 2.0f, right, cy + h / 2.0f);
+                    aiFx.drawOver(canvas, aiOpenRect, drawableColor, backgroundPaint.getColor());
+                }
                 if (loadingShown > 0) {
                     canvas.restore();
                 }
@@ -16403,7 +20810,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         final boolean captionNearAttach = sideButtons != null && isCaptionNearAttach();
         final boolean inInput = sideButtons != null && !captionNearAttach;
         if (sideButtons != null) {
-            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach, true);
+            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !voiceLiveClipActive(), true);
         }
         if (attachButtonAnimator != null) {
             attachButtonAnimator.cancel();
@@ -16418,9 +20825,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private boolean isCaptionNearAttach() {
-        if (iOSMessageInputFieldAvailable()) {
-            return false;
-        }
         return messageEditText != null && (!TextUtils.isEmpty(messageEditText.getCaption()) || messageEditText.isNearRightCaption(dp(DEFAULT_HEIGHT))) || LocaleController.isRTL;
     }
 
@@ -16443,6 +20847,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         // todo: notificationsLocker.lock(); notificationsLocker.unlock();
 
         if (id == ANIMATOR_ID_INPUT_FIELD_HEIGHT) {
+            onNewVoiceIslandHeight(factor);
             checkUi_IslandTotalHeight();
             checkUi_TopViewVisibility();
         } else if (id == ANIMATOR_ID_TOP_VIEW_VISIBILITY) {
@@ -16499,8 +20904,34 @@ public class ChatActivityEnterView extends FrameLayout implements
     private float currentIslandTotalHeight;
     private float currentIslandTotalHeightTarget;
 
+    /** [DICT-VOICE] dictating, the field grows with the text: the ⏸ / 🎤 above the send circle stays where the voice
+     *  recording has it until the ⚙ / language row (8 dp above the field) reaches it, then rides level with that row —
+     *  as the voice-to-text field's mic does (setVoiceFieldMicLine); never over the text */
+    private float dictControlsShift;
+    private final int[] dictCtrlLoc = new int[2], dictBubbleLoc = new int[2];
+
+    private void dictUpdateControlsShift() {
+        if (controlsView == null) return;
+        float shift = 0;
+        if (dictHold() && recordingAudioVideo && !pauseRect.isEmpty() && controlsView.getHeight() > 0) {
+            final org.telegram.ui.Components.chat.ChatInputViewsContainer c = findInputViewsContainer();
+            if (c != null) {
+                controlsView.getLocationInWindow(dictCtrlLoc);
+                c.getLocationInWindow(dictBubbleLoc);
+                // the ⏸'s centre without this lift, and the row's centre (DictationOverlay: 36 dp islands 8 dp over the field)
+                final float pauseY = dictCtrlLoc[1] - controlsView.getTranslationY() + vfMicBase + vfMicShift + pauseRect.centerY();
+                final float rowY = dictBubbleLoc[1] + c.getInputBubbleTop() - dp(8) - dp(18);
+                shift = Math.min(0, rowY - pauseY);
+            }
+        }
+        if (Math.abs(shift - dictControlsShift) < .5f && (shift != 0 || dictControlsShift == 0)) return;
+        dictControlsShift = shift;
+        controlsView.setTranslationY(vfMicBase + vfMicShift + dictControlsShift);
+    }
+
     private void checkUi_IslandTotalHeight() {
         currentIslandTotalHeightTarget = calculateIslandTotalHeight(true);
+        dictUpdateControlsShift(); // [DICT-VOICE]
 
         final float newIslandTotalHeight = calculateIslandTotalHeight(false);
         if (currentIslandTotalHeight != newIslandTotalHeight) {
@@ -16524,12 +20955,11 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (this.isLiveComment == isLiveComment) return;
         this.isLiveComment = isLiveComment;
         attachButton.setVisibility(isLiveComment ? View.GONE : View.VISIBLE);
-        if (attachBubble != null) {
-            attachBubble.setVisibility(isLiveComment ? View.GONE : View.VISIBLE);
-        }
         if (isLiveComment) {
             AndroidUtilities.removeFromParent(notifyButton);
         }
+        audioVideoButtonContainer.setImportantForAccessibility(isLiveComment ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        audioVideoButtonContainer.invalidate();
         if (isLiveComment) {
             audioVideoSendButton.setVisibility(View.GONE);
         } else {
@@ -16573,558 +21003,4 @@ public class ChatActivityEnterView extends FrameLayout implements
         newFilters[oldFilters.length] = noNewLinesFilter;
         editText.setFilters(newFilters);
     }
-
-    /** Cherrygram start */
-    private FrameLayout attachBubble;
-    private ChatInputViewsContainer chatInputViewsContainer;
-
-    private float bubblesProgress = 1f;
-
-    private boolean sendTextButtonActive;
-    private boolean bubbleWidthAnimationRunning;
-
-    private final boolean forcePreview;
-    private boolean waitingBubblesLayout;
-    private int storiesSendBubbleWidth;
-    private boolean attachDisabledBySlowMode;
-
-    private int stickersArrowColor;
-    private static final int SLOT_CG_STICKERS_ARROW = 1001;
-
-    public void setChatInputViewsContainer(ChatInputViewsContainer chatInputViewsContainer) {
-        this.chatInputViewsContainer = chatInputViewsContainer;
-    }
-
-    public boolean iOSMessageInputFieldAvailable() {
-        if (forcePreview) return true;
-
-        if (!CherrygramChatsConfig.INSTANCE.getIOSMessageInputField()) {
-            return false;
-        }
-
-        if (isStories) {
-            return true;
-        }
-
-        if (parentFragment == null || parentFragment.isInPreviewMode()) {
-            return false;
-        }
-
-        TLRPC.Chat currentChat = parentFragment.getCurrentChat();
-        boolean isChatAllowed = false;
-        if (currentChat != null) {
-            boolean isChannel = ChatObject.isChannelCG(currentChat);
-            if (isChannel) {
-                isChatAllowed = ChatObject.hasAdminRights(currentChat);
-            } else {
-                isChatAllowed = true;
-            }
-        }
-
-        TLRPC.User currentUser = parentFragment.getCurrentUser();
-        /*boolean isUserAllowed = false;
-        if (currentUser != null) {
-            boolean isBot = UserObject.isBot(currentUser);
-            if (isBot) {
-                isUserAllowed = parentFragment != null
-                        && parentFragment.bottomOverlayStartButton != null && parentFragment.bottomOverlayStartButton.getText() != getString(R.string.BotStart2);
-            } else {
-                isUserAllowed = true;
-            }
-        }*/
-
-        return isChatAllowed || /*isUserAllowed*/ currentUser != null;
-    }
-
-    public boolean getStoriesBubbles(RectF left, RectF center, RectF right) {
-        if (!isStories || !iOSMessageInputFieldAvailable() || attachBubble == null || sendButtonContainer.getWidth() == 0) {
-            return false;
-        }
-        final float baseX = textFieldContainer.getX();
-        final float baseY = textFieldContainer.getY();
-        final float bottom = baseY + textFieldContainer.getHeight();
-        final float gap = dp(6);
-
-        if (attachBubble.getVisibility() == View.VISIBLE) {
-            left.set(baseX + attachBubble.getX(), bottom - attachBubble.getHeight(), baseX + attachBubble.getX() + attachBubble.getWidth(), bottom);
-        } else {
-            left.setEmpty();
-        }
-
-        final float sendRight = baseX + sendButtonContainer.getX() + sendButtonContainer.getWidth();
-        final int sendWidth = storiesSendBubbleWidth > 0 ? storiesSendBubbleWidth : dp(DEFAULT_HEIGHT);
-        right.set(sendRight - sendWidth, bottom - dp(DEFAULT_HEIGHT), sendRight, bottom);
-
-        center.set(left.isEmpty() ? baseX : left.right + gap, baseY + messageEditTextContainer.getY(), right.left - gap, bottom);
-        return true;
-    }
-
-    public void updateBubblesProgress(float progress) {
-        if (bubblesProgress == progress) return;
-        bubblesProgress = progress;
-        checkBubbles();
-    }
-
-    private int computeEffectiveSendWidth() {
-        int width = dp(DEFAULT_HEIGHT);
-        if (sendTextButtonActive) {
-            width = Math.max(width, sendButton.width() - dp(12));
-        }
-        if (slowModeButton != null && slowModeButton.getVisibility() == View.VISIBLE) {
-            width = Math.max(width, slowModeButton.getMeasuredWidth());
-        }
-        return width;
-    }
-
-    public void checkBubbles() {
-        if (bubbleWidthAnimationRunning) return;
-        if (chatInputViewsContainer == null && !isStories) return;
-
-        /*boolean pausedForTrim = !recordingAudioVideo &&
-                (
-                        recordedAudioPanel != null && recordedAudioPanel.getVisibility() == View.VISIBLE
-                        || audioTimelineView != null && audioTimelineView.getVisibility() == View.VISIBLE
-                        || videoTimelineView != null && videoTimelineView.getVisibility() == View.VISIBLE
-                );
-
-        if (attachButton != null && iOSMessageInputFieldAvailable() && pausedForTrim) {
-            attachButton.setAlpha(0f);
-        }*/
-
-        if (!iOSMessageInputFieldAvailable()) {
-            applyBubblesWhenReady(chatInputViewsContainer, 0f, computeEffectiveSendWidth());
-            return;
-        }
-        /*if (pausedForTrim) {
-            applyBubblesWhenReady(chatInputViewsContainer, 0f, computeEffectiveSendWidth());
-            return;
-        }*/
-        applyBubblesWhenReady(chatInputViewsContainer, bubblesProgress, computeEffectiveSendWidth());
-    }
-
-    public void applyBubblesWhenReady(ChatInputViewsContainer chatInputViewsContainer, float progress, int effectiveSendWidth) {
-        if (attachBubble == null || sendButtonContainer == null || chatInputViewsContainer == null && !isStories) return;
-        if (attachBubble.getWidth() == 0 || sendButtonContainer.getWidth() == 0) {
-            if (!waitingBubblesLayout) {
-                waitingBubblesLayout = true;
-                textFieldContainer.addOnLayoutChangeListener(new OnLayoutChangeListener() {
-                    @Override
-                    public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                        if (attachBubble.getWidth() == 0 || sendButtonContainer.getWidth() == 0) return;
-                        v.removeOnLayoutChangeListener(this);
-                        waitingBubblesLayout = false;
-                        checkBubbles();
-                    }
-                });
-            }
-            return;
-        }
-        if (chatInputViewsContainer == null) {
-            storiesSendBubbleWidth = effectiveSendWidth;
-            checkEmojiButtonParams(effectiveSendWidth);
-            if (getParent() instanceof View) {
-                ((View) getParent()).invalidate();
-            }
-            return;
-        }
-        int fullOffsetLeft = dp(50);
-        int fullOffsetRight = dp(50) + Math.max(0, effectiveSendWidth - dp(DEFAULT_HEIGHT));
-
-        int offsetLeft = Math.round(fullOffsetLeft * progress);
-        int offsetRight = Math.round(fullOffsetRight * progress);
-        chatInputViewsContainer.setInputBubbleOffsets(offsetLeft, offsetRight);
-
-        int leftInset = 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsets insets = getRootWindowInsets();
-            if (insets != null) {
-                leftInset = insets.getInsets(WindowInsets.Type.systemBars()).left;
-                DisplayCutout cutout = insets.getDisplayCutout();
-                if (cutout != null) {
-                    leftInset = Math.max(leftInset, cutout.getSafeInsetLeft());
-                }
-            }
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            WindowInsets insets = getRootWindowInsets();
-            if (insets != null) {
-                DisplayCutout cutout = insets.getDisplayCutout();
-                if (cutout != null) {
-                    leftInset = cutout.getSafeInsetLeft();
-                }
-            }
-        }
-
-        int additionalPadding = dp(7);
-
-        int left = (int) (attachBubble.getLeft() + attachBubble.getTranslationX() - chatInputViewsContainer.getLeft()) + additionalPadding + leftInset;
-        int right = left + attachBubble.getWidth();
-        chatInputViewsContainer.setLeftBubbleBounds(left, right);
-
-        int sContainerLeft = (int) (sendButtonContainer.getLeft() + sendButtonContainer.getTranslationX() - chatInputViewsContainer.getLeft()) + additionalPadding + leftInset;
-        int sContainerRight = sContainerLeft + sendButtonContainer.getWidth();
-        int sLeft = sContainerRight - effectiveSendWidth;
-        chatInputViewsContainer.setRightBubbleBounds(sLeft, sContainerRight);
-        chatInputViewsContainer.setSideBubblesAlpha((int) (255 * progress));
-        updateTopViewRightMargin(Math.round(Math.max(0, effectiveSendWidth - dp(DEFAULT_HEIGHT)) * progress));
-        checkEmojiButtonParams(effectiveSendWidth);
-    }
-
-    private void checkEmojiButtonParams(int effectiveSendWidth) {
-        if (messageEditText == null) return;
-        if (iOSMessageInputFieldAvailable() && emojiButton != null) {
-            FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) messageEditText.getLayoutParams();
-            FrameLayout.LayoutParams emojiParams = (FrameLayout.LayoutParams) emojiButton.getLayoutParams();
-
-            if (emojiParams != null && (emojiParams.gravity & Gravity.RIGHT) == Gravity.RIGHT) {
-                int extra = Math.max(0, effectiveSendWidth - dp(DEFAULT_HEIGHT));
-
-                int baseEmojiRightMargin = dp(3);
-                if (emojiParams.rightMargin != baseEmojiRightMargin) {
-                    emojiParams.rightMargin = baseEmojiRightMargin;
-                    emojiButton.setLayoutParams(emojiParams);
-                }
-
-                emojiButton.setTranslationX(-extra);
-
-                int targetEditTextMargin = dp(DEFAULT_HEIGHT + 5) + extra + (botButtonDrawable != null ? dp(20) : 0);
-                if (layoutParams.rightMargin != targetEditTextMargin) {
-                    layoutParams.rightMargin = targetEditTextMargin;
-                    messageEditText.setLayoutParams(layoutParams);
-                }
-            }
-        }
-    }
-
-    private void updateTopViewRightMargin(int extra) {
-        if (topView == null || !(topView.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
-        final FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) topView.getLayoutParams();
-        final int target = iOSMessageInputFieldAvailable() ? Math.max(0, extra) : 0;
-        if (lp.rightMargin != target) {
-            lp.rightMargin = target;
-            topView.setLayoutParams(lp);
-        }
-    }
-
-    private boolean isRecordUiTransitionRunning() {
-        return iOSMessageInputFieldAvailable() && (
-                runningAnimationAudio != null && runningAnimationAudio.isRunning()
-                || recordPannelAnimation != null && recordPannelAnimation.isRunning()
-                || recordedAudioPanel != null && recordedAudioPanel.getVisibility() == VISIBLE
-        );
-    }
-
-    public void disableAttachButton(boolean disabled) {
-        if (attachButton == null) return;
-        attachDisabledBySlowMode = disabled;
-        final boolean recordUi = recordInterfaceState != 0 || recordedAudioPanel != null && recordedAudioPanel.getVisibility() == VISIBLE;
-        final float targetAlpha = recordUi ? 0f : disabled ? 0.5f : 1f;
-        attachButton.setEnabled(!disabled);
-        if (attachButtonAlpha == targetAlpha) return;
-        if (attachButtonAnimator != null) {
-            attachButtonAnimator.cancel();
-        }
-        final float targetScale = targetAlpha == 0f ? 0f : 1f;
-        attachButtonAnimator = attachButton.animate()
-                .alpha(attachButtonAlpha = targetAlpha)
-                .scaleX(targetScale)
-                .scaleY(targetScale)
-                .setDuration(250);
-        attachButtonAnimator.start();
-    }
-
-    private void updateScheduledButtonSpacing() {
-        if (scheduledButton == null || !iOSMessageInputFieldAvailable()) return;
-        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) scheduledButton.getLayoutParams();
-        if (lp == null) return;
-        lp.rightMargin = botButtonDrawable == null ? dp(30) : -dp(10);
-        scheduledButton.setLayoutParams(lp);
-    }
-
-    public void updateSendAsButtonPreview() {
-        if (CherrygramChatsConfig.INSTANCE.getHideSendAsChannel()) {
-            return;
-        }
-
-        createMessageEditText();
-        createSenderSelectView();
-
-        TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
-
-        if (user == null || senderSelectView == null) {
-            return;
-        }
-
-        senderSelectView.setAvatar(user);
-
-        senderSelectView.setVisibility(VISIBLE);
-        senderSelectView.setAlpha(1f);
-        senderSelectView.setTranslationX(CherrygramChatsConfig.INSTANCE.getIOSMessageInputField() ? 32.66F : 0);
-
-        messageTextTranslationX = 0;
-        updateMessageTextParams();
-
-        senderSelectView.setClickable(false);
-        senderSelectView.setFocusable(false);
-        senderSelectView.setEnabled(false);
-
-        if (senderSelectView.getTag() instanceof ValueAnimator) {
-            ((ValueAnimator) senderSelectView.getTag()).cancel();
-            senderSelectView.setTag(null);
-        }
-
-        requestLayout();
-        invalidate();
-    }
-
-    public void updateAudioVideoButton() {
-        if (audioVideoSendButton != null) {
-            applyAudioVideoButtonColor();
-
-            audioVideoSendButton.reloadState();
-            audioVideoSendButton.invalidate();
-        }
-    }
-
-    private void applyAudioVideoButtonColor() {
-        if (audioVideoSendButton == null) {
-            return;
-        }
-        if (audioVideoButtonContainerForbidden) {
-            ThemeBind.colorFilter(audioVideoSendButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.SRC_IN);
-        } else if (iOSMessageInputFieldAvailable()) {
-            ThemeBind.colorFilter(audioVideoSendButton, Theme.key_actionBarActionModeDefaultIcon, resourcesProvider, PorterDuff.Mode.SRC_IN);
-        } else {
-            audioVideoSendButton.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
-        }
-    }
-
-    public void translatePreSend() {
-        final AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER);
-        AndroidUtilities.runOnUIThread(() -> {
-            try {
-                progressDialog.show();
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-        });
-        Translator.translate(messageEditText.getText().toString(), true, (error, text) -> {
-            if (error != null) {
-                return;
-            }
-            AndroidUtilities.runOnUIThread(() -> {
-                try {
-                    if (progressDialog.isShowing()) progressDialog.dismiss();
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
-            });
-            messageEditText.setText(BaseTranslator.stringFromTranslation(text.translation));
-        });
-    }
-
-    public void geminiPreSend() {
-        if (messageEditText == null) return;
-        GeminiSDKImplementation.initGeminiConfig(
-                getParentFragment(),
-                getParentFragment(),
-                messageEditText.getText().toString(), false, false,
-                null,
-                false, false
-        );
-    }
-
-    private void createSenderView() {
-        if (getTranslationY() != 0) {
-            hidePopup(true, true);
-            return;
-        }
-        if (delegate.measureKeyboardHeight() > dp(20)) {
-            int totalHeight = delegate.getContentViewHeight();
-            int keyboard = delegate.measureKeyboardHeight();
-            if (keyboard <= dp(20)) {
-                totalHeight += keyboard;
-            }
-            if (emojiViewVisible) {
-                totalHeight -= getEmojiPadding();
-            }
-
-            if (totalHeight < dp(200)) {
-                onKeyboardClosed = () -> senderSelectView.callOnClick();
-                closeKeyboard();
-                return;
-            }
-        }
-        if (delegate.getSendAsPeers() != null) {
-            try {
-                parentFragment.fragmentView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignored) {
-            }
-            if (senderSelectPopupWindow != null) {
-                senderSelectPopupWindow.setPauseNotifications(false);
-                senderSelectPopupWindow.startDismissAnimation();
-                return;
-            }
-            MessagesController controller = MessagesController.getInstance(currentAccount);
-
-            final TLRPC.ChatFull chatFull;
-            TLRPC.Peer defPeer;
-            if (isLiveComment) {
-                final TLRPC.Chat chat = null;
-                chatFull = null;
-                defPeer = delegate.getDefaultSendAs();
-            } else {
-                final TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialog_id);
-                chatFull = MessagesController.getInstance(currentAccount).getChatFull(-dialog_id);
-                defPeer = chatFull != null ? chatFull.default_send_as : null;
-            }
-            if (defPeer == null && delegate.getSendAsPeers() != null && !delegate.getSendAsPeers().peers.isEmpty()) {
-                defPeer = delegate.getSendAsPeers().peers.get(0).peer;
-            }
-            final boolean isChannel = ChatObject.isChannelAndNotMegaGroup(controller.getChat(-dialog_id));
-
-            senderSelectPopupWindow = new SenderSelectPopup(getContext(), parentFragment, controller, isChannel, defPeer, delegate.getSendAsPeers(), (recyclerView, senderView, peer) -> {
-                if (senderSelectPopupWindow == null) return;
-                if (chatFull != null) {
-                    chatFull.default_send_as = peer;
-                }
-                updateSendAsButton();
-
-                if (delegate == null || !delegate.setDefaultSendAs(dialog_id, DialogObject.getPeerDialogId(peer))) {
-                    controller.setDefaultSendAs(dialog_id, DialogObject.getPeerDialogId(peer));
-                }
-
-                int[] loc = new int[2];
-                boolean wasSelected = senderView.avatar.isSelected();
-                senderView.avatar.getLocationInWindow(loc);
-                senderView.avatar.setSelected(true, true);
-
-                SimpleAvatarView avatar = new SimpleAvatarView(getContext());
-                if (peer.channel_id != 0) {
-                    TLRPC.Chat chat = controller.getChat(peer.channel_id);
-                    if (chat != null) {
-                        avatar.setAvatar(chat);
-                    }
-                } else if (peer.user_id != 0) {
-                    TLRPC.User user = controller.getUser(peer.user_id);
-                    if (user != null) {
-                        avatar.setAvatar(user);
-                    }
-                }
-                for (int i = 0; i < recyclerView.getChildCount(); i++) {
-                    View ch = recyclerView.getChildAt(i);
-                    if (ch instanceof SenderSelectPopup.SenderView && ch != senderView) {
-                        SenderSelectPopup.SenderView childSenderView = (SenderSelectPopup.SenderView) ch;
-                        childSenderView.avatar.setSelected(false, true);
-                    }
-                }
-
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (senderSelectPopupWindow == null) {
-                        return;
-                    }
-                    Dialog d = new Dialog(getContext(), R.style.TransparentDialogNoAnimation);
-                    FrameLayout aFrame = new FrameLayout(getContext());
-                    aFrame.addView(avatar, LayoutHelper.createFrame(SenderSelectPopup.AVATAR_SIZE_DP, SenderSelectPopup.AVATAR_SIZE_DP, Gravity.LEFT));
-                    d.setContentView(aFrame);
-                    d.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-                    d.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-                    d.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
-                    d.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
-                    d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                    d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
-                    d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
-                    d.getWindow().getAttributes().windowAnimations = 0;
-                    d.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-                    d.getWindow().setStatusBarColor(0);
-                    d.getWindow().setNavigationBarColor(0);
-
-                    int color = Theme.getColor(Theme.key_actionBarDefault, null, true);
-                    AndroidUtilities.setLightStatusBar(d.getWindow(), color == Color.WHITE);
-
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        int color2 = Theme.getColor(Theme.key_windowBackgroundGray, null, true);
-                        float brightness = AndroidUtilities.computePerceivedBrightness(color2);
-                        AndroidUtilities.setLightNavigationBar(d, brightness >= 0.721f);
-                    }
-                    float offX = 0, offY = 0;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        WindowInsets wi = getRootWindowInsets();
-                        popupX += wi.getSystemWindowInsetLeft();
-                    }
-
-                    float off = dp(5);
-                    float startX = loc[0] + popupX + off + dp(4) + offX, startY = loc[1] + popupY + off + offY;
-                    avatar.setTranslationX(startX);
-                    avatar.setTranslationY(startY);
-                }, wasSelected ? 0 : SimpleAvatarView.SELECT_ANIMATION_DURATION);
-                senderSelectPopupWindow.dismiss();
-            }, resourcesProvider) {
-                @Override
-                public void dismiss() {
-                    if (senderSelectPopupWindow != this) {
-                        super.dismiss();
-                        return;
-                    }
-
-                    senderSelectPopupWindow = null;
-
-                    if (!runningCustomSprings) {
-                        startDismissAnimation();
-                    } else {
-                        for (SpringAnimation springAnimation : springAnimations) {
-                            springAnimation.cancel();
-                        }
-                        springAnimations.clear();
-                        super.dismiss();
-                    }
-                }
-            };
-            senderSelectPopupWindow.setPauseNotifications(true);
-            senderSelectPopupWindow.setDismissAnimationDuration(220);
-            senderSelectPopupWindow.setOutsideTouchable(true);
-            senderSelectPopupWindow.setClippingEnabled(true);
-            senderSelectPopupWindow.setFocusable(true);
-            senderSelectPopupWindow.getContentView().measure(View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST));
-            senderSelectPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
-            senderSelectPopupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
-            senderSelectPopupWindow.getContentView().setFocusableInTouchMode(true);
-            senderSelectPopupWindow.setAnimationEnabled(false);
-
-            int pad = -dp(4);
-            int[] location = new int[2];
-            int popupX = pad;
-            if (AndroidUtilities.isTablet() && parentFragment != null) {
-                parentFragment.getFragmentView().getLocationInWindow(location);
-                popupX += location[0];
-            }
-            int totalHeight = delegate.getContentViewHeight();
-            int height = senderSelectPopupWindow.getContentView().getMeasuredHeight();
-            int keyboard = delegate.measureKeyboardHeight();
-            if (keyboard <= dp(20)) {
-                totalHeight += keyboard;
-            }
-            if (emojiViewVisible) {
-                totalHeight -= getEmojiPadding();
-            }
-
-            int popupY;
-            if (height < totalHeight + pad * 2 - (parentFragment != null && parentFragment.isInBubbleMode() ? 0 : AndroidUtilities.statusBarHeight) - senderSelectPopupWindow.headerText.getMeasuredHeight()) {
-                ChatActivityEnterView.this.getLocationInWindow(location);
-                popupY = location[1] - height - pad - dp(2);
-            } else {
-                popupY = parentFragment != null && parentFragment.isInBubbleMode() ? 0 : AndroidUtilities.statusBarHeight;
-                int off = dp(14);
-                senderSelectPopupWindow.recyclerContainer.getLayoutParams().height = totalHeight - popupY - off - getHeightWithTopView();
-            }
-
-            senderSelectPopupWindow.startShowAnimation();
-            senderSelectPopupWindow.showAtLocation(
-                    parentFragment.fragmentView,
-                    iOSMessageInputFieldAvailable() ? Gravity.RIGHT | Gravity.TOP : Gravity.LEFT | Gravity.TOP,
-                    this.popupX = popupX, this.popupY = popupY
-            );
-        }
-    }
-    /** Cherrygram finish */
-
 }

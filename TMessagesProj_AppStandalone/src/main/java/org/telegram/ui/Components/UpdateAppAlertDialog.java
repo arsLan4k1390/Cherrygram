@@ -33,7 +33,7 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
 
-import uz.unnarsx.cherrygram.core.updater.TextViewEffects;
+import ru.stuffygram.messenger.core.updater.TextViewEffects;
 
 public class UpdateAppAlertDialog extends BottomSheet {
 

@@ -34,7 +34,7 @@ import org.telegram.ui.Cells.DialogCell;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.TopicsFragment;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramPrivacyConfig;
 
 public class PullForegroundDrawable {
 

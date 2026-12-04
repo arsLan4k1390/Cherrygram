@@ -8,8 +8,7 @@
 -keep @androidx.annotation.Keep class * { *; }
 -keepclasseswithmembers class * { @androidx.annotation.Keep *; }
 
--keep class org.webrtc.* { *; }
--keep class org.webrtc.audio.* { *; }
+# org.webrtc and org.jni_zero: TMessagesProj_Modules/webrtc/consumer-rules.pro
 -keep class org.webrtc.voiceengine.* { *; }
 # org.telegram.messenger: only the names that native code and reflection resolve at runtime.
 # Before changing these rules see TMessagesProj/proguard-checklist.md and run Tools/r8_keep_check.py.
@@ -63,6 +62,8 @@
 -keep class org.telegram.utils.twidget.WidgetSandboxBackend { *; }
 # The isolated engine process's backend (WidgetEngineService): the same JNI callbacks.
 -keep class org.telegram.utils.twidget.WidgetEngineBackend { *; }
+# The app zygote instantiates it by the name in the manifest (android:zygotePreloadName).
+-keep class org.telegram.utils.twidget.WidgetEnginePreload { *; }
 
 # Huawei Services
 -keep class com.huawei.hianalytics.**{ *; }
@@ -112,15 +113,15 @@
     <fields>;
 }
 
--keep class uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig { *; }
--keepnames class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO.* { <fields>; }
--keep class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO.** {*;}
--keep class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO$ErrorResponse {*;}
--keep class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO$ErrorDetail {*;}
--keep class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO$ErrorDetails{*;}
--keep class uz.unnarsx.cherrygram.chats.gemini.GeminiErrorDTO$Metadata {*;}
--keep class uz.unnarsx.cherrygram.donates.adsgram.** { *; }
--keep class uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper$** { *; }
+-keep class ru.stuffygram.messenger.core.configs.CherrygramCoreConfig { *; }
+-keepnames class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO.* { <fields>; }
+-keep class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO.** {*;}
+-keep class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO$ErrorResponse {*;}
+-keep class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO$ErrorDetail {*;}
+-keep class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO$ErrorDetails{*;}
+-keep class ru.stuffygram.messenger.chats.gemini.GeminiErrorDTO$Metadata {*;}
+-keep class ru.stuffygram.messenger.donates.adsgram.** { *; }
+-keep class ru.stuffygram.messenger.core.helpers.DeeplinkHelper$** { *; }
 
 # Keep all class member names of CameraX
 -keep class androidx.camera.extensions.** { *; }

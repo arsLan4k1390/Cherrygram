@@ -50,7 +50,7 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import java.util.HashSet;
 
-import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2;
+import ru.stuffygram.messenger.chats.helpers.ChatsHelper2;
 
 @SuppressLint("ViewConstructor")
 public class FragmentSearchField extends FrameLayout implements FactorAnimator.Target, Theme.Colorable {
@@ -73,6 +73,8 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     private boolean closeButtonForcedVisible;
     public final EditTextBoldCursor editText;
     private BlurredBackgroundDrawable blurredBackgroundDrawable;
+    /** Stuffygram: the glass pill of the close (or the menu) button, see {@link #setupCloseButtonGlass}. */
+    private BlurredBackgroundDrawable closeButtonGlass;
 
     public FragmentSearchField(Context context, Theme.ResourcesProvider resourcesProvider) {
         this(context, false, null, resourcesProvider);
@@ -206,34 +208,74 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
 
     private Drawable bg;
 
+    /** Cherrygram start */
+    /**
+     * Width of the slot on the right where the close (or menu) button lives. The button is a separate element there:
+     * the pill of the field ends before it (between the button and the additional icons), so the button has a
+     * transparent background of its own.
+     */
+    private float getCloseSlotWidth() {
+        return dp(36) * Math.max(animatorCloseIconVisible.getFloatValue(), animatorMenuIconVisible.getFloatValue());
+    }
+    /** Cherrygram finish */
+
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         canvas.save();
+        // Cherrygram: leave the close button outside of the pill
+        final int closeSlot = (int) getCloseSlotWidth();
+        // Stuffygram: the pill of the field is a bit lower than the field itself
+        final int pillInsetY = blurredBackgroundDrawable != null ? dp(3) : 0;
         if (bg != null) {
             bg.setBounds(
                 getPaddingLeft(),
-                getPaddingTop(),
-                getWidth() - getPaddingRight(),
-                getHeight() - getPaddingBottom()
+                getPaddingTop() + pillInsetY,
+                getWidth() - getPaddingRight() - closeSlot,
+                getHeight() - getPaddingBottom() - pillInsetY
             );
             bg.draw(canvas);
         }
         if (blurredBackgroundDrawable != null) {
             blurredBackgroundDrawable.setBounds(
                     getPaddingLeft() - dp(4),
-                    getPaddingTop() - dp(4),
-                    getWidth() - getPaddingRight() + dp(4),
-                    (getHeight() - getPaddingBottom()) + dp(4));
+                    getPaddingTop() + pillInsetY - dp(4),
+                    getWidth() - getPaddingRight() - closeSlot + dp(4),
+                    (getHeight() - getPaddingBottom() - pillInsetY) + dp(4));
             blurredBackgroundDrawable.draw(canvas);
+        }
+        // Stuffygram: the close (or the menu) button is a glass pill of its own
+        if (closeButtonGlass != null) {
+            final boolean close = closeIcon.getAlpha() >= menuIconImageView.getAlpha();
+            final View anchor = close ? closeIcon : menuIconImageView;
+            final float alpha = anchor.getAlpha();
+            if (alpha > 0 && anchor.getVisibility() == VISIBLE) {
+                final int r = dp(18);
+                final int cx = anchor.getLeft() + anchor.getMeasuredWidth() / 2;
+                final int cy = anchor.getTop() + anchor.getMeasuredHeight() / 2;
+                closeButtonGlass.setBounds(cx - r, cy - r, cx + r, cy + r);
+                closeButtonGlass.setAlpha((int) (0xFF * alpha));
+                closeButtonGlass.draw(canvas);
+            } else if (!closeButtonGlass.getBounds().isEmpty()) {
+                // out of the capture while hidden
+                closeButtonGlass.setBounds(0, 0, 0, 0);
+            }
         }
         super.dispatchDraw(canvas);
         canvas.restore();
     }
 
     public void setupBlurredBackground(BlurredBackgroundDrawable drawable) {
-        drawable.setRadius(dp(20));
+        drawable.setRadius(dp(18));
         drawable.setPadding(dp(4));
         blurredBackgroundDrawable = drawable;
+    }
+
+    /** Stuffygram: the glass of the close (or the menu) button: a round pill of its own, apart from the field's one. */
+    public void setupCloseButtonGlass(BlurredBackgroundDrawable drawable) {
+        drawable.setRadius(dp(18));
+        drawable.setPadding(dp(4));
+        closeButtonGlass = drawable;
+        invalidate();
     }
 
     public void setBlurredBackgroundVisibility(float visibility) {
@@ -310,6 +352,9 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         if (blurredBackgroundDrawable != null) {
             blurredBackgroundDrawable.updateColors();
         }
+        if (closeButtonGlass != null) {
+            closeButtonGlass.updateColors();
+        }
 
         for (int i = 0, N = additionalIconsLayout.getChildCount(); i < N; i++) {
             final View view = additionalIconsLayout.getChildAt(i);
@@ -358,8 +403,20 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         checkMenuButtonVisible(false);
     }
 
+    private long closeButtonHideDuration = -1;
+
+    /** A quicker fade for the clear button when it hides (e.g. as search closes); showing keeps the usual timing. */
+    public void setCloseButtonHideDuration(long duration) {
+        closeButtonHideDuration = duration;
+    }
+
     private void checkCloseButtonVisible() {
-        animatorCloseIconVisible.setValue(closeButtonForcedVisible || editText.length() > 0, true);
+        final boolean visible = closeButtonForcedVisible || editText.length() > 0;
+        if (closeButtonHideDuration > 0 && visible != animatorCloseIconVisible.getValue()) {
+            animatorCloseIconVisible.setDuration(visible ? 380 : closeButtonHideDuration);
+            animatorCloseIconVisible.setInterpolator(visible ? CubicBezierInterpolator.EASE_OUT_QUINT : CubicBezierInterpolator.EASE_OUT);
+        }
+        animatorCloseIconVisible.setValue(visible, true);
     }
 
     private void checkMenuButtonVisible(boolean showMenuIcon) {
@@ -371,12 +428,14 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         if (id == ANIMATOR_ID_CLOSE_BUTTON_VISIBLE) {
             FragmentFloatingButton.setAnimatedVisibility(closeIcon, factor);
             closeIcon.setRotation((1 - factor) * 90);
+            invalidate(); // Cherrygram: the pill follows the close button slot
         } else if (id == ANIMATOR_ID_SEARCH_ICON_VISIBLE) {
             FragmentFloatingButton.setAnimatedVisibility(searchIcon, factor);
         } else if (id == ANIMATOR_ID_SEARCH_FILTERS_WIDTH) {
             checkUi_editTextPaddings();
         } else if (id == ANIMATOR_ID_MENU_BUTTON_VISIBLE) {
             FragmentFloatingButton.setAnimatedVisibility(menuIconImageView, factor);
+            invalidate(); // Cherrygram: the pill follows the menu button slot
         }
     }
 

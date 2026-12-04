@@ -75,7 +75,7 @@ import org.telegram.ui.Stories.DarkThemeResourceProvider;
 import java.util.ArrayList;
 import java.util.Objects;
 
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
+import ru.stuffygram.messenger.core.configs.CherrygramCoreConfig;
 
 public class VideoAds {
 
@@ -468,7 +468,7 @@ public static VideoAds make(
                     textView.setOnClickListener(e -> {
                         o.dismiss();
                         logSponsoredClicked(ad);
-                        Browser.openUrl(context, Uri.parse(ad.url), true, false, false, null, null, false, MessagesController.getInstance(currentAccount).sponsoredLinksInappAllow, false);
+                        Browser.openUrl(context, Uri.parse(ad.url), true, false, false, null, null, false, MessagesController.getInstance(currentAccount).config.sponsoredLinksInappAllow.get(), false);
                     });
                     textView.setOnLongClickListener(e -> {
                         AndroidUtilities.addToClipboard(ad.url);
@@ -581,7 +581,7 @@ public static VideoAds make(
         });
         bulletin.setOnClickListener(v -> {
             logSponsoredClicked(ad);
-            Browser.openUrl(v.getContext(), Uri.parse(ad.url), true, false, false, null, null, false, MessagesController.getInstance(UserConfig.selectedAccount).sponsoredLinksInappAllow, false);
+            Browser.openUrl(v.getContext(), Uri.parse(ad.url), true, false, false, null, null, false, MessagesController.getInstance(UserConfig.selectedAccount).config.sponsoredLinksInappAllow.get(), false);
         });
         bulletin.show();
         logSponsoredShown(ad);

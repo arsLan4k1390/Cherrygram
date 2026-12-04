@@ -10,21 +10,43 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-import org.telegram.messenger.AppGlobalConfig;
 import org.telegram.messenger.ImageReceiver;
-import org.telegram.messenger.UserConfig;
-import org.telegram.utils.settings.SharedSettings;
+import org.telegram.messenger.MediaController;
+import org.telegram.messenger.VideoEditedInfo;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Stories.recorder.FlashViews;
 import org.telegram.ui.Stories.recorder.SliderView;
 
-import uz.unnarsx.cherrygram.camera.CherryZoomSliderView;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
+import ru.stuffygram.messenger.camera.CherryZoomSliderView;
+import ru.stuffygram.messenger.core.configs.CherrygramCameraConfig;
 
-/** Common UI contract implemented by the legacy and Camera2 round-video views. */
+/** UI contract of the round-video camera view used by chats and story replies. */
 public abstract class InstantCameraViewBase extends FrameLayout {
+
+    /** Host of the round-video camera. */
+    public interface Delegate {
+
+        View getFragmentView();
+        void sendMedia(MediaController.PhotoEntry entry, VideoEditedInfo videoEditedInfo, boolean notify, int scheduleDate, int scheduleRepeatPeriod, boolean b1, long stars);
+        Activity getParentActivity();
+        int getClassGuid();
+        long getDialogId();
+
+        default boolean isSecretChat() {
+            return false;
+        }
+
+        default boolean isInScheduleMode() {
+            return false;
+        }
+
+        /** Stuffygram: whether the reply bar is shown above the camera (the fork's camera UI shifts by it) */
+        default boolean hasReplyMessage() {
+            return false;
+        }
+    }
 
     /** Receives camera visibility changes used by ChatActivity animations. */
     public interface AnimationCallback {
@@ -51,28 +73,14 @@ public abstract class InstantCameraViewBase extends FrameLayout {
         super(context);
     }
 
-    /** Creates the currently selected round-video implementation. */
+    /** Creates the round-video camera view. */
     public static InstantCameraViewBase create(
             Context context,
-            InstantCameraView.Delegate delegate,
+            Delegate delegate,
             Theme.ResourcesProvider resourcesProvider,
             boolean isNewDesign
     ) {
-        if (CherrygramCameraConfig.INSTANCE.getUseNewEncoder()) {
-            return new InstantCameraView2(context, delegate, resourcesProvider, isNewDesign);
-        } else {
-            return new InstantCameraView(context, delegate, resourcesProvider, isNewDesign);
-        }
-        /*return isCamera2Enabled(UserConfig.selectedAccount)
-                ? new InstantCameraView2(context, delegate, resourcesProvider, isNewDesign)
-                : new InstantCameraView(context, delegate, resourcesProvider, isNewDesign);*/
-    }
-
-    /** Returns whether the Camera2 implementation is used: the local choice, else the server flag. */
-    public static boolean isCamera2Enabled(int account) {
-        return SharedSettings.roundVideoCamera2Enabled.isSet() ?
-            SharedSettings.roundVideoCamera2Enabled.get() :
-            !AppGlobalConfig.getInstance(account).roundVideoRecorderV2Disabled.get();
+        return new InstantCameraView2(context, delegate, resourcesProvider, isNewDesign);
     }
 
     /** Sets the host animation callback. */
