@@ -283,7 +283,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import me.vkryl.android.util.ClickHelper;
 import uz.unnarsx.cherrygram.chats.CGChatMenuInjector;
-import uz.unnarsx.cherrygram.chats.ui.GlassPopupBackground;
 import uz.unnarsx.cherrygram.chats.ui.MessageMenuHelper;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
@@ -8810,7 +8809,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         final BaseFragment[] previewActivity = new BaseFragment[1];
         previewMenu[0] = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getParentActivity(), R.drawable.popup_fixed_alert4, getResourceProvider(), flags);
-        GlassPopupBackground.apply(previewMenu[0], GlassPopupBackground.colors(resourceProvider));
 
         if (!UserObject.isUserSelf(getMessagesController().getUser(dialogId))) {
             ActionBarMenuSubItem openProfileItem = new ActionBarMenuSubItem(getParentActivity(), false, false);

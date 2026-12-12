@@ -160,7 +160,6 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
         }
 
         if (item.id == enableNewMessageMenuRow) {
-            DonatesManager.INSTANCE.syncFeatureUsage(5);
             CherrygramMessagesConfig.INSTANCE.setBlurMessageMenuBackground(!CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground());
 

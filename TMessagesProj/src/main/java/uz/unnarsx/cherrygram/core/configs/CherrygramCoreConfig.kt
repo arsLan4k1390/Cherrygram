@@ -162,10 +162,6 @@ object CherrygramCoreConfig: CoroutineScope by CoroutineScope(
             CherrygramAppearanceConfig.showIDDC_old = CherrygramAppearanceConfig.ID_DC_NONE
             CherrygramAppearanceConfig.showIDDC = true
         }
-
-        if (CherrygramCameraConfig.cameraType != CherrygramCameraConfig.TELEGRAM_CAMERA && CherrygramCameraConfig.cameraType != CherrygramCameraConfig.CAMERA_X) {
-            CherrygramCameraConfig.cameraType = if (CameraXUtils.isCameraXSupported()) CherrygramCameraConfig.CAMERA_X else CherrygramCameraConfig.TELEGRAM_CAMERA
-        }
     }
     /** Migration finish */
 

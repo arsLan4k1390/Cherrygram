@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.chats.ui;
@@ -12,6 +15,7 @@ package uz.unnarsx.cherrygram.chats.ui;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.os.Build;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -65,17 +69,6 @@ public class MessageMenuHelper extends BaseController {
 
     public static boolean isMenuOnRight(View messageView, MessageObject messageObject) {
         return messageView instanceof ChatMessageCell && messageObject != null && messageObject.isOutOwner();
-    }
-
-    public void checkBlur(Activity activity, boolean enable, boolean hideStatusBar, float windowBlurRadius) {
-        checkBlur(activity, enable, hideStatusBar, windowBlurRadius, 0);
-    }
-
-    public void checkBlur(Activity activity, boolean enable, boolean hideStatusBar, float windowBlurRadius, float windowDimAlpha) {
-        if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-
-        WindowBlurHelper blurHelper = new WindowBlurHelper();
-        blurHelper.setWindowBlur(activity, enable, hideStatusBar, windowBlurRadius, windowDimAlpha);
     }
 
     public void hideMessageView(
@@ -141,12 +134,20 @@ public class MessageMenuHelper extends BaseController {
         return Theme.getColor(Theme.key_windowBackgroundGrayShadow, resourcesProvider);
     }
 
-    public boolean showDivider() {
-        return true;
+    public boolean showGap() {
+        return !Theme.getActiveTheme().isMonet();
     }
 
-    public boolean showCustomDivider(boolean verifyDonates) {
-        return false;
+    public ActionBarPopupWindow.GapView createGap(Context context, Theme.ResourcesProvider resourcesProvider) {
+        if (!showGap()) {
+            ActionBarPopupWindow.GapView gap = new ActionBarPopupWindow.GapView(context, Color.TRANSPARENT);
+            gap.setVisibility(View.GONE);
+            return gap;
+        }
+        if (allowNewMessageMenu()) {
+            return new ActionBarPopupWindow.GapView(context, getMessageMenuGapColor(resourcesProvider));
+        }
+        return new ActionBarPopupWindow.GapView(context, resourcesProvider);
     }
 
     public boolean allowNewMessageMenu() {

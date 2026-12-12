@@ -442,9 +442,9 @@ object CGMessageMenuInjector {
         options: ArrayList<Int?>,
         icons: ArrayList<Int?>
     ) {
-        val show = chatActivity != null && chatActivity.messageMenuHelper.openMenuByLongPress() &&
+        val show = /*chatActivity != null && chatActivity.messageMenuHelper.openMenuByLongPress() &&
                 type >= 2 && type != 20 && !message.isSponsored && !chatActivity.isInsideContainer &&
-                !(threadMessageObjects != null && threadMessageObjects.contains(message) && !chatActivity.isThreadChat)
+                !(threadMessageObjects != null && threadMessageObjects.contains(message) && !chatActivity.isThreadChat)*/ false
 
         if (show) {
             items.add(getString(R.string.Select))

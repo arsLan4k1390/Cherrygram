@@ -249,7 +249,6 @@ public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
             showDonateBulletin();
             return;
         }
-        DonatesManager.INSTANCE.syncFeatureUsage(6);
 
         if (item.id == enableFilterRow) {
             CherrygramMessagesConfig.INSTANCE.setEnableMsgFilters(!CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters());

@@ -54,7 +54,6 @@ import java.util.ArrayList;
 import kotlin.coroutines.Continuation;
 import kotlin.coroutines.CoroutineContext;
 import kotlin.coroutines.EmptyCoroutineContext;
-import uz.unnarsx.cherrygram.chats.ui.WindowBlurHelper;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.firebase.remoteConfig.RemoteConfigHelper;
@@ -343,14 +342,12 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
                 Theme.key_windowBackgroundWhiteLinkText,
                 AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD,
                 () -> {
-                    WindowBlurHelper.setWindowBlur(getParentActivity(), true, true, BADGE_BLUR_RADIUS_DP, 0f);
                     ItemOptions.makeOptions(DonatesPreferencesEntry.this, tableView)
                             .addEmojiStatus(getUserConfig().getCurrentUser(), Constants.CHERRY_EMOJI_ID_VERIFIED, false)
                             .forceTop(true)
                             .setDrawScrim(false)
                             .setGravity(Gravity.RIGHT)
                             .translate(-dp(30), dp(50))
-                            .setOnDismiss(() -> WindowBlurHelper.setWindowBlur(getParentActivity(), false, false))
                             .show();
                 }
         );
@@ -382,14 +379,12 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
                 Theme.key_windowBackgroundWhiteLinkText,
                 AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD,
                 () -> {
-                    WindowBlurHelper.setWindowBlur(getParentActivity(), true, true, BADGE_BLUR_RADIUS_DP, 0f);
                     ItemOptions.makeOptions(DonatesPreferencesEntry.this, tableView)
                             .addEmojiStatus(getUserConfig().getCurrentUser(), Constants.CHERRY_EMOJI_ID_VERIFIED, true)
                             .forceTop(true)
                             .setDrawScrim(false)
                             .setGravity(Gravity.RIGHT)
                             .translate(-dp(30), dp(100))
-                            .setOnDismiss(() -> WindowBlurHelper.setWindowBlur(getParentActivity(), false, false))
                             .show();
                 }
         );

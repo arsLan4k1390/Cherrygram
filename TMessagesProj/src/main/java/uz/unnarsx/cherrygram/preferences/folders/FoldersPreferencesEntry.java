@@ -193,7 +193,6 @@ public class FoldersPreferencesEntry extends BaseCGPreferencesEntry {
                 showDonateBulletin();
                 return;
             }
-            DonatesManager.INSTANCE.syncFeatureUsage(4);
 
             CherrygramAppearanceConfig.INSTANCE.setFoldersAtBottom(!CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom());

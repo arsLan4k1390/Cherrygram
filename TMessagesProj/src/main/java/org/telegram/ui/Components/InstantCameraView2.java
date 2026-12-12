@@ -448,10 +448,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setUseCameraX(useCameraX)
                 .build();
         videoMessagesHelper.cameraXController = session.getCameraXController();
-        CameraXController lensController = session.getCameraXController();
-        if (lensController != null) {
-            lensController.addLensSwitchListener(lensSwitchListener);
-        }
         MediaController.getInstance().requestRecordAudioFocus(true);
         session.start();
         if (zoomControlView != null) {
@@ -1637,18 +1633,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final boolean useCameraX = CameraXUtils.isCurrentCameraCameraX();;
     private float pinchStartZoomProgress;
     private static final float SLIDER_PINCH_ZOOM_SENSITIVITY = 2.5f;
-
-    private final CameraXController.LensSwitchListener lensSwitchListener = new CameraXController.LensSwitchListener() {
-        @Override
-        public void onLensSwitchStarted(boolean ultraWide) {
-            showCameraSwitchPlaceholder();
-        }
-
-        @Override
-        public void onLensSettled() {
-            hideCameraSwitchPlaceholder(true);
-        }
-    };
 
     private void createZoomControl(Context context) {
         zoomControlView = new CherryZoomSliderView(context, resourcesProvider, false);

@@ -97,7 +97,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Objects;
 
-import uz.unnarsx.cherrygram.chats.ui.WindowBlurHelper;
 import uz.unnarsx.cherrygram.donates.BadgeHelper;
 
 public class ItemOptions {
@@ -2170,9 +2169,6 @@ public class ItemOptions {
 
     private ValueAnimator dimAnimator;
     private void dismissDim(ViewGroup container) {
-        if (fragment != null && fragment.getParentActivity() != null && fragment.getParentActivity().getWindow() != null) {
-            WindowBlurHelper.hideStatusBar(fragment.getParentActivity().getWindow(), false);
-        }
         if (dimView == null) {
             return;
         }
@@ -2545,9 +2541,6 @@ public class ItemOptions {
                         }
                     }
                 });
-                if (fragment != null && fragment.getParentActivity() != null && fragment.getParentActivity().getWindow() != null) {
-                    WindowBlurHelper.hideStatusBar(fragment.getParentActivity().getWindow(), true);
-                }
             }
         }
 
