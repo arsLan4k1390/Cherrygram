@@ -692,6 +692,7 @@ final class RoundVideoGlProcessor {
             }
             if (secondary != secondaryInputActive) return;
             if (!recordingStarted) {
+                usableFrames++;
                 renderPreviewAndNotify(cameraTexture, matrix);
                 Runnable listener = firstFrameListener;
                 if (!firstFrameReported && listener != null) {
@@ -709,6 +710,7 @@ final class RoundVideoGlProcessor {
                 }
                 return;
             }
+            usableFrames++;
             long frameTime = SystemClock.elapsedRealtimeNanos();
             if (lastFrameTime != 0) {
                 long gapNs = frameTime - lastFrameTime;
@@ -1181,6 +1183,11 @@ final class RoundVideoGlProcessor {
 
     /** Cherrygram start */
     private Runnable switchFirstFrameListener;
+    private volatile int usableFrames;
+
+    public int getUsableFrameCount() {
+        return usableFrames;
+    }
 
     public void setSwitchHold(boolean hold) {
         Handler currentHandler = handler;

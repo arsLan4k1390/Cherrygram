@@ -1,7 +1,6 @@
 package org.telegram.ui.Components.spoilers;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
-import static org.telegram.messenger.AndroidUtilities.dpf2;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -48,7 +47,6 @@ import org.telegram.ui.CachedStaticLayout;
 import org.telegram.ui.Cells.BaseCell;
 import org.telegram.ui.Components.Easings;
 import org.telegram.ui.Components.QuoteSpan;
-import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.TextStyleSpan;
 
 import java.util.ArrayList;
@@ -56,7 +54,6 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Stack;
-import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class SpoilerEffect extends Drawable {
@@ -318,7 +315,7 @@ public class SpoilerEffect extends Drawable {
         canvas.drawRect(bounds, shaderPaint);
         if (LiteMode.isEnabled(LiteMode.FLAG_CHAT_SPOILER)) {
             Choreographer60FpsContent.getInstance().postInvalidateDrawable(this);
-            SpoilerEffectBitmapFactory.getInstance().checkUpdate(bounds);
+            SpoilerEffectBitmapFactory.getInstance().checkUpdate();
         }
     }
 
@@ -331,7 +328,7 @@ public class SpoilerEffect extends Drawable {
         boundsFWithInset.inset(0, AndroidUtilities.dp(VERTICAL_PADDING_DP));
     }
 
-    public void addPoints(SpoilerEffectBitmapFactory.PointsBuffer[] buffers, Rect clipRegion) {
+    public void addPoints(SpoilerEffectBitmapFactory.PointsBuffer[] buffers) {
         if (buffers == null || buffers.length != ALPHAS.length) {
             return;
         }
@@ -356,12 +353,6 @@ public class SpoilerEffect extends Drawable {
         final float insetTop = boundsFWithInset.top;
         final float insetRight = boundsFWithInset.right;
         final float insetBottom = boundsFWithInset.bottom;
-
-        final float damageM = dpf2(1);
-        final float visibleLeft = clipRegion.left - damageM;
-        final float visibleTop = clipRegion.top - damageM;
-        final float visibleRight = clipRegion.right + damageM;
-        final float visibleBottom = clipRegion.bottom + damageM;
 
         final float hdtMul = dt / 500f;
 
@@ -448,10 +439,6 @@ public class SpoilerEffect extends Drawable {
             final Particle p = particles.get(i);
             final float x = p.x;
             final float y = p.y;
-
-            if (x < visibleLeft || x > visibleRight || y < visibleTop || y > visibleBottom) {
-                continue;
-            }
 
             final int a = p.alpha;
             final float[] points = particlePoints[a];
@@ -749,39 +736,6 @@ public class SpoilerEffect extends Drawable {
         canvas.clipPath(tempPath, Region.Op.DIFFERENCE);
     }
 
-    private static WeakHashMap<Layout, ArrayList<RectF>> lazyLayoutLines;
-    public static void layoutDrawMaybe(Layout layout, Canvas canvas) {
-        if (canvas instanceof SizeNotifierFrameLayout.SimplerCanvas) {
-            final int wasAlpha = layout.getPaint().getAlpha();
-            layout.getPaint().setAlpha((int) (wasAlpha * .4f));
-            if (lazyLayoutLines == null) {
-                lazyLayoutLines = new WeakHashMap<>();
-            }
-            ArrayList<RectF> linesRect = lazyLayoutLines.get(layout);
-            if (linesRect == null) {
-                linesRect = new ArrayList<>();
-                final int lineCount = layout.getLineCount();
-                for (int i = 0; i < lineCount; ++i) {
-                    linesRect.add(new RectF(
-                        layout.getLineLeft(i),
-                        layout.getLineTop(i),
-                        layout.getLineRight(i),
-                        layout.getLineBottom(i)
-                    ));
-                }
-                lazyLayoutLines.put(layout, linesRect);
-            }
-            if (linesRect != null) {
-                for (int i = 0; i < linesRect.size(); ++i) {
-                    canvas.drawRect(linesRect.get(i), layout.getPaint());
-                }
-            }
-            layout.getPaint().setAlpha(wasAlpha);
-        } else {
-            layout.draw(canvas);
-        }
-    }
-
     /**
      * Optimized version of text layout double-render
      *
@@ -800,7 +754,7 @@ public class SpoilerEffect extends Drawable {
     @MainThread
     public static void renderWithRipple(View v, boolean invalidateSpoilersParent, int spoilersColor, int verticalOffset, AtomicReference<Layout> patchedLayoutRef, int patchedLayoutType, Layout textLayout, List<SpoilerEffect> spoilers, Canvas canvas, boolean useParentWidth) {
         if (spoilers == null || spoilers.isEmpty()) {
-            layoutDrawMaybe(textLayout, canvas);
+            textLayout.draw(canvas);
             return;
         }
         Layout pl = patchedLayoutRef.get();
@@ -856,7 +810,7 @@ public class SpoilerEffect extends Drawable {
             pl.draw(canvas);
             canvas.restore();
         } else {
-            layoutDrawMaybe(textLayout, canvas);
+            textLayout.draw(canvas);
         }
 
         if (!spoilers.isEmpty()) {
@@ -874,7 +828,7 @@ public class SpoilerEffect extends Drawable {
                 }
                 canvas.clipPath(tempPath);
                 canvas.translate(0, -v.getPaddingTop());
-                layoutDrawMaybe(textLayout, canvas);
+                textLayout.draw(canvas);
                 canvas.restore();
             }
 

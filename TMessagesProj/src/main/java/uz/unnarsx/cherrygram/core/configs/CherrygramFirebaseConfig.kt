@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.core.configs
@@ -37,11 +40,6 @@ object CherrygramFirebaseConfig: CoroutineScope by CoroutineScope(
 ) {
 
     private val sharedPreferences: SharedPreferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE)
-
-    /** Card numbers start */
-    var humoCardNumber by sharedPreferences.string("CP_Humo_Card_Number", "9860100128256904")
-    var tbankCardNumber by sharedPreferences.string("CP_TBank_Card_Number", "9860100128256904")
-    /** Card numbers finish */
 
     /** SafeStars start */
     var allowSafeStars by sharedPreferences.boolean("CG_AllowSafeStarsUI1", true)

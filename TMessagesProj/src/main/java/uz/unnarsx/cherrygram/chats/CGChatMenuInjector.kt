@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.chats
@@ -14,7 +17,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.text.TextUtils
+import android.view.View
 import androidx.core.content.edit
 import org.telegram.messenger.AccountInstance
 import org.telegram.messenger.AndroidUtilities
@@ -25,23 +28,20 @@ import org.telegram.messenger.R
 import org.telegram.messenger.UserConfig
 import org.telegram.messenger.browser.Browser
 import org.telegram.tgnet.TLRPC
-import org.telegram.ui.ActionBar.ActionBarMenu
 import org.telegram.ui.ActionBar.ActionBarMenuItem
-import org.telegram.ui.ActionBar.ActionBarMenuSubItem
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.INavigationLayout
-import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ActionIntroActivity
 import org.telegram.ui.CallLogActivity
 import org.telegram.ui.CameraScanActivity
 import org.telegram.ui.ChannelCreateActivity
 import org.telegram.ui.ChatActivity
-import org.telegram.ui.Components.ChatActivityEnterView
-import org.telegram.ui.Components.ChatAttachAlert
+import org.telegram.ui.ContactsActivity
 import org.telegram.ui.Components.ItemOptions
 import org.telegram.ui.DialogsActivity
 import org.telegram.ui.Gifts.GiftSheet
 import org.telegram.ui.LaunchActivity
+import org.telegram.ui.NewsActivity
 import org.telegram.ui.ProxyListActivity
 import org.telegram.ui.Wallet.GramWallet
 import uz.unnarsx.cherrygram.chats.helpers.ChatActivityHelper
@@ -55,39 +55,11 @@ import uz.unnarsx.cherrygram.core.ui.mainTabs.MainTabsManager
 import uz.unnarsx.cherrygram.donates.DonatesManager
 import uz.unnarsx.cherrygram.helpers.CreateQRSheet
 import uz.unnarsx.cherrygram.helpers.QRCodeSheet
-import uz.unnarsx.cherrygram.misc.Constants
 import kotlin.math.abs
 
 // I've created this so CG features can be injected in a source file with 1 line only (maybe)
 // Because manual editing of drklo's sources harms your mental health.
 object CGChatMenuInjector {
-
-    fun injectAttachItem(
-        headerItem: ActionBarMenuItem?,
-        attachItem: ActionBarMenu.LazyItem?,
-        chatActivityEnterView: ChatActivityEnterView?,
-        chatAttachAlert: ChatAttachAlert?,
-        context: Context,
-        resourcesProvider: Theme.ResourcesProvider
-    ) {
-        if (headerItem == null) return
-        if (chatActivityEnterView != null && chatActivityEnterView.hasText() && TextUtils.isEmpty(chatActivityEnterView.slowModeTimer)) {
-            val attach = ActionBarMenuSubItem(context, false, true, true, resourcesProvider)
-            attach.setTextAndIcon(getString(R.string.AttachMenu), R.drawable.input_attach)
-            attach.setOnClickListener {
-                headerItem.closeSubMenu()
-                chatAttachAlert?.setEditingMessageObject(0, null)
-                chatActivityEnterView.attachButton.performClick()
-            }
-            headerItem.setOnClickListener {
-                headerItem.toggleSubMenu(attach, attachItem?.createView())
-            }
-        } else {
-            headerItem.setOnClickListener {
-                headerItem.toggleSubMenu(null, null)
-            }
-        }
-    }
 
     fun injectCallShortcuts(headerItem: ActionBarMenuItem, userFull: TLRPC.UserFull?) {
         if (userFull != null && userFull.phone_calls_available) {
@@ -172,6 +144,25 @@ object CGChatMenuInjector {
 
     }
 
+    fun injectNewsShortcuts(headerItem: ActionBarMenuItem, currentChat: TLRPC.Chat): ActionBarMenuItem.Item? {
+        if (!ChatObject.isChannelAndNotMegaGroup(currentChat)) return null
+
+        headerItem.lazilyAddSubItem(
+            ChatActivityHelper.OPTION_ADD_TO_NEWS,
+            R.drawable.news_plus,
+            getString(R.string.ChannelAddToNews)
+        )
+        headerItem.lazilyAddSubItem(
+            ChatActivityHelper.OPTION_REMOVE_FROM_NEWS,
+            R.drawable.msg_leave,
+            getString(R.string.ChannelRemoveFromNews)
+        )
+        headerItem.setSubItemShown(ChatActivityHelper.OPTION_ADD_TO_NEWS, false)
+        headerItem.setSubItemShown(ChatActivityHelper.OPTION_REMOVE_FROM_NEWS, false)
+
+        return headerItem.lazilyAddColoredGap().apply { setVisibility(View.GONE) }
+    }
+
     fun injectAdminShortcuts(headerItem: ActionBarMenuItem, currentChat: TLRPC.Chat) {
         val isAnyButtonEnabled = CherrygramChatsConfig.admins_Reactions || CherrygramChatsConfig.admins_Permissions || CherrygramChatsConfig.admins_Administrators
                 || CherrygramChatsConfig.admins_Members || CherrygramChatsConfig.admins_Statistics || CherrygramChatsConfig.admins_RecentActions
@@ -223,7 +214,7 @@ object CGChatMenuInjector {
     }
 
     private fun isDeleteAllHidden(chat: TLRPC.Chat): Boolean {
-        return Constants.Cherrygram_Support == chat.id
+        return /*Constants.Cherrygram_Support == chat.id*/ false
     }
 
     /** Dialogs Activity start */
@@ -267,8 +258,19 @@ object CGChatMenuInjector {
     }
 
     fun injectCalls(io: ItemOptions, fragment: BaseFragment) {
+        val showContacts = !CherrygramAppearanceConfig.showMainTabs || !MainTabsManager.hasTab(MainTabsManager.TabType.CONTACTS)
+        val showCalls = !CherrygramAppearanceConfig.showMainTabs || !MainTabsManager.hasTab(MainTabsManager.TabType.CALLS)
+
+        io.addGapIf(showContacts || showCalls)
         io.addIf(
-            !CherrygramAppearanceConfig.showMainTabs || !MainTabsManager.hasTab(MainTabsManager.TabType.CALLS),
+            showContacts,
+            R.drawable.msg_contacts,
+            getString(R.string.Contacts)
+        ) {
+            fragment.presentFragment(ContactsActivity(null))
+        }
+        io.addIf(
+            showCalls,
             R.drawable.msg_calls,
             getString(R.string.Calls)
         ) {
@@ -277,6 +279,19 @@ object CGChatMenuInjector {
                 putBoolean("hasMainTabs", false)
             }
             fragment.presentFragment(CallLogActivity(args))
+        }
+    }
+
+    fun injectNews(io: ItemOptions, fragment: BaseFragment) {
+        io.addIf(
+            fragment.messagesController.newsFeedAllowed() && (!CherrygramAppearanceConfig.showMainTabs /*|| !MainTabsManager.hasTab(MainTabsManager.TabType.NEWS*/),
+            R.drawable.tabs_news_outline_24,
+            getString(R.string.NewsTitle)
+        ) {
+            val args = Bundle().apply {
+                putBoolean("hasMainTabs", false)
+            }
+            fragment.presentFragment(NewsActivity(args))
         }
     }
 

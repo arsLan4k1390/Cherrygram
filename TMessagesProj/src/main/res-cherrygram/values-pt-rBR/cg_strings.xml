@@ -60,7 +60,6 @@
     <string name="CG_ToSaved">Guardar mensagem</string>
     <string name="CG_CreateMention">Criar menção</string>
     <string name="CG_CreateCode">Criar Código</string>
-    <string name="CG_CreateCodeLanguage">Idioma</string>
     <string name="CG_FwdMenu_Authorship">Nome do remetente</string>
     <string name="CG_FwdMenu_Captions">Legendas</string>
     <string name="CG_FwdMenu_Notify">Notificar</string>
@@ -81,12 +80,9 @@
     <string name="CG_SearchFilter_Photos">Fotos</string>
     <string name="CG_SearchFilter_Videos">Vídeos</string>
     <string name="CG_SearchFilter_VoiceMessages">Mensagens de voz</string>
-    <string name="CG_SearchFilter_VideoMessages">Mensagens de vídeo</string>
     <string name="CG_SearchFilter_Files">Arquivos/Documentos</string>
-    <string name="CG_SearchFilter_Music">Músicas</string>
     <string name="CG_SearchFilter_GIFs">GIFs</string>
     <string name="CG_SearchFilter_Geolocation">Geolocalização</string>
-    <string name="CG_SearchFilter_Contacts">Contatos</string>
     <string name="CG_SearchFilter_MyMentions">Minhas menções</string>
     <!--Search filter-->
     <!--Chats screen-->
@@ -177,7 +173,6 @@ as configurações do sistema. Esta característica apaga completamente todas as
     <string name="AP_IconReplacements">Pacote de ícones</string>
     <string name="AP_Old_Notification_Icon">Ícone de notificação padrão (Telegram)</string>
     <string name="AP_Tablet_Mode">Modo tablet</string>
-    <string name="AP_ChangeIcon_Cherry_NY">Ano Novo</string>
     <string name="AP_ChangeIcon_Dark">Escuro</string>
     <string name="AP_ChangeIcon_White">Branco</string>
     <string name="AP_ChangeIcon_Laguna">Lagoa</string>
@@ -245,7 +240,7 @@ as configurações do sistema. Esta característica apaga completamente todas as
     <!--Appearance Preferences-->
     <!--Chats Preferences-->
     <string name="CP_AutoQuoteReplies">Citar respostas</string>
-    <string name="CP_AutoQuoteReplies_Desc">Envie uma citação com o texto completo da mensagem em vez de uma resposta normal. Não funciona em tópicos.</string>
+    <string name="CP_AutoQuoteReplies_Desc">Envie uma citação com o texto completo da mensagem em vez de uma resposta normal.</string>
     <string name="CP_TimeOnStick">Ocultar o tempo em autocolantes no chat</string>
     <string name="CP_ChatMenuShortcuts">Atalhos do menu em chat</string>
     <string name="CP_AdminActions">Atalhos de administrador</string>
@@ -355,7 +350,6 @@ Se uma correspondência for encontrada dentro do link, toda a mensagem será aut
     <string name="CP_NoiseReduction">Redução de ruído</string>
     <string name="CP_FaceDetection">Detecção facial</string>
     <string name="CP_CameraQuality">Qualidade da Câmara</string>
-    <string name="CP_CameraTypeSystem">Sistema</string>
     <string name="CP_CameraAspectRatio">Razão de aspeto da câmara</string>
     <string name="CP_CenterCameraControlButtons">Centralizar botões de controle</string>
     <string name="CP_CenterCameraControlButtons_Desc">Centralizar os botões de câmera e lanterna.</string>

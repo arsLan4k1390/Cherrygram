@@ -10,6 +10,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.os.Looper;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.View;
@@ -49,6 +50,7 @@ public class SimpleActionBarDoneButton extends View implements FactorAnimator.Ta
 
     private static final int ANIMATOR_ACTIVE = 0;
     private static final int ANIMATOR_LOADING = 1;
+    private static final int ANIMATOR_SHOWN = 2;
 
     private final SimpleActionBar parentBar;
     private final int id;
@@ -65,15 +67,20 @@ public class SimpleActionBarDoneButton extends View implements FactorAnimator.Ta
 
     private final BoolAnimator activeAnimator = new BoolAnimator(ANIMATOR_ACTIVE, this, CubicBezierInterpolator.EASE_OUT_QUINT, SimpleActionBar.DURATION, true);
     private final BoolAnimator loadingAnimator = new BoolAnimator(ANIMATOR_LOADING, this, CubicBezierInterpolator.EASE_OUT_QUINT, 250);
+    private final BoolAnimator shownAnimator = new BoolAnimator(ANIMATOR_SHOWN, this, CubicBezierInterpolator.EASE_OUT_QUINT, SimpleActionBar.DURATION, true);
 
     private int accentColor, inactiveColor, contentColor, glassContentColor;
 
     SimpleActionBarDoneButton(Context context, SimpleActionBar bar, int id, CharSequence text) {
+        this(context, bar, id, text, SharedSettings.headerDoneButtonStyle.get(), SharedSettings.headerDoneButtonShape.get());
+    }
+
+    SimpleActionBarDoneButton(Context context, SimpleActionBar bar, int id, CharSequence text, Style style, Shape shape) {
         super(context);
         this.parentBar = bar;
         this.id = id;
-        this.style = SharedSettings.headerDoneButtonStyle.get();
-        this.shape = SharedSettings.headerDoneButtonShape.get();
+        this.style = style;
+        this.shape = shape;
         this.text = text;
 
         checkDrawable = ContextCompat.getDrawable(context, R.drawable.ic_ab_done).mutate();
@@ -119,8 +126,33 @@ public class SimpleActionBarDoneButton extends View implements FactorAnimator.Ta
         return activeAnimator.getValue();
     }
 
+    /**
+     * Hides the button whatever its style, for a header that needs it only in one mode (the Save of a reordering).
+     * A hidden button takes no room and no clicks; it is shown by default.
+     */
+    public void setShown(boolean shown, boolean animated) {
+        if (shownAnimator.getValue() == shown && (animated || !shownAnimator.isAnimating())) {
+            return;
+        }
+        shownAnimator.setValue(shown, animated && parentBar.isAnimationsAllowed());
+        onFactorChanged(ANIMATOR_SHOWN, shownAnimator.getFloatValue(), 0, null);
+        parentBar.requestLayout();
+    }
+
+    public boolean isShown() {
+        return shownAnimator.getValue();
+    }
+
+    float getShownFactor() {
+        return shownAnimator.getFloatValue();
+    }
+
     /** Replaces the check or the text with a spinner while the action is being done. */
     public void setLoading(boolean loading, boolean animated) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            AndroidUtilities.runOnUIThread(() -> setLoading(loading, animated));
+            return;
+        }
         loadingAnimator.setValue(loading, animated && parentBar.isAnimationsAllowed());
         invalidate();
     }
@@ -141,7 +173,7 @@ public class SimpleActionBarDoneButton extends View implements FactorAnimator.Ta
     }
 
     private void onClick() {
-        if (loadingAnimator.getValue()) {
+        if (loadingAnimator.getValue() || !shownAnimator.getValue()) {
             return;
         }
         if (activeAnimator.getValue()) {
@@ -153,11 +185,11 @@ public class SimpleActionBarDoneButton extends View implements FactorAnimator.Ta
 
     /** How much the button is shown: an accent button is always there, a glass one only while active. */
     float getVisibleFactor() {
-        return style == Style.ACCENT ? 1f : activeAnimator.getFloatValue();
+        return shownAnimator.getFloatValue() * (style == Style.ACCENT ? 1f : activeAnimator.getFloatValue());
     }
 
     float getTargetVisibleFactor() {
-        return style == Style.ACCENT || activeAnimator.getValue() ? 1f : 0f;
+        return shownAnimator.getValue() && (style == Style.ACCENT || activeAnimator.getValue()) ? 1f : 0f;
     }
 
     boolean drawsGlass() {
@@ -166,7 +198,7 @@ public class SimpleActionBarDoneButton extends View implements FactorAnimator.Ta
 
     @Override
     public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
-        if (id == ANIMATOR_ACTIVE) {
+        if (id == ANIMATOR_ACTIVE || id == ANIMATOR_SHOWN) {
             parentBar.onDoneButtonFactorChanged();
         }
         invalidate();

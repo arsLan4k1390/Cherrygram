@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.core.configs
@@ -18,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.UserConfig
@@ -145,9 +149,22 @@ object CherrygramCoreConfig: CoroutineScope by CoroutineScope(
 
     /** Migration start */
     private fun migratePreferences() {
+        if (sharedPreferences.contains("AP_NewProfileDesign")) {
+            CherrygramAppearanceConfig.profileDesign = if (sharedPreferences.getBoolean("AP_NewProfileDesign", true)) {
+                CherrygramAppearanceConfig.PROFILE_DESIGN_CHERRYGRAM
+            } else {
+                CherrygramAppearanceConfig.PROFILE_DESIGN_DISABLED
+            }
+            sharedPreferences.edit().remove("AP_NewProfileDesign").apply()
+        }
+
         if (CherrygramAppearanceConfig.showIDDC_old >= CherrygramAppearanceConfig.ID_DC) {
             CherrygramAppearanceConfig.showIDDC_old = CherrygramAppearanceConfig.ID_DC_NONE
             CherrygramAppearanceConfig.showIDDC = true
+        }
+
+        if (CherrygramCameraConfig.cameraType != CherrygramCameraConfig.TELEGRAM_CAMERA && CherrygramCameraConfig.cameraType != CherrygramCameraConfig.CAMERA_X) {
+            CherrygramCameraConfig.cameraType = if (CameraXUtils.isCameraXSupported()) CherrygramCameraConfig.CAMERA_X else CherrygramCameraConfig.TELEGRAM_CAMERA
         }
     }
     /** Migration finish */

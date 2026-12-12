@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.chats
@@ -12,10 +15,13 @@ package uz.unnarsx.cherrygram.chats
 import android.text.TextUtils
 import android.view.View
 import android.widget.LinearLayout
+import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.ChatObject
+import org.telegram.messenger.DialogObject
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
+import org.telegram.messenger.MediaController
 import org.telegram.messenger.MessageObject
 import org.telegram.messenger.R
 import org.telegram.messenger.UserObject
@@ -32,6 +38,7 @@ import uz.unnarsx.cherrygram.chats.ui.MessageMenuCompactView
 import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig
 import uz.unnarsx.cherrygram.helpers.ui.PopupHelper
 import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator
+import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyNewSpan
 
 // I've created this so CG features can be injected in a source file with 1 line only (maybe)
 // Because manual editing of drklo's sources harms your mental health.
@@ -263,6 +270,98 @@ object CGMessageMenuInjector {
         }
     }
 
+    fun canReplyDirectly(
+        chatActivity: ChatActivity,
+        message: MessageObject?
+    ): Boolean {
+        if (!CherrygramMessagesConfig.showReplyDirectly || message == null || message.isSponsored || chatActivity.isPeerNoForwards) return false
+
+        val action = message.messageOwner.action
+        return message.id > 0 && !message.scheduled && (action == null || action is TLRPC.TL_messageActionEmpty)
+    }
+
+    fun getReplyDirectlyUserId(chatActivity: ChatActivity, message: MessageObject): Long {
+        val authorId = DialogObject.getPeerDialogId(message.fromPeer)
+        if (authorId <= 0 || authorId == chatActivity.userConfig.clientUserId) return 0
+
+        val user = chatActivity.messagesController.getUser(authorId) ?: return 0
+        return if (user.bot || UserObject.isDeleted(user) || UserObject.isService(user.id) || UserObject.isReplyUser(user)) 0 else authorId
+    }
+
+    fun injectReplyDirectly(
+        chatActivity: ChatActivity,
+        message: MessageObject,
+        items: ArrayList<CharSequence?>,
+        options: ArrayList<Int?>,
+        icons: ArrayList<Int?>
+    ) {
+        if (!canReplyDirectly(chatActivity, message)) return
+
+        val replyIndex = options.indexOf(ChatActivity.OPTION_REPLY)
+        val index = if (replyIndex >= 0) replyIndex + 1 else options.size
+        items.add(index, getString(if (getReplyDirectlyUserId(chatActivity, message) != 0L) R.string.CG_ReplyDirectly else R.string.ReplyToAnotherChat))
+        options.add(index, ChatActivityHelper.OPTION_REPLY_DIRECTLY)
+        icons.add(index, R.drawable.msg_msgbubble3)
+    }
+
+    fun injectReplyWithTimecode(
+        chatActivity: ChatActivity,
+        message: MessageObject,
+        allowReply: Boolean,
+        items: ArrayList<CharSequence?>,
+        options: ArrayList<Int?>,
+        icons: ArrayList<Int?>
+    ) {
+        if (!CherrygramMessagesConfig.showReplyWithTimecode || !allowReply || message.isSponsored || chatActivity.getChatActivityEnterView() == null) return
+
+        val currentChat = chatActivity.currentChat
+        if (currentChat != null && (
+                    ChatObject.isNotInChat(currentChat) && !ChatObject.isMonoForum(currentChat) && !chatActivity.isThreadChat ||
+                    ChatObject.isChannel(currentChat) && !ChatObject.canPost(currentChat) && !currentChat.megagroup ||
+                    !ChatObject.canSendMessages(currentChat))
+        ) return
+
+        val timecode = getMediaTimecode(message)
+        if (timecode < 0) return
+
+        val anchor = options.indexOf(ChatActivityHelper.OPTION_REPLY_DIRECTLY).takeIf { it >= 0 } ?: options.indexOf(ChatActivity.OPTION_REPLY)
+        val index = if (anchor >= 0) anchor + 1 else options.size
+        items.add(index, getReplyWithTimecodeText(timecode))
+        options.add(index, ChatActivityHelper.OPTION_REPLY_WITH_TIMECODE)
+        icons.add(index, R.drawable.menu_reply)
+    }
+
+    fun bindReplyWithTimecode(cell: ActionBarMenuSubItem, message: MessageObject) {
+        cell.postDelayed(object : Runnable {
+            private var lastTimecode = getMediaTimecode(message)
+
+            override fun run() {
+                if (!cell.isAttachedToWindow) return
+
+                val timecode = getMediaTimecode(message)
+                if (timecode >= 0 && timecode != lastTimecode) {
+                    lastTimecode = timecode
+                    cell.setText(getReplyWithTimecodeText(timecode))
+                }
+                cell.postDelayed(this, 250)
+            }
+        }, 250)
+    }
+
+    private fun getReplyWithTimecodeText(timecode: Int): String {
+        return getString(R.string.CG_ReplyWithTimecode) + " " + AndroidUtilities.formatShortDuration(timecode)
+    }
+
+    fun getMediaTimecode(message: MessageObject): Int {
+        if (message.isLivePhoto || !message.isVideo && !message.isRoundVideo && !message.isVoice && !message.isMusic) return -1
+
+        val mediaController = MediaController.getInstance()
+        if (mediaController.isPlayingMessage(message)) return mediaController.playingMessageObject.audioProgressSec
+
+        val timecode = if (message.isVideo) (message.videoSavedProgress * message.duration).toInt() else message.audioProgressSec
+        return if (timecode > 0) timecode else -1
+    }
+
     fun injectViewHistory(
         items: ArrayList<CharSequence?>,
         options: ArrayList<Int?>,
@@ -393,6 +492,8 @@ object CGMessageMenuInjector {
         options.forEachIndexed { index, option ->
             val remove = when (option) {
                 ChatActivity.OPTION_REPLY -> MessageMenuCompactView.allowCompactStyle() || !CherrygramMessagesConfig.showReply
+                ChatActivityHelper.OPTION_REPLY_DIRECTLY ->
+                    MessageMenuCompactView.allowCompactStyle() && CherrygramMessagesConfig.showReply && options.contains(ChatActivity.OPTION_REPLY)
 
                 ChatActivity.OPTION_SAVE_TO_GALLERY, ChatActivity.OPTION_SAVE_TO_GALLERY2 -> noforwardsOrPaidMedia || !CherrygramMessagesConfig.showSaveToGallery
                 ChatActivity.OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC -> noforwardsOrPaidMedia || !CherrygramMessagesConfig.showSaveToDownloads
@@ -455,6 +556,18 @@ object CGMessageMenuInjector {
                 R.drawable.menu_reply,
                 { CherrygramMessagesConfig.showReply },
                 { CherrygramMessagesConfig.showReply = !CherrygramMessagesConfig.showReply }
+            ),
+            MenuItemConfig(
+                applyNewSpan(getString(R.string.CG_ReplyDirectly)),
+                R.drawable.msg_msgbubble3,
+                { CherrygramMessagesConfig.showReplyDirectly },
+                { CherrygramMessagesConfig.showReplyDirectly = !CherrygramMessagesConfig.showReplyDirectly }
+            ),
+            MenuItemConfig(
+                applyNewSpan(getString(R.string.CG_ReplyWithTimecode)),
+                R.drawable.menu_reply,
+                { CherrygramMessagesConfig.showReplyWithTimecode },
+                { CherrygramMessagesConfig.showReplyWithTimecode = !CherrygramMessagesConfig.showReplyWithTimecode }
             ),
             MenuItemConfig(
                 getString(R.string.SaveToGallery),
@@ -530,7 +643,7 @@ object CGMessageMenuInjector {
             )
         )
 
-        val prefTitle = ArrayList<String>()
+        val prefTitle = ArrayList<CharSequence>()
         val prefIcon = ArrayList<Int>()
         val prefCheck = ArrayList<Boolean>()
         val prefDivider = ArrayList<Boolean>()
@@ -560,7 +673,7 @@ object CGMessageMenuInjector {
     }
 
     data class MenuItemConfig(
-        val titleRes: String,
+        val titleRes: CharSequence,
         val iconRes: Int,
         val isChecked: () -> Boolean,
         val toggle: () -> Unit,

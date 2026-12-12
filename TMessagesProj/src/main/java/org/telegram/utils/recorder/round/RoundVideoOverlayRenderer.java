@@ -1100,7 +1100,6 @@ final class RoundVideoOverlayRenderer {
         int textureHeight = swapAxes ? inputSize.getWidth() : inputSize.getHeight();
         float halfWidth = cropSize / (2f * textureWidth);
         float halfHeight = cropSize / (2f * textureHeight);
-
         float[] vertices = {-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f};
         float[] coordinates = new float[8];
         for (int i = 0; i < 4; i++) {

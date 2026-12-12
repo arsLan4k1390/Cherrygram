@@ -1,17 +1,19 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences;
 
 import static org.telegram.messenger.LocaleController.getString;
 
-import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyNewSpan;
 import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyProSpan;
 
 import android.os.Build;
@@ -26,12 +28,12 @@ import org.telegram.ui.Components.UniversalAdapter;
 import java.util.ArrayList;
 
 import uz.unnarsx.cherrygram.chats.CGMessageMenuInjector;
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.donates.DonatesManager;
 import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
+import uz.unnarsx.cherrygram.premium.PremiumLicense;
 
 public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
 
@@ -58,7 +60,7 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        boolean requireDonate = !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
+        boolean requireDonate = !PremiumLicense.isFeatureUnlocked(PremiumLicense.FEATURE_IOS_MESSAGE_MENU);
         boolean requireDonate2 = !DonatesManager.INSTANCE.checkAllDonatedAccounts() && !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -86,7 +88,7 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
                     SettingsHelper.asSwitchCG
                             (
                                     openByLongPressRow,
-                                    applyNewSpan(getString(R.string.CG_MsgMenuOpenByLongPress)),
+                                    getString(R.string.CG_MsgMenuOpenByLongPress),
                                     getString(R.string.CG_MsgMenuOpenByLongPress_Desc)
                             )
                     .setChecked(CherrygramMessagesConfig.INSTANCE.getMsgMenuOpenByLongPress())
@@ -97,14 +99,14 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
                     SettingsHelper.asSwitchCG
                             (
                                     showWholeAlbumRow,
-                                    applyNewSpan(getString(R.string.CG_MsgMenuShowWholeAlbum)),
+                                    getString(R.string.CG_MsgMenuShowWholeAlbum),
                                     getString(R.string.CG_MsgMenuShowWholeAlbum_Desc)
                             )
                     .setChecked(CherrygramMessagesConfig.INSTANCE.getMsgMenuShowWholeAlbum())
                     .setEnabled(CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground())
                     .slug("showWholeAlbum")
             );
-            items.add(SettingsHelper.asSwitchCG(rememberKeyboardStateRow, applyNewSpan(getString(R.string.CP_RememberKeyboardState)))
+            items.add(SettingsHelper.asSwitchCG(rememberKeyboardStateRow, getString(R.string.CP_RememberKeyboardState))
                     .setChecked(CherrygramMessagesConfig.INSTANCE.getRememberKeyboardState())
                     .setEnabled(CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground())
                     .slug("rememberKbdState")
@@ -143,7 +145,7 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
         if (item.id == messageMenuItemsCompactViewRow) {
             requireDonate = !DonatesManager.INSTANCE.checkAllDonatedAccounts() && !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
         } else {
-            requireDonate = !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
+            requireDonate = !PremiumLicense.isFeatureUnlocked(PremiumLicense.FEATURE_IOS_MESSAGE_MENU);
         }
 
         var holder = listView.findViewHolderForAdapterPosition(position);
@@ -158,6 +160,7 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
         }
 
         if (item.id == enableNewMessageMenuRow) {
+            DonatesManager.INSTANCE.syncFeatureUsage(5);
             CherrygramMessagesConfig.INSTANCE.setBlurMessageMenuBackground(!CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground());
 

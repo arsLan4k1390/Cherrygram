@@ -68,7 +68,6 @@
     <string name="CG_ToSaved">儲存訊息</string>
     <string name="CG_CreateMention">建立提及</string>
     <string name="CG_CreateCode">建立代碼</string>
-    <string name="CG_CreateCodeLanguage">語言</string>
     <string name="CG_FwdMenu_Authorship">寄件人姓名</string>
     <string name="CG_FwdMenu_Captions">標題</string>
     <string name="CG_FwdMenu_Notify">通知</string>
@@ -89,12 +88,9 @@
     <string name="CG_SearchFilter_Photos">圖片</string>
     <string name="CG_SearchFilter_Videos">影片</string>
     <string name="CG_SearchFilter_VoiceMessages">語音訊息</string>
-    <string name="CG_SearchFilter_VideoMessages">影片訊息</string>
     <string name="CG_SearchFilter_Files">文件/檔案</string>
-    <string name="CG_SearchFilter_Music">音樂</string>
     <string name="CG_SearchFilter_GIFs">GIF</string>
     <string name="CG_SearchFilter_Geolocation">地理位置</string>
-    <string name="CG_SearchFilter_Contacts">聯絡人</string>
     <string name="CG_SearchFilter_MyMentions">提及到我的訊息</string>
     <!--Search filter-->
     <!--Chats screen-->
@@ -198,7 +194,6 @@
     <string name="AP_IconReplacements">圖示包</string>
     <string name="AP_Old_Notification_Icon">預設通知圖示 (Telegram)</string>
     <string name="AP_Tablet_Mode">平板模式</string>
-    <string name="AP_ChangeIcon_Cherry_NY">新年</string>
     <string name="AP_ChangeIcon_Dark">深色</string>
     <string name="AP_ChangeIcon_White">白色</string>
     <string name="AP_ChangeIcon_Laguna">Laguna</string>
@@ -394,7 +389,6 @@
     <!--Camera Preferences-->
     <string name="CP_Category_Camera">相機</string>
     <string name="CP_CameraType">相機類型</string>
-    <string name="CP_NewEncoder">全新相機引擎</string>
     <string name="CP_CameraUW">由超廣角鏡頭開始</string>
     <string name="CP_CameraUW_Desc">影片訊息的錄製將由超廣角鏡頭開始 (如果您的裝置的 API 支援的話)</string>
     <string name="CP_CameraDualCamera">雙鏡頭</string>
@@ -408,7 +402,6 @@
     <string name="CP_FaceDetection">人臉偵測</string>
     <string name="CP_BokehEffect">散景效果</string>
     <string name="CP_CameraQuality">相機品質</string>
-    <string name="CP_CameraTypeSystem">系統相機</string>
     <string name="CP_CameraAspectRatio">相機縱橫比</string>
     <string name="CP_CenterCameraControlButtons">置中控制按鈕</string>
     <string name="CP_CenterCameraControlButtons_Desc">置中切換相機和手電筒按鈕</string>

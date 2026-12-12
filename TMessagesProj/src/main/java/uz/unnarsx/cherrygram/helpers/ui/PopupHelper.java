@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.helpers.ui;
@@ -33,6 +36,7 @@ import androidx.annotation.StringRes;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.R;
+import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
@@ -122,7 +126,7 @@ public class PopupHelper {
     public static void showSwitchAlert(
             String title,
             BaseFragment fragment,
-            ArrayList<String> prefTitle,
+            ArrayList<CharSequence> prefTitle,
             ArrayList<Integer> prefIcon,
             ArrayList<Boolean> prefCheck,
             ArrayList<Boolean> prefCheckInvisible,
@@ -230,12 +234,12 @@ public class PopupHelper {
                 try {
                     context.startActivity(officialIntent);
                 } catch (ActivityNotFoundException | SecurityException e) {
-                    context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=org.telegram.messenger")));
+                    Browser.openUrl(context, "https://play.google.com/store/apps/details?id=org.telegram.messenger");
                 }
             });
         } else {
             buttonTextView.setText(getString(R.string.InstallOfficialApp));
-            buttonTextView.setOnClickListener(v -> context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=org.telegram.messenger"))));
+            buttonTextView.setOnClickListener(v -> Browser.openUrl(context, "https://play.google.com/store/apps/details?id=org.telegram.messenger"));
         }
         linearLayout.addView(buttonTextView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM, 21, 0, 21, 16));
 

@@ -753,9 +753,12 @@ public class AvatarDrawable extends Drawable {
                 final int x = (size - w) / 2 + iconTx;
                 final int y = (size - h) / 2 + iconTy;
                 drawable.setBounds(x, y, x + w, y + h);
-                if (alpha != 1f || backgroundPaint.getAlpha() != 0xFF && !ignorePaintAlpha) {
-                    var multiplier = ignorePaintAlpha ? 255 : backgroundPaint.getAlpha();
-                    drawable.setAlpha(alpha * multiplier);
+                final int iconAlpha = ignorePaintAlpha ? alpha : alpha * backgroundPaint.getAlpha() / 255;
+                if (iconAlpha != 255) {
+                    drawable.setAlpha(iconAlpha);
+                    drawable.draw(canvas);
+                    drawable.setAlpha(255);
+                } else {
                     drawable.draw(canvas);
                 }
             }

@@ -424,8 +424,9 @@ public class WalletRecipientView extends FrameLayout {
 
     /** Cherrygram start */
     private boolean custom;
+    private TextView customLinkText;
 
-    public void setCustom(CharSequence name, int iconResId, String address) {
+    public void setCustom(CharSequence name, int iconResId, String address, boolean plainAddress) {
         this.custom = true;
         this.recipientUser = null;
         this.address = address;
@@ -445,7 +446,23 @@ public class WalletRecipientView extends FrameLayout {
         ((LayoutParams) addressInfoAddress.getLayoutParams()).bottomMargin = dp(7);
 
         addressInfoName.setText(name);
-        addressInfoAddress.setAddress(address, false);
+        if (plainAddress && address != null) {
+            if (customLinkText == null) {
+                customLinkText = new TextView(getContext());
+                customLinkText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                ThemeBind.textColor(customLinkText, Theme.key_windowBackgroundWhiteGrayText, resourcesProvider);
+                customLinkText.setSingleLine();
+                customLinkText.setEllipsize(TextUtils.TruncateAt.END);
+                content.addView(customLinkText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 60, 26, 14, 7));
+            }
+            customLinkText.setText(address.replaceFirst("^https://", ""));
+            customLinkText.setVisibility(View.VISIBLE);
+            addressInfoAddress.setVisibility(View.GONE);
+        } else {
+            if (customLinkText != null) customLinkText.setVisibility(View.GONE);
+            addressInfoAddress.setVisibility(View.VISIBLE);
+            addressInfoAddress.setAddress(address, false);
+        }
         addressInfoIcon.setVisibility(View.GONE);
         requestLayout();
     }

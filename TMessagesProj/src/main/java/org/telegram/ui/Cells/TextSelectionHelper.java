@@ -576,7 +576,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
             if (!movingHandle && isInSelectionMode() && canShowActions()) {
                 if (!actionsIsShowing) {
                     if (actionMode == null) {
-                        FloatingToolbar floatingToolbar = new FloatingToolbar(textSelectionOverlay.getContext(), textSelectionOverlay, STYLE_THEME, getResourcesProvider());
+                        FloatingToolbar floatingToolbar = new FloatingToolbar(textSelectionOverlay.getContext(), getActionsWindowView(), STYLE_THEME, getResourcesProvider());
                         actionMode = new FloatingActionMode(textSelectionOverlay.getContext(), (ActionMode.Callback2) textSelectActionCallback, textSelectionOverlay, floatingToolbar);
                         textSelectActionCallback.onCreateActionMode(actionMode, actionMode.getMenu());
                     }
@@ -4184,5 +4184,11 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
     protected void searchText(CharSequence selectedText) {
 
     }
+
+    /** Cherrygram start */
+    protected View getActionsWindowView() {
+        return textSelectionOverlay;
+    }
+    /** Cherrygram finish */
 
 }

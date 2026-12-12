@@ -131,7 +131,6 @@ import org.telegram.ui.PremiumPreviewFragment;
 import org.telegram.ui.Stories.DarkThemeResourceProvider;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
-import org.telegram.utils.glass.positions.GlassPositionsMerger;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -635,33 +634,6 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             }
 
             @Override
-            protected void drawList(Canvas blurCanvas, boolean top, ArrayList<IViewWithInvalidateCallback> views) {
-                if (gridView.getVisibility() == View.VISIBLE && gridView.getAlpha() >= 0.0f) {
-                    blurCanvas.save();
-                    blurCanvas.translate(gridView.getX(), gridView.getY());
-                    gridView.draw(blurCanvas);
-                    blurCanvas.restore();
-                }
-                if (topicsGridView.getVisibility() == View.VISIBLE && topicsGridView.getAlpha() >= 0.0f) {
-                    blurCanvas.save();
-                    blurCanvas.translate(topicsGridView.getX(), topicsGridView.getY());
-                    topicsGridView.draw(blurCanvas);
-                    blurCanvas.restore();
-                }
-                if (searchGridView.getVisibility() == View.VISIBLE && searchGridView.getAlpha() >= 0.0f) {
-                    blurCanvas.save();
-                    blurCanvas.translate(searchGridView.getX(), searchGridView.getY());
-                    searchGridView.draw(blurCanvas);
-                    blurCanvas.restore();
-                }
-            }
-
-            @Override
-            protected Theme.ResourcesProvider getResourceProvider() {
-                return ShareAlert.this.resourcesProvider;
-            }
-
-            @Override
             protected void onAttachedToWindow() {
                 super.onAttachedToWindow();
                 adjustPanLayoutHelper.setResizableView(this);
@@ -694,13 +666,16 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
                 int size = Math.max(searchAdapter.getItemCount(), listAdapter.getItemCount() - 1);
                 int contentSize = dp(103) + dp(48) + Math.max(2, (int) Math.ceil(size / 4.0f)) * dp(103) + backgroundPaddingTop;
+                final int insetsHeight = getPaddingTop() + systemInsets.bottom;
+                contentSize += insetsHeight + dp(getSearchContainerPadding()) + getSearchContainerPadding();
                 if (topicsGridView.getVisibility() != View.GONE) {
                     int topicsSize = dp(103) + dp(48) + Math.max(2, (int) Math.ceil((shareTopicsAdapter.getItemCount() - 1) / 4.0f)) * dp(103) + backgroundPaddingTop;
+                    topicsSize += insetsHeight;
                     if (topicsSize > contentSize) {
                         contentSize = AndroidUtilities.lerp(contentSize, topicsSize, topicsGridView.getAlpha());
                     }
                 }
-                int padding = (contentSize < availableHeight ? 0 : availableHeight - (availableHeight / 5 * 3));
+                int padding = (contentSize < totalHeight ? 0 : availableHeight - (availableHeight / 5 * 3));
                 int bottomPadding = dp(100 + (timestampFrameLayout != null ? 48 : 0)) + systemInsets.bottom;
                 if (gridView.getPaddingTop() != padding || gridView.getPaddingBottom() != bottomPadding) {
                     ignoreLayout = true;
@@ -1948,7 +1923,6 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
         glassEngine.setRoot(containerView);
         glassEngine.setGlassInvalidationListener(this::invalidateBlurCaptures);
-        glassEngine.setPositionsMerger(new GlassPositionsMerger(Float.POSITIVE_INFINITY, dp(48)));
 
         AndroidUtilities.updateViewVisibilityAnimated(gridView, true, 1f, false);
         AndroidUtilities.updateViewVisibilityAnimated(searchGridView, false, 1f, false);
@@ -3425,7 +3399,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                         }
                     }
 
-                    cursor = MessagesStorage.getInstance(currentAccount).getDatabase().queryFinalized("SELECT u.data, u.status, u.name, u.uid FROM users as u INNER JOIN contacts as c ON u.uid = c.uid");
+                    cursor = MessagesStorage.getInstance(currentAccount).getDatabase().queryFinalized("SELECT u.data, u.status, u.name, u.uid FROM contacts as c CROSS JOIN users as u ON u.uid = c.uid");
                     while (cursor.next()) {
                         long uid = cursor.longValue(3);
                         if (dialogsResult.indexOfKey(uid) >= 0) {
@@ -4436,13 +4410,14 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
             });
 
+            filterTabsView.setPadding(0, dp(7), 0, dp(7));
             addView(filterTabsView, LayoutHelper.createFrame(
                     LayoutHelper.MATCH_PARENT, getFoldersHeight(),
                     Gravity.LEFT | Gravity.TOP,
                     0,
-                    45,
                     0,
-                    10
+                    0,
+                    -6.5f
             ));
 
             updateFilterTabs(true, true);
@@ -4462,13 +4437,14 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         protected void onDraw(Canvas canvas) {
             if (!hasFolders()) return;
 
-            float w = foldersView.getMeasuredWidth();
-            float h = foldersView.getMeasuredHeight();
-
-            float radius = dp(50);
-
             float stroke = outlinePaint.getStrokeWidth() / 2;
-            rect.set(stroke + dp(8), stroke + dp(8) + (h / 2), w - stroke - dp(8), h - stroke - dp(2));
+            rect.set(
+                    filterTabsView.getLeft() + dp(7) + stroke,
+                    filterTabsView.getTop() + dp(7) + stroke,
+                    filterTabsView.getRight() - dp(7) - stroke,
+                    filterTabsView.getBottom() - dp(7) - stroke
+            );
+            float radius = rect.height() / 2f;
 
             canvas.drawRoundRect(rect, radius, radius, backgroundPaint);
             canvas.drawRoundRect(rect, radius, radius, outlinePaint);
@@ -4608,7 +4584,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
     private int getFoldersHeight() {
         if (hasFolders()) {
-            return 55;
+            return FilterTabsView.TABS_HEIGHT_DP + 14;
         } else {
             return 0;
         }

@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.helpers
@@ -23,88 +26,94 @@ import org.telegram.ui.PhotoViewer.PhotoViewerActionBarContainer
 import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper
 
 class PhotoViewerHelper(
-    private val avatarsArr: ArrayList<TLRPC.Photo>,
+    private val avatarsArr: ArrayList<TLRPC.Photo?>,
     private var switchingToIndex: Int,
     private var avatarsDialogId: Long,
     private var parentFragment: BaseFragment,
     private var actionBarContainer: PhotoViewerActionBarContainer
 ) {
 
+    init {
+        actionBarContainer.subtitleTextView?.apply {
+            setOnClickListener(null)
+            isClickable = false
+        }
+    }
+
+    private val currentAvatar: TLRPC.Photo?
+        get() = avatarsArr.getOrNull(switchingToIndex)
+
     fun getUserFull(): TLRPC.UserFull? {
         return parentFragment.messagesController.getUserFull(avatarsDialogId)
     }
 
     fun getUserAvatarDate(): String {
-        val avatar = avatarsArr.getOrNull(switchingToIndex)
-        val userFull = getUserFull()
-
-        return when {
-            avatar?.date?.takeIf { it != 0 } != null -> formatDate(avatar.date, null)
-            userFull?.fallback_photo?.date?.takeIf { it != 0 } != null -> formatDate(userFull.fallback_photo.date, getString(R.string.FallbackTooltip))
-            userFull?.personal_photo?.date?.takeIf { it != 0 } != null -> formatDate(userFull.personal_photo.date, getString(R.string.CustomAvatarTooltip))
-            else -> ""
+        currentAvatar?.date?.takeIf { it != 0 }?.let {
+            return formatDate(it, null)
         }
+
+        val userFull = getUserFull() ?: return ""
+
+        userFull.fallback_photo?.date?.takeIf { it != 0 }?.let {
+            return formatDate(it, getString(R.string.FallbackTooltip))
+        }
+        userFull.personal_photo?.date?.takeIf { it != 0 }?.let {
+            return formatDate(it, getString(R.string.CustomAvatarTooltip))
+        }
+        return ""
     }
 
     private fun formatDate(date: Int, subtitle: String?): String {
-        if (date == 0) return ""
-
         val formattedDate = CGResourcesHelper.createDateAndTime(date.toLong())
-        return subtitle?.let { "$formattedDate | $subtitle" } ?: formattedDate
+        return subtitle?.let { "$formattedDate | $it" } ?: formattedDate
     }
 
     fun getEmojiMarkup(): TLRPC.VideoSize? {
-        val avatar = avatarsArr.getOrNull(switchingToIndex)
-        val userFull = getUserFull()
-
-        val hasVideoAvatar = when {
-            avatar?.video_sizes?.isNotEmpty() == true -> true
-            userFull?.profile_photo?.video_sizes?.isNotEmpty() == true -> true
-            else -> false
+        val photo = when (val avatar = currentAvatar) {
+            is TLRPC.TL_photoEmpty -> getUserFull()?.profile_photo
+            else -> avatar
         }
 
-        val hasPublicVideoAvatar = userFull?.fallback_photo?.video_sizes?.isNotEmpty() == true
-
-        return when {
-            hasVideoAvatar -> FileLoader.getEmojiMarkup(avatar?.video_sizes ?: userFull?.profile_photo?.video_sizes)
-            hasPublicVideoAvatar -> FileLoader.getEmojiMarkup(userFull.fallback_photo?.video_sizes)
-            else -> null
-        }
+        val videoSizes = photo?.video_sizes?.takeIf { it.isNotEmpty() } ?: return null
+        return FileLoader.getEmojiMarkup(videoSizes)
     }
 
     fun fetchSetId(animated: Boolean) {
-        val subtitle = StringBuilder(getUserAvatarDate())
-
         val emojiMarkup = getEmojiMarkup() ?: return
+        val subtitleView = actionBarContainer.subtitleTextView ?: return
+        val subtitle = StringBuilder(getUserAvatarDate())
 
         when (emojiMarkup) {
             is TLRPC.TL_videoSizeEmojiMarkup -> {
                 val documentId = emojiMarkup.emoji_id
-                AnimatedEmojiDrawable.getDocumentFetcher(parentFragment.currentAccount)
-                    .fetchDocument(documentId) { document ->
-                        AndroidUtilities.runOnUIThread {
-                            actionBarContainer.subtitleTextView?.setOnClickListener {
-                                val inputSets = arrayListOf(MessageObject.getInputStickerSet(document))
+                subtitleView.setOnClickListener {
+                    AnimatedEmojiDrawable.getDocumentFetcher(parentFragment.currentAccount)
+                        .fetchDocument(documentId) { document ->
+                            AndroidUtilities.runOnUIThread {
+                                val context = parentFragment.context ?: return@runOnUIThread
+                                val inputSet = MessageObject.getInputStickerSet(document) ?: return@runOnUIThread
                                 EmojiPacksAlert(
                                     parentFragment,
-                                    parentFragment.context,
+                                    context,
                                     parentFragment.resourceProvider,
-                                    inputSets
+                                    arrayListOf(inputSet)
                                 ).show()
                             }
                         }
-                    }
+                }
                 subtitle.append(" | ").append(getString(R.string.CG_OpenEmojiPack))
             }
 
             is TLRPC.TL_videoSizeStickerMarkup -> {
+                val stickerSet = emojiMarkup.stickerset ?: return
                 val inputStickerSet = TLRPC.TL_inputStickerSetID().apply {
-                    access_hash = emojiMarkup.stickerset.access_hash
-                    id = emojiMarkup.stickerset.id
+                    access_hash = stickerSet.access_hash
+                    id = stickerSet.id
                 }
-                actionBarContainer.subtitleTextView?.setOnClickListener {
+                subtitleView.setOnClickListener {
+                    val context = parentFragment.context ?: return@setOnClickListener
                     StickersAlert(
-                        parentFragment.context,
+                        context,
                         parentFragment,
                         inputStickerSet,
                         null,
@@ -121,25 +130,25 @@ class PhotoViewerHelper(
     }
 
     fun getSubtitle(): CharSequence {
-        val avatar = avatarsArr.getOrNull(switchingToIndex)
-        val chat = parentFragment.messagesController.getChat(-avatarsDialogId)
-
-        return if (avatarsDialogId > 0) {
-            getUserAvatarDate()
-        } else if (chat != null) {
-            val chatFull = parentFragment.messagesController.getChatFull(-avatarsDialogId)
-            when {
-                avatar?.date?.takeIf { it != 0 } != null -> CGResourcesHelper.createDateAndTime(avatar.date.toLong())
-                chatFull?.chat_photo?.date?.takeIf { it != 0 } != null -> CGResourcesHelper.createDateAndTime(chatFull.chat_photo.date.toLong())
-                else -> ""
-            }
-        } else {
-            ""
+        if (avatarsDialogId > 0) {
+            return getUserAvatarDate()
         }
+
+        val messagesController = parentFragment.messagesController
+        if (messagesController.getChat(-avatarsDialogId) == null) {
+            return ""
+        }
+
+        currentAvatar?.date?.takeIf { it != 0 }?.let {
+            return CGResourcesHelper.createDateAndTime(it.toLong())
+        }
+        messagesController.getChatFull(-avatarsDialogId)?.chat_photo?.date?.takeIf { it != 0 }?.let {
+            return CGResourcesHelper.createDateAndTime(it.toLong())
+        }
+        return ""
     }
 
     fun release() {
-        avatarsArr.clear()
         switchingToIndex = 0
         avatarsDialogId = 0
     }

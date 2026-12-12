@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences;
@@ -383,7 +386,7 @@ public class MessagesPreferencesEntry extends BaseCGPreferencesEntry {
     }
 
     private static void handleMenuAlert(String title, List<ChatsPreferencesEntry.MenuItemConfig> items, BaseFragment fragment) {
-        ArrayList<String> prefTitle = new ArrayList<>();
+        ArrayList<CharSequence> prefTitle = new ArrayList<>();
         ArrayList<Integer> prefIcon = new ArrayList<>();
         ArrayList<Boolean> prefCheck = new ArrayList<>();
         ArrayList<Boolean> prefCheckInvisible = new ArrayList<>();

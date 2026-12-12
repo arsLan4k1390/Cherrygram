@@ -905,8 +905,23 @@ public class ActionBarMenuItem extends FrameLayout {
         return true;
     }
 
+    /** The overlay showing this item's sub menu out of another button, see {@link SimpleActionBar#openMenu}. */
+    @Nullable
+    private SimpleActionBarMenuOverlay lentOverlay;
+    @Nullable
+    private ActionBarMenuItem lentTo;
+
+    void lendSubMenu(SimpleActionBarMenuOverlay overlay, ActionBarMenuItem item) {
+        lentOverlay = overlay;
+        lentTo = item;
+        processedPopupClick = false;
+    }
+
     @Nullable
     private SimpleActionBarMenuOverlay getShownSubMenuOverlay() {
+        if (lentOverlay != null && lentOverlay.isShown(lentTo)) {
+            return lentOverlay;
+        }
         final MenuOverlayHost host = getSubMenuOverlayHost();
         final SimpleActionBarMenuOverlay overlay = host != null ? host.getOpenMenuOverlay() : null;
         return overlay != null && overlay.isShown(this) ? overlay : null;
@@ -2926,7 +2941,7 @@ public class ActionBarMenuItem extends FrameLayout {
         final ActionBarPopupWindow.SpaceGapView gap = new ActionBarPopupWindow.SpaceGapView(getContext(), resourcesProvider);
         gap.setTag(R.id.object_tag, 1);
         gap.setTag(R.id.fit_width_tag, 1);
-        popupLayout.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+        popupLayout.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8 + SimpleActionBarMenuOverlay.CG_BLOCK_PADDING_DP * 2));
         return gap;
     }
     /** Cherrygram finish */

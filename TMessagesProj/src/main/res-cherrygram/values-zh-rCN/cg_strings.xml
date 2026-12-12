@@ -60,7 +60,6 @@
     <string name="CG_ToSaved">收藏消息</string>
     <string name="CG_CreateMention">创建提及</string>
     <string name="CG_CreateCode">创建代码</string>
-    <string name="CG_CreateCodeLanguage">语言</string>
     <string name="CG_FwdMenu_Authorship">发送者名称</string>
     <string name="CG_FwdMenu_Captions">标题</string>
     <string name="CG_FwdMenu_Notify">提醒</string>
@@ -81,12 +80,9 @@
     <string name="CG_SearchFilter_Photos">图片</string>
     <string name="CG_SearchFilter_Videos">视频</string>
     <string name="CG_SearchFilter_VoiceMessages">语音信息</string>
-    <string name="CG_SearchFilter_VideoMessages">视频信息</string>
     <string name="CG_SearchFilter_Files">文件/文档</string>
-    <string name="CG_SearchFilter_Music">音乐</string>
     <string name="CG_SearchFilter_GIFs">GIF</string>
     <string name="CG_SearchFilter_Geolocation">位置</string>
-    <string name="CG_SearchFilter_Contacts">联系人</string>
     <string name="CG_SearchFilter_MyMentions">\@我的消息</string>
     <!--Search filter-->
     <!--Chats screen-->
@@ -158,7 +154,6 @@
     <string name="AP_IconReplacements">图标包</string>
     <string name="AP_Old_Notification_Icon">默认通知图标 (Telegram)</string>
     <string name="AP_Tablet_Mode">平板模式</string>
-    <string name="AP_ChangeIcon_Cherry_NY">新年</string>
     <string name="AP_ChangeIcon_Dark">深色</string>
     <string name="AP_ChangeIcon_White">白色</string>
     <string name="AP_ChangeIcon_Laguna">Laguna</string>
@@ -301,7 +296,6 @@
         \n\n此功能有助于防范伪装的垃圾信息、隐藏广告或钓鱼域名，这些内容通常能绕过常规文本过滤机制。
     </string>
     <string name="CP_Message_Filtering_FilterBlocked">Filter messages from blocked users</string>
-    <string name="CP_Message_Filtering_HideBlocked">忽略被屏蔽用户在群组内的消息</string>
     <string name="CP_Message_Filtering_FilterBlockedDesc">启用后，来自被屏蔽用户的全部消息及转发消息将自动隐藏在剧透标签下。</string>
     <string name="CP_Message_Filtering_HideAll">完整消息剧透隐藏</string>
     <string name="CP_Message_Filtering_HideAllDesc">如消息内容包含过滤词，则将整条消息文本或媒体隐藏在剧透标签下。</string>
@@ -339,7 +333,6 @@
     <string name="CP_NoiseReduction">Noise reduction</string>
     <string name="CP_FaceDetection">Face detection</string>
     <string name="CP_CameraQuality">相机质量</string>
-    <string name="CP_CameraTypeSystem">系统相机</string>
     <string name="CP_CameraAspectRatio">相机宽高比</string>
     <string name="CP_CenterCameraControlButtons">居中控制按钮</string>
     <string name="CP_CenterCameraControlButtons_Desc">居中切换摄像头和手电筒按钮</string>

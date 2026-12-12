@@ -1078,7 +1078,7 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         }
         showInputDialog(
                 LocaleController.getString(R.string.CG_CreateCode),
-                LocaleController.getString(R.string.CG_CreateCodeLanguage),
+                LocaleController.getString(R.string.Language),
                 initial,
                 false,
                 url -> {

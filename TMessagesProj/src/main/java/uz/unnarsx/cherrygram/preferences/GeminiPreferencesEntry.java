@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences;
@@ -18,16 +21,20 @@ import android.text.InputType;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.TextUtils;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.R;
+import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.OutlineEditText;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Locale;
 
 import uz.unnarsx.cherrygram.chats.gemini.network.ApiClient;
@@ -42,10 +49,17 @@ import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
 public class GeminiPreferencesEntry extends BaseCGPreferencesEntry {
 
     private final int geminiModelsListButton = 1;
+    private final int geminiProxyModeButton = 2;
+    private final int geminiProxyTypeButton = 3;
 
     private OutlineEditText geminiApiKeyField;
     private OutlineEditText geminiModelNameField;
     private OutlineEditText geminiSystemPromptField;
+    private OutlineEditText geminiProxyAddressField;
+    private OutlineEditText geminiProxyPortField;
+    private OutlineEditText geminiProxyUserField;
+    private OutlineEditText geminiProxyPasswordField;
+    private OutlineEditText geminiBaseUrlField;
 
     @Override
     protected CharSequence getTitle() {
@@ -151,11 +165,67 @@ public class GeminiPreferencesEntry extends BaseCGPreferencesEntry {
                 .slug("temperature")
         );
         items.add(UItem.asShadow(getString(R.string.CP_GeminiAI_Temperature_Desc)));
+
+        int proxyMode = CherrygramMessagesConfig.INSTANCE.getGeminiProxyMode();
+
+        items.add(UItem.asHeader(getString(R.string.Proxy)));
+        items.add(
+                SettingsHelper.asTextDetail(
+                        geminiProxyModeButton,
+                        R.drawable.msg_list,
+                        getString(R.string.CP_GeminiAI_Proxy_Mode),
+                        getProxyModeNames().get(proxyMode)
+                )
+        );
+
+        geminiProxyAddressField = geminiProxyPortField = geminiProxyUserField = geminiProxyPasswordField = null;
+        if (proxyMode == CherrygramMessagesConfig.GEMINI_PROXY_CUSTOM) {
+            items.add(
+                    SettingsHelper.asTextDetail(
+                            geminiProxyTypeButton,
+                            R.drawable.msg_list,
+                            getString(R.string.CP_GeminiAI_Proxy_Type),
+                            CherrygramMessagesConfig.INSTANCE.getGeminiProxyType() == CherrygramMessagesConfig.GEMINI_PROXY_HTTP ? "HTTP" : "SOCKS5"
+                    )
+            );
+
+            int proxyPort = CherrygramMessagesConfig.INSTANCE.getGeminiProxyPort();
+            geminiProxyAddressField = createField(getString(R.string.UseProxyAddress), CherrygramMessagesConfig.INSTANCE.getGeminiProxyAddress(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, EditorInfo.IME_ACTION_NEXT);
+            geminiProxyPortField = createField(getString(R.string.UseProxyPort), proxyPort > 0 ? String.valueOf(proxyPort) : "", InputType.TYPE_CLASS_NUMBER, EditorInfo.IME_ACTION_NEXT);
+            geminiProxyUserField = createField(getString(R.string.UseProxyUsername), CherrygramMessagesConfig.INSTANCE.getGeminiProxyUser(), InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_NEXT);
+            geminiProxyPasswordField = createField(getString(R.string.UseProxyPassword), CherrygramMessagesConfig.INSTANCE.getGeminiProxyPassword(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, EditorInfo.IME_ACTION_NEXT);
+
+            items.add(SettingsHelper.asCustomWithBackground(geminiProxyAddressField).slug("proxyAddress"));
+            items.add(SettingsHelper.asCustomWithBackground(geminiProxyPortField).slug("proxyPort"));
+            items.add(SettingsHelper.asCustomWithBackground(geminiProxyUserField).slug("proxyUser"));
+            items.add(SettingsHelper.asCustomWithBackground(geminiProxyPasswordField).slug("proxyPassword"));
+        }
+        items.add(UItem.asShadow(getString(R.string.CP_GeminiAI_Proxy_Desc)));
+
+        items.add(UItem.asHeader(getString(R.string.CP_GeminiAI_Base_URL)));
+        geminiBaseUrlField = createField(getString(R.string.CP_GeminiAI_Base_URL), CherrygramMessagesConfig.INSTANCE.getGeminiBaseUrl(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, EditorInfo.IME_ACTION_DONE);
+        geminiBaseUrlField.getEditText().setHint("https://");
+        items.add(SettingsHelper.asCustomWithBackground(geminiBaseUrlField)
+                .slug("baseUrl")
+        );
+        items.add(UItem.asShadow(getString(R.string.CP_GeminiAI_Base_URL_Desc)));
+    }
+
+    @Override
+    public void onFragmentDestroy() {
+        if (geminiApiKeyField != null) doOnDone();
+        super.onFragmentDestroy();
     }
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item.id == geminiModelsListButton) {
+            if (geminiApiKeyField.getEditText().getText().toString().trim().isEmpty()) {
+                AndroidUtilities.shakeViewSpring(geminiApiKeyField);
+                BotWebViewVibrationEffect.APP_ERROR.vibrate();
+                return;
+            }
+
             CherrygramMessagesConfig.INSTANCE.setGeminiApiKey(
                     geminiApiKeyField.getEditText().getText().toString()
             );
@@ -183,7 +253,47 @@ public class GeminiPreferencesEntry extends BaseCGPreferencesEntry {
                         }, getResourceProvider());
                     })
             );
+        } else if (item.id == geminiProxyModeButton) {
+            PopupHelper.show(getProxyModeNames(), getString(R.string.CP_GeminiAI_Proxy_Mode), CherrygramMessagesConfig.INSTANCE.getGeminiProxyMode(), getContext(), i -> {
+                doOnDone();
+                CherrygramMessagesConfig.INSTANCE.setGeminiProxyMode(i);
+                updateRows(true);
+            }, getResourceProvider());
+        } else if (item.id == geminiProxyTypeButton) {
+            PopupHelper.show(new ArrayList<>(Arrays.asList("SOCKS5", "HTTP")), getString(R.string.CP_GeminiAI_Proxy_Type), CherrygramMessagesConfig.INSTANCE.getGeminiProxyType(), getContext(), i -> {
+                doOnDone();
+                CherrygramMessagesConfig.INSTANCE.setGeminiProxyType(i);
+                updateRows(true);
+            }, getResourceProvider());
         }
+    }
+
+    private ArrayList<String> getProxyModeNames() {
+        return new ArrayList<>(Arrays.asList(
+                getString(R.string.MenuProxyDisabled),
+                getString(R.string.CP_GeminiAI_Proxy_Telegram),
+                getString(R.string.CP_GeminiAI_Proxy_Custom)
+        ));
+    }
+
+    private OutlineEditText createField(String hint, String text, int inputType, int imeAction) {
+        OutlineEditText field = new OutlineEditText(getContext(), getResourceProvider());
+        field.getEditText().setInputType(inputType);
+        field.getEditText().setImeOptions(imeAction);
+        field.getEditText().setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == imeAction) {
+                doOnDone();
+            }
+            return false;
+        });
+        field.setHint(hint);
+        field.getEditText().setSingleLine(true);
+        field.getEditText().setFilters(getInputFilter());
+        field.getEditText().setText(text);
+        field.setMinimumHeight(200);
+        field.setPadding(dp(16), dp(12), dp(16), dp(12));
+        field.getEditText().setPadding(dp(16), dp(12), dp(16), dp(12));
+        return field;
     }
 
     private InputFilter[] getInputFilter() {
@@ -226,6 +336,15 @@ public class GeminiPreferencesEntry extends BaseCGPreferencesEntry {
         CherrygramMessagesConfig.INSTANCE.setGeminiSystemPrompt(
                 geminiSystemPromptField.getEditText().getText().toString()
         );
+
+        if (geminiProxyAddressField != null) {
+            CherrygramMessagesConfig.INSTANCE.setGeminiProxyAddress(geminiProxyAddressField.getEditText().getText().toString());
+            CherrygramMessagesConfig.INSTANCE.setGeminiProxyPort(Utilities.parseInt(geminiProxyPortField.getEditText().getText().toString()));
+            CherrygramMessagesConfig.INSTANCE.setGeminiProxyUser(geminiProxyUserField.getEditText().getText().toString());
+            CherrygramMessagesConfig.INSTANCE.setGeminiProxyPassword(geminiProxyPasswordField.getEditText().getText().toString());
+        }
+
+        CherrygramMessagesConfig.INSTANCE.setGeminiBaseUrl(geminiBaseUrlField.getEditText().getText().toString());
     }
 
     private CharSequence getGeminiApiKeyAdvice() {

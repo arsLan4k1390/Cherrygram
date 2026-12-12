@@ -1,7 +1,9 @@
 import groovy.json.JsonOutput
 
 import io.github.valacuz.proguard.dictionary.DictionaryGeneratorPluginExtension
+import io.github.valacuz.proguard.dictionary.tasks.generate.GenerateProguardDictionaryTask
 import io.github.valacuz.proguard.dictionary.tasks.generate.strategy.ObfuscationStrategy
+import com.android.build.api.variant.FilterConfiguration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 import java.nio.file.Files
@@ -14,7 +16,6 @@ apply plugin: 'com.android.application'
 apply plugin: 'org.telegram.build-app-plugin'
 
 apply plugin: 'com.google.firebase.crashlytics'
-apply plugin: 'kotlin-android'
 apply plugin: 'io.github.valacuz.proguard-dictionary-generator'
 
 /*repositories {
@@ -48,6 +49,9 @@ proguardDictGenerator {
     variantNameFilter = null // Regex pattern
 }
 
+def generateProguardDict = tasks.register('generateProguardDict', GenerateProguardDictionaryTask, proguardDictGenerator, false)
+tasks.named('preBuild') { dependsOn generateProguardDict }
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17
@@ -55,7 +59,7 @@ kotlin {
 }
 
 android {
-    compileSdkVersion 36
+    compileSdk 36
     buildToolsVersion '36.0.0'
 
     defaultConfig.applicationId = APP_PACKAGE
@@ -140,9 +144,6 @@ android {
                 //noinspection ChromeOsAbiSupport
                 abiFilters "armeabi-v7a", "arm64-v8a"/*, "x86", "x86_64"*/
             }
-            ext {
-                abiVersionCode = 9
-            }
             sourceSets.standalone {
                 manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
             }
@@ -151,25 +152,9 @@ android {
 
     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
 
-    applicationVariants.configureEach { variant ->
-        variant.outputs.configureEach { output ->
-            def abi = output.getFilter('ABI')
-            if (abi == null) abi = 'universal'
-            outputFileName = "Cherrygram-${APP_VERSION_NAME_CHERRY}-TG-${defaultConfig.versionName}-${abi}.apk"
-            output.versionCodeOverride = defaultConfig.versionCode * 10
-        }
-    }
-
-    variantFilter { variant ->
-        def names = variant.flavors*.name
-        if (variant.buildType.name != "release" && !names.contains("afat")) {
-            setIgnore(true)
-        }
-    }
-
     defaultConfig {
-        minSdkVersion 24
-        targetSdkVersion 36
+        minSdk 24
+        targetSdk 36
         versionName APP_VERSION_NAME
         ndkVersion "27.2.12479018"
 
@@ -180,7 +165,7 @@ android {
         externalNativeBuild {
             cmake {
                 version '3.22.1'
-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24', '-DCG_DEV_BUILD=OFF' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 targets 'tmessages.49', 'twidget'
             }
         }
@@ -265,9 +250,9 @@ static def getOSName() {
 
 def desktopPath
 if (isWindows()) {
-    desktopPath = "C:/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Stable"
+    desktopPath = "C:/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Beta"
 } else if (isMacOS()) {
-    desktopPath = "/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Stable"
+    desktopPath = "/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Beta"
 }
 
 tasks.register('copyFiles', Copy) {
@@ -420,6 +405,21 @@ tasks.configureEach { task ->
             task.finalizedBy 'copyFiles', 'sendApk'
         } else {
             task.finalizedBy 'sendApk'
+        }
+    }
+}
+
+/*// Version code digit by flavor and the variant filter are in TelegramBuildAppPlugin.
+telegramApp {
+    apkName = "app.apk"
+}*/
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            def abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier ?: 'universal'
+            output.outputFileName.set("Cherrygram-${APP_VERSION_NAME_CHERRY}-TG-${APP_VERSION_NAME}-${abi}.apk")
+            output.versionCode.set(Integer.parseInt(APP_VERSION_CODE) * 10)
         }
     }
 }

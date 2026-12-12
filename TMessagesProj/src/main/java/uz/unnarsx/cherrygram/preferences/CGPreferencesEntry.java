@@ -1,35 +1,43 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences;
 
 import static org.telegram.messenger.LocaleController.getString;
 
-import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyNewSpan;
 import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyProSpan;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.view.View;
+import android.widget.EditText;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.ActionBar;
-import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
+import org.telegram.ui.ActionBar.SimpleActionBarMenu;
+import org.telegram.ui.ActionBar.SimpleActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.Bulletin;
+import org.telegram.ui.Cells.SettingsSearchCell;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.IconBackgroundColors;
+import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.ProfileActivity;
 import org.telegram.ui.SettingsActivity;
 
 import java.util.ArrayList;
@@ -42,6 +50,7 @@ import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.core.configs.backup.BackupHelper;
+import uz.unnarsx.cherrygram.preferences.helpers.CGSettingsSearch;
 import uz.unnarsx.cherrygram.preferences.helpers.TelegramSettingsHelper;
 
 public class CGPreferencesEntry extends BaseCGPreferencesEntry {
@@ -65,6 +74,9 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
     private static final int MENU_COPY_REPORT = 4;
     private static final int MENU_RESTART = 5;
 
+    private CGSettingsSearch search;
+    private boolean searchActive;
+
     @Override
     protected CharSequence getTitle() {
         FirebaseAnalyticsHelper.INSTANCE.trackEventWithEmptyBundle("main_preferences_screen");
@@ -78,7 +90,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     public View createView(Context context) {
-        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+        simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
@@ -100,10 +112,36 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
             }
         });
 
-        final ActionBarMenu menu = actionBar.createMenu();
-        final ActionBarMenuItem otherItem = menu.addItem(0, R.drawable.ic_ab_other);
+        final SimpleActionBarMenu menu = simpleActionBar.createMenu();
+
+        search = new CGSettingsSearch(this);
+        searchItem = menu.addItem(0, R.drawable.outline_header_search, getResourceProvider()).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+            @Override
+            public void onSearchExpand() {
+                searchActive = true;
+                search.search("");
+                updateActionBarVisible();
+                updateRows(false);
+            }
+
+            @Override
+            public void onSearchCollapse() {
+                searchActive = false;
+                search.search("");
+                updateActionBarVisible();
+                updateRows(false);
+            }
+
+            @Override
+            public void onTextChanged(EditText editText) {
+                search.search(editText.getText().toString());
+                updateRows(true);
+            }
+        });
+        searchItem.setSearchFieldHint(getString(R.string.Search));
+
+        final SimpleActionBarMenuItem otherItem = menu.addItem(0, R.drawable.ic_ab_other);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
-        otherItem.setSubMenuOverlayProvider(this::getSimpleMenuOverlay);
         otherItem.addSubItem(MENU_EXPORT, R.drawable.msg_shareout_solar, getString(R.string.CG_ExportSettings));
         otherItem.addSubItem(MENU_IMPORT, R.drawable.msg_photo_settings_solar, getString(R.string.CG_ImportSettings));
         otherItem.addColoredGap();
@@ -121,6 +159,11 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        if (searchActive) {
+            search.fillItems(items);
+            return;
+        }
+
         items.add(UItem.asHeader(getString(R.string.Settings)));
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
@@ -239,6 +282,13 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
+        if (item.instanceOf(SettingsSearchCell.Factory.class)) {
+            if (item.object instanceof ProfileActivity.SearchAdapter.SearchResult result) {
+                result.openRunnable.run();
+            }
+            return;
+        }
+
         if (item.id == generalRow) {
             CherrygramPreferencesNavigator.INSTANCE.createGeneral(this);
         } else if (item.id == appearanceRow) {
@@ -260,6 +310,22 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == alternativeSupportRow) {
             CherrygramPreferencesNavigator.INSTANCE.createAlternativeSupport(this);
         }
+    }
+
+    @Override
+    protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
+        if (item.instanceOf(SettingsSearchCell.Factory.class) && item.object instanceof ProfileActivity.SearchAdapter.SearchResult result && !TextUtils.isEmpty(result.link)) {
+            ItemOptions.makeOptions(this, view)
+                    .setScrimViewBackground(listView.getClipBackground(view))
+                    .add(R.drawable.msg_copy, getString(R.string.CopyLink), () -> {
+                        AndroidUtilities.addToClipboard(result.link);
+                        BulletinFactory.of(this).createCopyLinkBulletin().show();
+                    })
+                    .setMinWidth(190)
+                    .show();
+            return true;
+        }
+        return false;
     }
 
 }

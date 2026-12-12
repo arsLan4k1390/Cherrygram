@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.chats;
@@ -98,6 +101,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -148,8 +152,10 @@ public class JsonBottomSheet extends BottomSheet {
     private int searchIndex = -1;
 
     private static final Pattern DATE_FIELD_PATTERN = Pattern.compile("\"[a-z_]*(?:date|expires|until|time)[a-z_]*\"\\s*:\\s*(\\d{9,10})(?!\\d)");
+    private static final Pattern SIZE_FIELD_PATTERN = Pattern.compile("\"(?:size|file_size)\"\\s*:\\s*(\\d{1,18})(?!\\d)");
+    private static final Pattern DIMENSION_FIELD_PATTERN = Pattern.compile("\"([wh])\"\\s*:\\s*(\\d{1,9})(?!\\d)");
 
-    private record DateHint(int position, String text) {}
+    private record ValueHint(int position, String text) {}
 
     private static final class FoldNode {
         final int open;
@@ -172,13 +178,13 @@ public class JsonBottomSheet extends BottomSheet {
         final String text;
         final int[] styledRanges;
         final ArrayList<FoldNode> nodes;
-        final ArrayList<DateHint> dateHints;
+        final ArrayList<ValueHint> hints;
 
-        LoadedJson(String text, int[] styledRanges, ArrayList<FoldNode> nodes, ArrayList<DateHint> dateHints) {
+        LoadedJson(String text, int[] styledRanges, ArrayList<FoldNode> nodes, ArrayList<ValueHint> hints) {
             this.text = text;
             this.styledRanges = styledRanges;
             this.nodes = nodes;
-            this.dateHints = dateHints;
+            this.hints = hints;
         }
     }
 
@@ -628,7 +634,7 @@ public class JsonBottomSheet extends BottomSheet {
             }
             nodes.sort(Comparator.comparingInt(node -> node.open));
 
-            final ArrayList<DateHint> hints = new ArrayList<>();
+            final ArrayList<ValueHint> hints = new ArrayList<>();
             Matcher matcher = DATE_FIELD_PATTERN.matcher(jsonString);
             while (matcher.find()) {
                 long seconds = Long.parseLong(matcher.group(1));
@@ -636,8 +642,57 @@ public class JsonBottomSheet extends BottomSheet {
                     continue;
                 }
                 int lineEnd = jsonString.indexOf('\n', matcher.end());
-                hints.add(new DateHint(lineEnd == -1 ? jsonString.length() : lineEnd, " (" + CGResourcesHelper.INSTANCE.createDateAndTimeForJSON(seconds) + ")"));
+                hints.add(new ValueHint(lineEnd == -1 ? jsonString.length() : lineEnd, " (" + CGResourcesHelper.INSTANCE.createDateAndTimeForJSON(seconds) + ")"));
             }
+            Matcher sizeMatcher = SIZE_FIELD_PATTERN.matcher(jsonString);
+            while (sizeMatcher.find()) {
+                long bytes = Long.parseLong(sizeMatcher.group(1));
+                if (bytes == 0) {
+                    continue;
+                }
+                int lineEnd = jsonString.indexOf('\n', sizeMatcher.end());
+                String size = bytes < 1024 * 1024
+                        ? String.format(Locale.US, "%.1f KB", bytes / 1024f)
+                        : String.format(Locale.US, "%.2f MB", bytes / (1024f * 1024f));
+
+                FoldNode owner = null;
+                for (FoldNode node : nodes) {
+                    if (node.open > sizeMatcher.start()) {
+                        break;
+                    }
+                    if (!node.isArray && node.close > sizeMatcher.start()) {
+                        owner = node;
+                    }
+                }
+                int width = 0;
+                int height = 0;
+                if (owner != null) {
+                    Matcher dimensionMatcher = DIMENSION_FIELD_PATTERN.matcher(jsonString).region(owner.open, owner.close);
+                    while (dimensionMatcher.find()) {
+                        boolean nested = false;
+                        for (FoldNode node : nodes) {
+                            if (node.open > dimensionMatcher.start()) {
+                                break;
+                            }
+                            if (node.open > owner.open && node.close > dimensionMatcher.start()) {
+                                nested = true;
+                                break;
+                            }
+                        }
+                        if (nested) {
+                            continue;
+                        }
+                        if ("w".equals(dimensionMatcher.group(1))) {
+                            width = Integer.parseInt(dimensionMatcher.group(2));
+                        } else {
+                            height = Integer.parseInt(dimensionMatcher.group(2));
+                        }
+                    }
+                }
+                String hint = width > 0 && height > 0 ? size + " · " + width + "×" + height : size;
+                hints.add(new ValueHint(lineEnd == -1 ? jsonString.length() : lineEnd, " (" + hint + ")"));
+            }
+            hints.sort(Comparator.comparingInt(ValueHint::position));
 
             CodeHighlighting.requestStyledRanges(jsonString, "json", ranges -> AndroidUtilities.runOnUIThread(() -> {
                 if (requestId != colorizeRequestId || !isShowing()) {
@@ -661,7 +716,7 @@ public class JsonBottomSheet extends BottomSheet {
         final ArrayList<int[]> matches = new ArrayList<>(searchMatches);
         final int matchIndex = searchIndex;
         final int commentColor = getThemedColor(Theme.key_code_comment);
-        final int dateColor = Theme.multAlpha(getThemedColor(Theme.key_dialogTextBlack), .45f);
+        final int hintColor = Theme.multAlpha(getThemedColor(Theme.key_dialogTextBlack), .45f);
         final int matchColor = getThemedColor(Theme.key_featuredStickers_addButton);
 
         Utilities.globalQueue.postRunnable(() -> {
@@ -669,23 +724,23 @@ public class JsonBottomSheet extends BottomSheet {
             int[] nodeOpen = new int[nodeCount];
             int[] nodeClose = new int[nodeCount];
             Arrays.fill(nodeOpen, -1);
-            int[] shiftPositions = new int[nodeCount + loaded.dateHints.size()];
+            int[] shiftPositions = new int[nodeCount + loaded.hints.size()];
             int[] shiftTotals = new int[shiftPositions.length];
             int shiftCount = 0;
             int[] collapsedOpens = new int[nodeCount];
             int[] collapsedCloses = new int[nodeCount];
             int collapsedCount = 0;
 
-            StringBuilder text = new StringBuilder(loaded.text.length() + loaded.dateHints.size() * 32);
+            StringBuilder text = new StringBuilder(loaded.text.length() + loaded.hints.size() * 32);
             BulkSpanned spanned = new BulkSpanned(text);
             int cursor = 0;
             int skipUntil = -1;
             int total = 0;
             int nodeIndex = 0;
             int hintIndex = 0;
-            while (nodeIndex < nodeCount || hintIndex < loaded.dateHints.size()) {
-                boolean takeNode = hintIndex >= loaded.dateHints.size()
-                        || nodeIndex < nodeCount && loaded.nodes.get(nodeIndex).open < loaded.dateHints.get(hintIndex).position();
+            while (nodeIndex < nodeCount || hintIndex < loaded.hints.size()) {
+                boolean takeNode = hintIndex >= loaded.hints.size()
+                        || nodeIndex < nodeCount && loaded.nodes.get(nodeIndex).open < loaded.hints.get(hintIndex).position();
                 if (takeNode) {
                     int i = nodeIndex++;
                     FoldNode node = loaded.nodes.get(i);
@@ -709,14 +764,14 @@ public class JsonBottomSheet extends BottomSheet {
                     cursor = node.close;
                     skipUntil = node.close;
                 } else {
-                    DateHint hint = loaded.dateHints.get(hintIndex++);
+                    ValueHint hint = loaded.hints.get(hintIndex++);
                     if (hint.position() < skipUntil) {
                         continue;
                     }
                     text.append(loaded.text, cursor, hint.position());
                     int start = text.length();
                     text.append(hint.text());
-                    spanned.add(new ForegroundColorSpan(dateColor), start, text.length());
+                    spanned.add(new ForegroundColorSpan(hintColor), start, text.length());
                     total += hint.text().length();
                     shiftPositions[shiftCount] = hint.position();
                     shiftTotals[shiftCount++] = total;

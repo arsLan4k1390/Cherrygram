@@ -25,7 +25,7 @@ import androidx.annotation.Nullable;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
-import org.telegram.ui.Components.MotionBackgroundDrawable;
+import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 
 @SuppressLint("ViewConstructor")
 public class VoIpGradientLayout extends FrameLayout {
@@ -121,6 +121,18 @@ public class VoIpGradientLayout extends FrameLayout {
         bgBlueGreenLight.setBounds(0, 0, 80, 80);
         bgGreenLight.setBounds(0, 0, 80, 80);
         bgOrangeRedLight.setBounds(0, 0, 80, 80);
+
+        // the canvas is rotated and scaled in onDraw, the gradient has to cover it beyond the bounds
+        for (Drawable d : new Drawable[] {
+            bgBlueViolet, bgBlueGreen, bgGreen, bgOrangeRed,
+            bgBlueVioletDark, bgBlueGreenDark, bgGreenDark, bgOrangeRedDark,
+            bgBlueVioletLight, bgBlueGreenLight, bgGreenLight, bgOrangeRedLight,
+            bgGreenLightReveal, bgGreenDarkReveal
+        }) {
+            if (d instanceof MotionBackgroundDrawable) {
+                ((MotionBackgroundDrawable) d).setDrawOutsideBounds(true);
+            }
+        }
 
         setWillNotDraw(false);
         setLayerType(View.LAYER_TYPE_HARDWARE, null);

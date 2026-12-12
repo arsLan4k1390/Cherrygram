@@ -52,7 +52,6 @@
     <string name="CG_ToSaved">保存</string>
     <string name="CG_CreateMention">返信を作成</string>
     <string name="CG_CreateCode">コードを作成</string>
-    <string name="CG_CreateCodeLanguage">言語</string>
     <string name="CG_FwdMenu_Authorship">送信者名</string>
     <string name="CG_FwdMenu_Captions">キャプション</string>
     <string name="CG_FwdMenu_Notify">通知</string>
@@ -73,12 +72,9 @@
     <string name="CG_SearchFilter_Photos">写真</string>
     <string name="CG_SearchFilter_Videos">動画</string>
     <string name="CG_SearchFilter_VoiceMessages">ボイスメッセージ</string>
-    <string name="CG_SearchFilter_VideoMessages">ビデオメッセージ</string>
     <string name="CG_SearchFilter_Files">ファイル/ドキュメント</string>
-    <string name="CG_SearchFilter_Music">音楽</string>
     <string name="CG_SearchFilter_GIFs">GIF</string>
     <string name="CG_SearchFilter_Geolocation">位置情報</string>
-    <string name="CG_SearchFilter_Contacts">連絡先</string>
     <string name="CG_SearchFilter_MyMentions">自分の返信</string>
     <!--Search filter-->
     <!--Chats screen-->
@@ -137,7 +133,6 @@
     <string name="AP_IconReplacements">アイコンの置換</string>
     <string name="AP_Old_Notification_Icon">デフォルトの通知アイコン (Telegram)</string>
     <string name="AP_Tablet_Mode">タブレットモード</string>
-    <string name="AP_ChangeIcon_Cherry_NY">新年</string>
     <string name="AP_ChangeIcon_Dark">ダーク</string>
     <string name="AP_ChangeIcon_White">ホワイト</string>
     <string name="AP_ChangeIcon_Laguna">ラグナ</string>
@@ -263,7 +258,6 @@
         If a match is found inside the link, the entire message will be automatically hidden under a spoiler, regardless of whether the keyword appears in the visible text or not.
         \n\nThis helps protect against disguised spam, hidden advertising, or phishing domains that could otherwise bypass regular text-based filtering.
     </string>
-    <string name="CP_Message_Filtering_HideBlocked">ブロックしたユーザーからのメッセージを非表示</string>
     <string name="CP_Message_Filtering_FilterBlockedDesc">有効化すると、ブロックされたユーザーからのすべてのメッセージと転送メッセージは、自動的にネタバレの下に非表示になります。</string>
     <string name="CP_Message_Filtering_HideAll">メッセージ全体のネタバレ</string>
     <string name="CP_Message_Filtering_HideAllDesc">フィルタリングされた単語が含まれている場合、ネタバレの下にメッセージテキストとメディア全体を非表示にします。</string>
@@ -294,7 +288,6 @@
     <string name="CP_CameraDualCamera">デュアルカメラ</string>
     <string name="CP_CameraDualCamera_Desc">両方のカメラでビデオメッセージをキャプチャして録画時のカメラの切り替えを高速化します。バッテリーの消費が激しくなります。</string>
     <string name="CP_CameraQuality">カメラの画質</string>
-    <string name="CP_CameraTypeSystem">システム</string>
     <string name="CP_CameraAspectRatio">カメラのアスペクト比</string>
     <string name="CP_CenterCameraControlButtons">中央のコントロールボタン</string>
     <string name="CP_CenterCameraControlButtons_Desc">中央のボタンをカメラとフラッシュライトに切り替えます。</string>

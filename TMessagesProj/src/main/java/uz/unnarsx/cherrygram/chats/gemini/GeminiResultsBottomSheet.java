@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.chats.gemini;
@@ -889,8 +892,12 @@ public class GeminiResultsBottomSheet extends BottomSheet {
             "ar", "bn", "bg", "zh", "zh-CN", "zh-TW", "hr", "cs", "da", "nl",
             "en", "et", "fi", "fr", "de", "el", "iw", "hi", "hu", "id",
             "it", "ja", "ko", "lv", "lt", "no", "pl", "pt", "ro", "ru",
-            "sr", "sk", "sl", "es", "sw", "sv", "th", "tr", "uk", "vi"
-    ); // 40 Languages
+            "sr", "sk", "sl", "es", "sw", "sv", "th", "tr", "uk", "vi",
+            "af", "sq", "am", "hy", "as", "az", "eu", "be", "bs", "ca",
+            "fa", "fil", "gl", "ka", "gu", "is", "kn", "kk", "km", "lo",
+            "mk", "ms", "ml", "mr", "mn", "ne", "or", "pa", "ta", "te",
+            "ur", "uz", "zu"
+    );
 
 }
 

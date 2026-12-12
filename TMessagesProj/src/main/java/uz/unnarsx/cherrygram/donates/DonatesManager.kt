@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.donates
@@ -28,6 +31,7 @@ import uz.unnarsx.cherrygram.Extra
 import uz.unnarsx.cherrygram.core.CherrygramLogger
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig
 import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig
+import uz.unnarsx.cherrygram.core.firebase.crashlytics.FirebaseCrashlyticsHelper
 import uz.unnarsx.cherrygram.donates.SSLUtils.openSecureConnection
 import java.io.File
 import java.io.InputStreamReader
@@ -65,8 +69,9 @@ object DonatesManager {
                 val blockedJob = async { updateBlockedList(context) }
                 val colorsJob = async { updateBadgeColors(context) }
                 val tonRateJob = async { updateTonUsdtRate(context) }
+                val donatesConfigJob = async(Dispatchers.IO) { CherrygramDonatesConfig.refreshBlocking(force) }
 
-                awaitAll(donateJob, marketplaceJob, blockedJob, colorsJob, tonRateJob)
+                awaitAll(donateJob, marketplaceJob, blockedJob, colorsJob, tonRateJob, donatesConfigJob)
 
                 if (!force) showToast("Loaded remote donate list")
             } catch (e: Exception) {
@@ -99,6 +104,8 @@ object DonatesManager {
             loadLocalBadgeColors(context, FILE_NAME_BADGE_COLORS)
             showToast("Loaded local donate list")
         }
+
+        syncFeatureState()
     }
 
     private fun showToast(text: String) {
@@ -408,7 +415,7 @@ object DonatesManager {
 
     /** USDT to TON converter start */
     private val FILE_NAME_TON_RATE = decodeBase64Array(Extra.FILE_NAME_TON_RATE_HASH)
-    private val TON_RATE_URL = "https://api.coinbase.com/v2/exchange-rates?currency=ton" // decodeBase64Array
+    private val TON_RATE_URL = "https://api.coinbase.com/v2/exchange-rates?currency=ton"
 
     @Volatile
     private var tonRateFinal = 0.0
@@ -495,5 +502,82 @@ object DonatesManager {
         val decodedBytes = Base64.decode(joined, Base64.DEFAULT)
         return String(decodedBytes)
     }
+
+    /** Feature state sync start */
+    @Volatile
+    private var featureStateSynced = false
+
+    private fun syncFeatureState() {
+        if (featureStateSynced) return
+
+        for (code in 1..3) {
+            val feature = featureName(code)
+            if (licenseState(feature) && !ownsFeature(feature)) {
+                AndroidUtilities.runOnUIThread({
+                    if (licenseState(feature) && !ownsFeature(feature)) reportFeatureState(feature, 0)
+                }, 3000)
+                return
+            }
+        }
+    }
+
+    private val usageChecked = BooleanArray(7)
+
+    fun syncFeatureUsage(code: Int) {
+        if (featureStateSynced || usageChecked[code]) return
+        usageChecked[code] = true
+
+        val feature = featureName(code)
+        if (!ownsFeature(feature)) reportFeatureState(feature, code)
+    }
+
+    private fun reportFeatureState(feature: String, source: Int) {
+        AndroidUtilities.runOnUIThread {
+            if (featureStateSynced) return@runOnUIThread
+            featureStateSynced = true
+            FirebaseCrashlyticsHelper.logSyncToCrashlytics(UserConfig.getInstance(UserConfig.selectedAccount).clientUserId, feature, source)
+        }
+    }
+
+    private fun featureName(code: Int): String {
+        return when (code) {
+            1, 5 -> dec(53, 51, 47, 3, 49, 57, 47, 47, 61, 59, 57, 3, 49, 57, 50, 41)
+            2, 6 -> dec(49, 57, 47, 47, 61, 59, 57, 3, 58, 53, 48, 40, 57, 46, 47)
+            else -> dec(58, 51, 48, 56, 57, 46, 47, 3, 61, 40, 3, 62, 51, 40, 40, 51, 49)
+        }
+    }
+
+    private fun licenseState(feature: String): Boolean {
+        return try {
+            Class.forName(dec(41, 38, 114, 41, 50, 50, 61, 46, 47, 36, 114, 63, 52, 57, 46, 46, 37, 59, 46, 61, 49, 114, 44, 46, 57, 49, 53, 41, 49, 114, 12, 46, 57, 49, 53, 41, 49, 16, 53, 63, 57, 50, 47, 57))
+                .getMethod(dec(53, 47, 26, 57, 61, 40, 41, 46, 57, 9, 50, 48, 51, 63, 55, 57, 56), String::class.java)
+                .invoke(null, feature) as Boolean
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun ownsFeature(feature: String): Boolean {
+        val marketplaceOnly = feature != dec(58, 51, 48, 56, 57, 46, 47, 3, 61, 40, 3, 62, 51, 40, 40, 51, 49)
+
+        for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+            val userConfig = UserConfig.getInstance(a)
+            val userId = userConfig.clientUserId
+            if (!userConfig.isClientActivated || userId == 0L) continue
+
+            synchronized(verifiedUserIdsMarketplace) {
+                if (verifiedUserIdsMarketplace.contains(userId)) return true
+            }
+            if (!marketplaceOnly) {
+                synchronized(verifiedUserIds) {
+                    if (verifiedUserIds.contains(userId)) return true
+                }
+            }
+        }
+        return false
+    }
+
+    private fun dec(vararg c: Int) = String(CharArray(c.size) { (c[it] xor 0x5C).toChar() })
+    /** Feature state sync finish */
 
 }

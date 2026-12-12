@@ -948,7 +948,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             telegramLogoView.setTranslationX(titleView.getTranslationX() + dp(1));
             telegramLogoView.setTranslationY(bottomY - barOffset + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
 
-            emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + telegramLogoView.getMeasuredWidth());
+            emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + telegramLogoView.getLayoutParams().width);
             emojiStatusView.setTranslationY(bottomY - barOffset + dp(14 - 11 + FAKE_TOP_PADDING + 4.333f) + translationOffset);
 
             subtitleOverlayContainer.setTranslationX(titleView.getTranslationX());
@@ -1297,6 +1297,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         subtitleOverlayContainer.setText(subtitleToSet, true);
 
         boolean hasEllipsizedText = false;
+        statusOverlayShown = titleOverlayText != null;
         if (titleOverlayText != null) {
             hasOverlayText = true;
             if (overlayTextId != textId) {
@@ -2249,9 +2250,18 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     }
 
     /** Cherrygram start */
+    private boolean statusOverlayShown;
+
+    public void clearStatusOverlay() {
+        statusOverlayShown = false;
+        subtitleOverlayContainer.setText(null, true);
+    }
+
     public void setTitleOverlayText(CharSequence titleOverlayText, boolean showEmojiStatus) {
+        if (titleOverlayText != null && statusOverlayShown) return;
         if (titleOverlayText != null) {
             hasOverlayText = true;
+            overlayTextId = 0;
 
             if (TextUtils.isEmpty(titleOverlayText)) titleOverlayText = getString(R.string.CG_AppName);
 

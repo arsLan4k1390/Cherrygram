@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.core.configs
@@ -26,8 +29,6 @@ object CherrygramCameraConfig {
     /** Camera type start */
     const val TELEGRAM_CAMERA = 0
     const val CAMERA_X = 1
-    const val CAMERA_2 = 2
-    const val SYSTEM_CAMERA = 3
     var cameraType by sharedPreferences.int("CP_CameraType1", if (CameraXUtils.isCameraXSupported()) CAMERA_X else TELEGRAM_CAMERA)
     /** Camera type finish */
 
@@ -43,7 +44,6 @@ object CherrygramCameraConfig {
     /** Camera finish */
 
     /** Videomessages start */
-    var useNewEncoder by sharedPreferences.boolean("CP_CameraNewEncoder", false)
     var cameraResolution by sharedPreferences.int("CP_CameraResolution", -1)
     var startFromUltraWideCam by sharedPreferences.boolean("CP_StartFromUltraWideCam", true)
 
@@ -70,7 +70,9 @@ object CherrygramCameraConfig {
 
     var rearCam by sharedPreferences.boolean("CP_RearCam", false)
 
-    var videoMessagesResolution by sharedPreferences.int("CG_Round_Video_Resolution", 512)
+    var rearCamFallbackLevel by sharedPreferences.int("CP_RearCamFallbackLevel", 0)
+    var rearCamFallbackSettings by sharedPreferences.int("CP_RearCamFallbackSettings", 0)
+
     var videoMessagesFlashWarmthIntensity by sharedPreferences.float("CG_Round_Flash_Warmth_Intensity", 0.50f)
     var videoMessagesFlashIntensity by sharedPreferences.float("CG_Round_Flash_Intensity", 1f)
     var videoMessagesRearFlashIntensity by sharedPreferences.float("CG_Round_Rear_Flash_Intensity", 1f)

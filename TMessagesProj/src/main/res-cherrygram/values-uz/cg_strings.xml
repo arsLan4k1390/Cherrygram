@@ -1,0 +1,625 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- by t.me/arsLan-->
+    <string name="CG_FollowChannelTitle">Rasmiy kanalga obuna boʻlish</string>
+    <string name="CG_FollowChannelInfo">Cherrygram yangiliklari va imkoniyatlaridan xabardor boʻlish uchun kanalga qoʻshiling!</string>
+    <string name="CG_DoNotRemindAgain">Boshqa eslatilmasin</string>
+
+    <!--Telegram screens-->
+    <string name="CG_SwitchedToAccount">**%1$s** hisobiga oʻtdingiz</string>
+
+    <string name="CG_JoinedDate">Siz **%1$s** ga **%2$s** qoʻshilgansiz</string>
+    <string name="CG_CreatedDate">**%1$s** **%2$s** yaratilgan</string>
+    <string name="CG_RegistrationDate">**%1$s** Telegramga **%2$s** qoʻshilgan</string>
+    <string name="CG_RegistrationDateNewer">%s dan keyin</string>
+    <string name="CG_RegistrationDateOlder">%s dan oldin</string>
+    <string name="CG_RegistrationDateApproximately">taxminan %s</string>
+    <string name="CG_RegistrationDateFailed">Roʻyxatdan oʻtgan sanani olib boʻlmadi.</string>
+
+    <string name="CG_HiddenGifts">Yashirin</string>
+    <!--Sign in screen-->
+    <string name="CG_PrivacyAccept">Men **Cherrygram Maxfiylik siyosati**ni qabul qilaman</string>
+    <string name="CG_PrivacyNotAccepted">Davom etish uchun Cherrygram Maxfiylik siyosatini qabul qiling</string>
+
+    <string name="CG_QRLoginTitle">QR orqali kirish</string>
+    <string name="CG_QRLoginMessage">Tizimga kirish uchun QR kodni boshqa qurilma bilan skanerlang.</string>
+
+    <string name="CG_OpenOfficialApp">Rasmiy ilovani ochish</string>
+    <string name="CG_DidNotGetTheCode">Agar kodni olmagan boʻlsangiz yoki boshqa qurilmada Telegram hisobingizga kirmagan boʻlsangiz, kodni olish uchun rasmiy Telegram ilovasidan foydalaning.\n\nTelegram muqobil ilovalar uchun **SMS orqali avtorizatsiya imkoniyatini oʻchirib qoʻygan**. Yangi qoidalarga koʻra, muqobil mijozlar foydalanuvchilari endi avtorizatsiya uchun SMS-kod ola olmaydi. Endi kodni olish uchun rasmiy Telegram ilovasidan foydalanish talab qilinadi.\n\nAgar hisobingizga kirishda muammo yuzaga kelsa, iltimos, Telegram qoʻllab-quvvatlash xizmatiga murojaat qiling.</string>
+    <string name="CG_ChangePhoneNumber">Telegram uchinchi tomon ilovalarida **raqamni oʻzgartirish imkoniyatini oʻchirib qoʻygan**. Foydalanuvchilar raqamni faqat Telegram orqali oʻzgartirishi mumkin.</string>
+
+    <string name="CG_AddAccountWarning">5 va undan ortiq hisobdan bir vaqtda foydalanish ilovaning, ayniqsa kuchsiz qurilmalarda, beqaror ishlashiga (hatto ishga tushmay qolishiga) olib kelishi mumkin.\n\nSiz oʻz xavf-xataringiz ostida davom etasiz. Hisoblarga kirish huquqi yoʻqolishi uchun **Cherrygram javobgar emas**.</string>
+    <!--Sign in screen-->
+
+    <!--Last seen status-->
+    <string name="CG_LastSeenNow">hozirgina tarmoqda edi</string>
+
+    <string name="CG_LastSeenMinutes_one">%1$d daqiqa oldin tarmoqda edi</string>
+    <string name="CG_LastSeenMinutes_few">%1$d daqiqa oldin tarmoqda edi</string>
+    <string name="CG_LastSeenMinutes_many">%1$d daqiqa oldin tarmoqda edi</string>
+    <string name="CG_LastSeenMinutes_other">%1$d daqiqa oldin tarmoqda edi</string>
+
+    <string name="CG_LastSeenHours_one">%1$d soat oldin tarmoqda edi</string>
+    <string name="CG_LastSeenHours_few">%1$d soat oldin tarmoqda edi</string>
+    <string name="CG_LastSeenHours_many">%1$d soat oldin tarmoqda edi</string>
+    <string name="CG_LastSeenHours_other">%1$d soat oldin tarmoqda edi</string>
+    <!--Last seen status-->
+
+    <!--Typing status-->
+    <string name="CG_AndMoreTypingGroup_one">%1$s va yana %2$d kishi</string>
+    <string name="CG_AndMoreTypingGroup_other">%1$s va yana %2$d kishi</string>
+    <!--Typing status-->
+
+    <!--Telegram Folders Settings-->
+    <string name="CG_FoldersTypeTitles">Faqat nomlar</string>
+    <string name="CG_FoldersTypeIcons">Faqat ikonkalar</string>
+    <string name="CG_FoldersTypeIconsTitles">Ikonkalar va nomlar</string>
+    <string name="CG_ChooseFolderIcon">Ikonkani tanlang</string>
+    <string name="CP_NewTabs_NoCounter">Yorliqlardagi hisoblagichni yashirish</string>
+    <string name="CP_IncludeMutedIn_FolderCounters">Ovozsiz chatlarni hisoblagichlarga qoʻshish</string>
+    <string name="CG_SwipeToUnarchive">Arxivdan chiqarish uchun chapga suring</string>
+    <!--Telegram Folders Settings-->
+
+    <!--Telegram Passkeys Settings-->
+    <string name="CG_PasskeyLogin">Passkey orqali kirish</string>
+    <string name="CG_PasskeyInfo2">Bu funksiya faqat foydalanuvchiga imtiyozli ilovalar uchun ishonch sozlamalarini boshqarish imkonini beruvchi parol menejerlari, masalan **Bitwarden** va **KeePassDX** bilan ishlaydi.</string>
+    <string name="CG_PasskeyUnsupportedTitle">Qoʻllab-quvvatlanmaydigan parol menejeri</string>
+    <string name="CG_PasskeyUnsupportedMessage">Boshqa parol menejerlarini sinab koʻring. Masalan, Bitwarden yoki KeePassDX.</string>
+    <string name="CG_PasskeyNoCredentialAvailable">Yaroqli hisob maʼlumotlari mavjud emas.</string>
+    <!--Telegram Passkeys Settings-->
+
+    <!--Chats screen-->
+    <string name="CG_JumpToBeginning">Boshiga</string>
+    <string name="CG_DeleteAllFromSelf">Mening xabarlarimni oʻchirish</string>
+    <string name="CG_DeleteAllFromSelfAlert">Diqqat! Bu ushbu chatdagi **barcha xabarlaringizni** **hamma uchun** oʻchirib tashlaydi.</string>
+    <string name="CG_DeleteAllFromSelfAlertBefore">Diqqat! Bu ushbu chatdagi **%s gacha boʻlgan barcha xabarlaringizni** **barcha** ishtirokchilar uchun oʻchirib tashlaydi.</string>
+    <string name="CG_DeleteAllFromSelfBefore">Oldinroq...</string>
+    <string name="CG_DeleteAllFromSelfAdmin">Administrator huquqlari bilan</string>
+    <string name="CG_DeleteAllFromSelfDone">Barcha xabarlaringiz oʻchirildi</string>
+
+    <string name="CG_ClearFromCache">Keshdan oʻchirish</string>
+    <string name="CG_ClearedFromCache">Keshdan oʻchirildi</string>
+    <string name="CG_ToSaved">Saqlash</string>
+
+    <string name="CG_CreateMention">Eslatish</string>
+    <string name="CG_CreateCode">Kod yaratish</string>
+
+    <string name="CG_FwdMenu_Authorship">Joʻnatuvchi ismi</string>
+    <string name="CG_FwdMenu_Captions">Izohlar</string>
+    <string name="CG_FwdMenu_Notify">Xabardor qilish</string>
+
+    <string name="CG_Without_Authorship">muallifsiz</string>
+    <string name="CG_Without_Caption">izohsiz</string>
+
+    <string name="CG_CopyTitle">Nomini nusxalash</string>
+    <string name="CG_CopyCallback">Callback nusxalash</string>
+    <string name="CG_CopyInlineQuery">Inline soʻrovni nusxalash</string>
+    <string name="CG_CopyID">Foydalanuvchi ID raqamini nusxalash</string>
+
+    <!--Location screen-->
+    <string name="CG_LocationPermission">Joylashuvingizni doʻstlaringiz bilan ulasha olishingiz uchun Cherrygram unga ruxsat talab qiladi. Hozir joylashuvingizdan foydalanishga ruxsat soʻraladi (ilova ochiq boʻlgan vaqtda).</string>
+    <string name="CG_LocationPermission_Desc">Biroq, agar Cherrygram yopiq va fon rejimida boʻlganda ham joylashuvingiz doʻstlaringizga koʻrinib turishini istasangiz, \"Live Location\" funksiyasiga oʻting. Live Location funksiyasidan foydalanishga rozilik bermaguningizcha, joylashuvingiz fon rejimida mavjud boʻlmaydi.</string>
+    <string name="CG_Copy_Coordinates">Koordinatalar</string>
+    <!--Location screen-->
+
+    <!--Search filter-->
+    <string name="CG_SearchFilter">Qidiruv natijalarini filtrlash</string>
+    <string name="CG_SearchFilter_None">Filtrlamaslik</string>
+    <string name="CG_SearchFilter_Photos">Rasmlar</string>
+    <string name="CG_SearchFilter_Videos">Videolar</string>
+    <string name="CG_SearchFilter_VoiceMessages">Ovozli xabarlar</string>
+    <string name="CG_SearchFilter_Files">Fayllar/Hujjatlar</string>
+    <string name="CG_SearchFilter_GIFs">GIF</string>
+    <string name="CG_SearchFilter_Geolocation">Geolokatsiya</string>
+    <string name="CG_SearchFilter_MyMentions">Meni eslatishlar</string>
+    <!--Search filter-->
+    <!--Chats screen-->
+
+    <!--Misc-->
+    <string name="CG_Edify_Desc">Reels uchun videoni avtomatik montaj qilish</string>
+    <string name="CG_SafeStars_buy">SafeStars orqali sotib olish</string>
+    <string name="CG_SafeStars_Desc">Multichain, KYC talab qilinmaydi</string>
+    <string name="CG_SafeStars_BuyPremiumButton">Saytda tekshirish</string>
+    <string name="CG_SafeStars_buy_Telegram">Telegram orqali yulduzlar sotib olish</string>
+    <string name="CG_Stars_TOS">Davom etish orqali siz avtomatik ravishda **Telegram xarid shartlari** va **Cherrygram foydalanuvchi kelishuvi**ni qabul qilasiz.</string>
+    <string name="CG_SafeSurf_TOS">Davom etish orqali siz avtomatik ravishda **Cherrygram foydalanuvchi kelishuvi**ni qabul qilasiz.</string>
+
+    <string name="CG_SortByDate">Xabar sanasi boʻyicha saralash</string>
+    <string name="CG_SortByUnread">Oʻqilmaganlar boʻyicha saralash</string>
+
+    <string name="CG_UnknownCherrySettingsOption">Bunday Cherry parametri mavjud emas.</string>
+    <string name="CG_Restart">Ilovani qayta ishga tushirish</string>
+    <string name="CG_RestartToApply">Ilovani qayta ishga tushiring</string>
+    <string name="CG_PushService">Cherrygram bildirishnomalar xizmati.</string>
+    <string name="CG_Kaboom">Bu funksiyaga Cherrygram parolisiz, tizim sozlamalari orqali kirish mumkin. \n\nBu funksiya **ilovaning barcha maʼlumotlarini toʻliq oʻchirib tashlaydi**. Undan favqulodda vaziyatlarda foydalanish mumkin.</string>
+    <string name="CG_AppCrashed">Nimadir xato ketdi</string>
+    <string name="CG_AppCrashedDesc">Cherrygram ishlashdan toʻxtadi. Iltimos, xatoni imkon qadar tezroq tuzatishlari uchun loglarni dasturchilarga yuboring.</string>
+    <string name="CG_CopyReportDetails">Hisobot tafsilotlarini nusxalash</string>
+    <string name="CG_ReportDetailsCopied">Hisobot tafsilotlari buferga nusxalandi.</string>
+    <string name="CG_TranslationLanguage">Tarjima tili</string>
+    <string name="CG_ReplyDirectly">Shaxsan javob berish</string>
+    <string name="CG_ReplyWithTimecode">Vaqt belgisi bilan javob berish</string>
+    <string name="CG_CopyPhoto">Rasmni nusxalash</string>
+    <string name="CG_CopyPhotoAsSticker">Rasmni stiker sifatida nusxalash</string>
+    <string name="CG_SendPhotoAsSticker">Stiker sifatida yuborish</string>
+    <string name="CG_EnableMotionPhotos">Motion effektni yoqish</string>
+    <string name="CG_DisableMotionPhotos">Motion effektni oʻchirish</string>
+    <string name="CG_PhotoCopied">Rasm buferga nusxalandi.</string>
+    <string name="CG_SaveSticker">Stikerni saqlash</string>
+    <string name="CG_StickerSavedHint">Stiker yuklanmalarga saqlandi</string>
+    <string name="CG_CopySetId">Toʻplam ID raqamini nusxalash</string>
+    <string name="CG_ExportSettings">Sozlamalarni eksport qilish</string>
+    <string name="CG_ImportSettings">Sozlamalarni import qilish</string>
+    <string name="CG_ImportSettingsAlert">Ilova sozlamalari qayta yozilsinmi\? Ishonchsiz manbalardan sozlamalarni import qilish ilovaning ishlamay qolishiga olib kelishi mumkin.</string>
+    <string name="CG_ResetSettings">Sozlamalarni tiklash</string>
+    <string name="CG_ResetSettingsAlert">Barcha Cherrygram sozlamalari standart qiymatlarga qaytariladi. Bu amalni bekor qilib boʻlmaydi.</string>
+    <string name="CG_OpenStickerPack">Stikerni ochish uchun bosing</string>
+    <string name="CG_OpenEmojiPack">Emojini ochish uchun bosing</string>
+
+    <string name="CG_ReplyContainsEmojiPack">Bu javobda **%s** toʻplamidagi emojilar bor</string>
+    <string name="CG_GetEmojiPack">Emojini olish</string>
+    <string name="CG_ProfileBackground">Profil fonini qoʻllash</string>
+    <string name="CG_MessageContainsCustomReactions_one">Reaksiyalarda %1$d ta toʻplamdan \nmaxsus emoji bor.</string>
+    <string name="CG_MessageContainsCustomReactions_other">Reaksiyalarda %1$d ta toʻplamdan \nmaxsus emojilar bor.</string>
+
+    <string name="CG_Sleep">Uyqu taymeri</string>
+    <string name="CG_Sleep_Timer">Uyqu taymeri **%s** ga oʻrnatildi</string>
+    <string name="CG_Sleep_Disabled">Uyqu taymeri oʻchirildi</string>
+    <string name="CG_Sleep_Permission">Uyqu taymeri toʻgʻri ishlashi uchun Cherrygram ga aniq signallarni oʻrnatishga ruxsat bering.</string>
+
+    <string name="CG_QR_Hint">Bu QR kodning raqamli nusxasi. Buferga nusxalash uchun bosing yoki galereyaga saqlash uchun bosib turing.</string>
+    <string name="CG_WifiConnect">Ulanish</string>
+    <string name="CG_WifiSuccess">Wi-Fi tarmogʻiga muvaffaqiyatli ulandi.</string>
+    <string name="CG_WifiFailed">Wi-Fi tarmogʻiga ulanib boʻlmadi.</string>
+    <string name="CG_WifiDisabled">Wi-Fi oʻchirilgan.</string>
+    <string name="CG_AreYouSureToLogin">Haqiqatan ham bu hisobga boshqa qurilmada kirmoqchimisiz?</string>
+    <string name="CG_CreateQR">QR kod yaratish</string>
+
+    <string name="CG_LowMemoryWarning">Xotira yetishmasligi haqida ogohlantirish</string>
+    <string name="CG_LowMemoryWarning_Desc">Ilovaning barqaror ishlashi uchun xotira yetarli emas. Iltimos, uni qayta ishga tushiring.</string>
+    <!--Misc-->
+    <!--Telegram screens-->
+
+    <!--Cherrygram screens-->
+    <!--Cherrygram Preferences-->
+    <string name="CGP_AdvancedSettings">Cherrygram sozlamalari</string>
+    <string name="CGP_Header_About">Ilova haqida</string>
+    <string name="CGP_Header_About_Desc">Yangilanishlar, manba kodi va boshqalar</string>
+    <string name="CGP_ToChannel">Yangiliklar va yangilanishlar</string>
+    <string name="CGP_ToBetaChannel">Beta versiyalar</string>
+    <string name="CGP_ToChat">Asosiy chat</string>
+    <string name="CGP_ToOfftopicChat">Flud uchun chat</string>
+    <string name="CGP_About_Project">Loyiha</string>
+    <string name="CGP_About_Website">Sayt</string>
+    <string name="CGP_About_Credits">Android uchun Telegram asosida. Kodi Cherrygram da ishlatilgan forklar mualliflariga rahmat.</string>
+    <string name="CGP_Source">Manba kodi</string>
+    <string name="CGP_Crowdin">Tarjimada yordam bering</string>
+
+    <string name="CGP_General_Desc">Ilovaning asosiy sozlamalari va alohida boʻlimlarga tegishli boʻlmagan funksiyalar</string>
+    <string name="CGP_Appearance_Desc">Ilovaning tashqi koʻrinishi va interfeysni sozlash</string>
+    <string name="CGP_Folders_Desc">Jildlarning tashqi koʻrinishi, moslashtirish va jildlar panelini pastga koʻchirish</string>
+    <string name="CGP_BottomTabs_Desc">Bosh ekrandagi pastki yorliqlarni sozlash, tartibga solish va oʻrnini almashtirish</string>
+    <string name="CGP_MessagesProfiles_Desc">Premium emoji, ID/DC hamda profil va xabarlarning qoʻshimcha elementlarini koʻrsatish</string>
+    <string name="CGP_Chats_Desc">Chatlar va xabarlar interfeysi sozlamalari</string>
+    <string name="CGP_Messages_Desc">Xabarlar, amallar menyusi, koʻrinish va oʻzaro taʼsir sozlamalari</string>
+    <string name="CGP_MessagesFilter_Desc">Xabarlarni filtrlash va spamdan himoya</string>
+    <string name="CGP_Camera_Desc">Kamera va rasm/video olish sozlamalari</string>
+    <string name="CGP_Experimental_Desc">Ilovaning eksperimental, beqaror va sinovdagi funksiyalari</string>
+    <string name="CGP_Privacy_Desc">Maxfiylik, qulflash, chatlarni yashirish va maʼlumotlarni himoya qilish sozlamalari</string>
+
+    <string name="CGP_ADS">Reklamani koʻrish</string>
+    <string name="CGP_ADS_Advertiser">Reklama beruvchi:</string>
+    <string name="CGP_ADS_Click">Maʼlumot olish uchun reklamaga bosing</string>
+    <!--Cherrygram Preferences-->
+
+    <!--General Preferences-->
+    <string name="AP_Header_General">Asosiy</string>
+
+    <string name="CG_IgnoreMentions">Eslatishlarni eʼtiborsiz qoldirish</string>
+    <string name="CG_IgnoreMentionsDesc">Tanlangan chatlarda eslatishlar va javoblar haqidagi bildirishnomalarni oʻchiradi, shuningdek ularning belgilarini chatlar roʻyxatida va suhbatlar ichida yashiradi.</string>
+    <string name="CG_IgnoreMentionsIgnoredChats">Eʼtiborsiz qoldirilgan chatlar</string>
+    <string name="CG_IgnoreMentionsAutoRead">Kirganda avtomatik oʻqish</string>
+    <string name="CG_IgnoreMentionsAutoReadDesc">Chat ochilganda eslatish belgisini avtomatik olib tashlash.</string>
+    <string name="CG_IgnoreMentions_Destination_Sure">eʼtiborsiz qoldiriladi</string>
+
+    <string name="CG_ResidentNotification">Doimiy bildirishnomani yoqish</string>
+    <!--General Preferences-->
+
+    <!--Appearance Preferences-->
+    <string name="AP_Header_Appearance">Tashqi koʻrinish</string>
+    <string name="AP_Header">Sarlavha</string>
+    <string name="AP_IconBasedSplash">Ikonka rangidagi splash</string>
+    <string name="AP_IconBasedSplash_Desc">Yuklanish ekrani tanlangan ilova ikonkasiga moslab bezatiladi. Oʻzgarishlar keyingi ishga tushirishda qoʻllaniladi. Android 13 va undan yuqori versiyalarda mavjud.</string>
+    <string name="AP_IconReplacements">Ikonkalar toʻplami</string>
+    <string name="AP_Old_Notification_Icon">Standart bildirishnoma ikonkasi (Telegram)</string>
+    <string name="AP_Tablet_Mode">Planshet rejimi</string>
+    <string name="AP_ChangeIcon_Cherry_Snowfall">Qor yogʻishi</string>
+    <string name="AP_ChangeIcon_Dark">Toʻq</string>
+    <string name="AP_ChangeIcon_White">Oq</string>
+    <string name="AP_ChangeIcon_Laguna">Laguna</string>
+    <string name="AP_ChangeIcon_Green">Yashil</string>
+    <string name="AP_ChangeIcon_Lavanda">Lavanda</string>
+    <string name="AP_ChangeIcon_Sunset">Quyosh botishi</string>
+    <string name="AP_ChangeIcon_Sunrise">Quyosh chiqishi</string>
+    <string name="AP_ChangeIcon_Palms">Palmalar</string>
+    <string name="AP_AppIcon_Hint">Koʻrib chiqish uchun ikonkaga bosing. Ikonka faqat «Qoʻllash» bosilgandan keyin oʻzgaradi.</string>
+    <string name="AP_AppIcon_Current_Desc">Bu ikonka allaqachon ishlatilmoqda.</string>
+    <string name="AP_IconReplacement_Solar">@Design480 dan Solar ikonkalari</string>
+    <string name="AP_OneUI_Switch_Style">OneUI uslubidagi almashtirgichlar</string>
+    <string name="AP_SystemEmoji">Tizim emojilari</string>
+    <string name="AP_ShowPencilIcon">Tahrirlangan xabarlar uchun qalam ikonkasi</string>
+    <string name="CP_StrokeOnViews">Yaltirash effektlari</string>
+    <string name="AP_StrokeOnViews_Type">Turi</string>
+    <string name="AP_StrokeOnViews_Stroke">Yaxlit chegara</string>
+    <string name="AP_CenterTitle">Sarlavhani markazlash</string>
+    <string name="AP_CenterTitle_AdaptiveWidth">Moslashuvchan pufak kengligi</string>
+    <string name="AP_HideSearchBar">Chatlarda qidiruv maydonini yashirish</string>
+    <string name="AP_DisableDividers">Ajratgichlarni oʻchirish</string>
+    <string name="AP_SystemFonts">Tizim shrifti</string>
+
+    <string name="CP_Snowflakes_Header">Qor parchalari</string>
+
+    <string name="CP_ProfileReplyBackground">Xabarlar va profillar</string>
+    <string name="CP_CustomizeProfile">Profilni sozlash</string>
+    <string name="CP_ProfileHidePhoneNumbers">Telefon raqamlarini yashirish</string>
+    <string name="CP_ProfileChannelPreview">Shaxsiy kanal</string>
+    <string name="CP_ProfileBirthDatePreview">Tugʻilgan sana</string>
+    <string name="CP_ProfileBusinessPreview">Ish vaqti va manzil</string>
+    <string name="CP_ProfileBackgroundColor">Profildagi fon</string>
+    <string name="CP_ProfileBackgroundEmoji">Profil fonidagi emoji</string>
+    <string name="CP_CustomizeMessage">Xabarni sozlash</string>
+    <string name="CP_ReplyBackground">Javoblardagi fon</string>
+    <string name="CP_ReplyCustomColors">Javoblar va havola koʻrinishlaridagi maxsus ranglar</string>
+    <string name="CP_ReplyBackgroundEmoji">Javoblar va havola koʻrinishlaridagi emoji</string>
+    <string name="CG_NewProfileDesign">Yangi profil dizayni</string>
+    <string name="CG_NewProfileDesign_Desc">Profil rangi butun ekranni egallaydi, kartochkalar, matn va ikonkalar esa unga moslashadi.</string>
+    <string name="CP_RoundProfileActions">Dumaloq profil tugmalari</string>
+    <string name="CP_RoundProfileActions_Desc">Ism ostidagi tugmalar iOS dagi kabi pastida yozuvi bor doiralar koʻrinishida boʻladi.</string>
+    <string name="CP_SharedMediaTabs_Header">Media boʻlimlari joylashuvi</string>
+    <string name="CP_HideStories">Hikoyalarni yashirish (mahalliy)</string>
+    <string name="CP_HideStories_Desc">Hikoyalar chatlar roʻyxatidan va profillardan yoʻqoladi.</string>
+    <string name="CP_ArchiveStories">Hikoyalarni arxivlash</string>
+    <string name="CP_ArchiveStories_Desc">Hikoyalar avtomatik ravishda arxivlanadi va arxivingizga koʻchiriladi.</string>
+    <string name="CP_CustomWallpapers">Chatlarda maxsus fon</string>
+    <string name="CP_CustomWallpapers_Desc">Premium foydalanuvchilar yoki boost qilingan kanallar tomonidan oʻrnatilgan chat/guruh/kanallardagi maxsus fon rasmlarini sozlash</string>
+    <string name="CP_DisableReactionsOverlay">Reaksiyalarni oʻchirish</string>
+    <string name="CP_DisableReactionsOverlay_Desc">Bu mavjud reaksiyalarning qalqib chiquvchi roʻyxatini oʻchiradi</string>
+    <string name="CP_DisableReactionAnim">Reaksiyalar animatsiyasini oʻchirish</string>
+    <string name="CP_DisableReactionAnim_Desc">(xabarga reaksiya bildirilganda)</string>
+    <string name="CP_DisablePremiumStatuses">Premium statuslarni oʻchirish</string>
+    <string name="CP_DisablePremiumStatuses_Desc">Bu emoji-statuslarni hamma joyda oʻchiradi</string>
+    <string name="CP_DisablePremStickAnim">Premium stikerlarga bosishni oʻchirish</string>
+    <string name="CP_DisablePremStickAnim_Desc">Premium stikerga bossangiz hech narsa sodir boʻlmaydi</string>
+    <string name="CP_DisablePremStickAutoPlay">Premium stikerlarni avtomatik ijro etishni oʻchirish</string>
+    <string name="CP_DisablePremStickAutoPlay_Desc">Premium stiker animatsiyasi avtomatik ijro etilmaydi (agar Premium stikerlarga bosishni oʻchirgan boʻlsangiz, funksiya ishlamaydi)</string>
+
+    <string name="CP_Filters_Header">Jildlar</string>
+    <string name="AP_FoldersAtBottom">Jildlarni pastda koʻrsatish</string>
+    <string name="AP_FolderNameInHeader">\"Cherrygram\" oʻrniga jild nomi</string>
+    <string name="AP_FolderNameInHeader_Desc">Bu yuqoridagi sarlavhadagi \"Cherrygram\"ni jildingiz nomiga oʻzgartiradi (jild nomlari oʻrniga ikonkalar koʻrsatilganda qulay)</string>
+    <string name="CP_NewTabs_RemoveAllChats">\"Barcha chatlar\" jildini yashirish</string>
+    <string name="AP_Tab_Style">Jildlar uslubi</string>
+    <string name="AP_Tab_Style_Stroke">Chegara qoʻshish</string>
+
+    <string name="CP_MainTabs_Header">Pastki yorliqlar tartibchisi</string>
+    <string name="CP_MainTabs_Layout">Yorliqlar</string>
+    <string name="CP_MainTabs_ShowTabs">Yorliqlarni koʻrsatish</string>
+    <string name="CP_MainTabs_OpenSettings">Sozlamalarni surish orqali ochish</string>
+    <string name="CP_MainTabs_OpenSettings_Desc">Yorliqlar oʻchirilganda, yorliqlar ustida chapdan oʻngga surish sozlamalarni yon menyu kabi ochadi.</string>
+    <string name="CP_MainTabs_Layout_Desc">Yoqish/oʻchirish uchun bosing, tartibini oʻzgartirish uchun bosib turib suring.</string>
+    <string name="CP_MainTabs_DoubleTap_Desc">Chatlar yorligʻiga ikki marta bosish "Saqlangan xabarlar"ni ochadi. Profil yorligʻiga (yoki profil yorligʻi yashirilgan boʻlsa, Sozlamalarga) ikki marta bosish hisobni almashtiradi.</string>
+    <string name="CP_MainTabs_ShowTabsTitle">Yorliq nomlarini koʻrsatish</string>
+    <string name="CP_MainTabs_ForceOpenChats">Doim chatlardan qidirish</string>
+    <string name="CP_MainTabs_ForceOpenChats_Desc">Yoqilgan boʻlsa, tugma har doim chatlar boʻyicha qidiruvni ochadi. Oʻchirilgan boʻlsa - joriy ekranda mavjud qidiruv ochiladi (masalan, sozlamalar yoki kontaktlar boʻyicha).</string>
+
+    <string name="AP_HideUserPhone_Show">Koʻrsatish uchun bosing</string>
+    <string name="AP_HideUserPhone_Copy">Nusxalash uchun bosib turing</string>
+    <string name="AP_MutualContacts_Description">Bu oʻzaro kontakt.</string>
+    <string name="AP_ShowID">Profilda ID va DC ni koʻrsatish</string>
+    <!--Appearance Preferences-->
+
+    <!--Chats Preferences-->
+    <string name="CP_AutoQuoteReplies">Javoblarni iqtibos qilish</string>
+    <string name="CP_AutoQuoteReplies_Desc">Oddiy javob oʻrniga butun xabar matni bilan iqtibos yuborish.</string>
+    <string name="CP_WideMessagesLayout">Keng xabar pufagi</string>
+    <string name="CP_WideMessagesLayout_Desc">Kanallardagi xabarlarni kengaytiradi. Bu funksiya yoqilgan vaqtda keng xabarlar yonidagi Direct Share tugmasi yashiriladi.</string>
+    <string name="CP_TimeOnStick">Stikerlarda yuborilgan vaqtni yashirish</string>
+
+    <string name="CP_ChatMenuShortcuts">Chat menyusidagi amallar</string>
+    <string name="CP_AdminActions">Adminlar uchun amallar</string>
+
+    <string name="CP_MessageMenu">Xabar menyusi</string>
+    <string name="CP_MessageMenuItems">Xabar menyusi elementlari</string>
+    <string name="CP_BlurMessageMenu">iOS uslubidagi xabar menyusi</string>
+    <string name="CP_BlurMessageMenu_Desc">Xabar menyusiga fon xiralashuvini qoʻshadi va reaksiyalar panelini iOS dagi Telegram kabi xabar ustiga joylashtiradi. Planshetlarda qoʻllab-quvvatlanmaydi.</string>
+    <string name="CP_MessageMenuNativeBlur">Tizim xiralashuvi</string>
+    <string name="CP_MessageMenuNativeBlur_Desc">Xabar menyusi fonini xiralashtirish uchun Android ga oʻrnatilgan xiralashtirish tizimi ishlatiladi: silliq, jonli va qurilmaga minimal yuklama bilan.</string>
+    <string name="CG_MsgMenuOpenByLongPress">Uzoq bosish orqali menyu</string>
+    <string name="CG_MsgMenuOpenByLongPress_Desc">iOS dagi kabi: menyuni ochish uchun xabarni bosib turing</string>
+    <string name="CG_MsgMenuShowWholeAlbum">Albomni toʻliq koʻrsatish</string>
+    <string name="CG_MsgMenuShowWholeAlbum_Desc">Albomdagi rasm, video yoki faylga bosilganda menyuda bitta xabar emas, butun albom ochiladi.</string>
+    <string name="CP_RememberKeyboardState">Klaviatura holatini eslab qolish</string>
+    <string name="CP_MessageMenuCompactLayout">Ixcham menyu joylashuvi</string>
+    <string name="CP_MessageMenuCompactLayout_Desc">Xabarning asosiy amallarini menyuning pastki qismida ixcham koʻrinishda koʻrsatadi.</string>
+    <string name="CP_MessageMenuCompactLayout_Dot">Tugma yonidagi nuqta unda bosib turish amali borligini bildiradi.</string>
+
+    <string name="CP_UnreadBadgeOnBackButton">Oʻqilmaganlar hisoblagichini koʻrsatish</string>
+    <string name="CP_UnreadBadgeOnBackButton_Desc">Ochiq chatdagi «Orqaga» tugmasida oʻqilmagan chatlar hisoblagichini yoqish</string>
+    <string name="CP_UnreadBadgeOnBackButton_IOS">iOS uslubidagi hisoblagich</string>
+    <string name="CP_Slider_RecentEmojisAndStickers">Soʻnggi emoji va stikerlar soni</string>
+    <string name="CP_DeleteForAll">Standart holatda \"Hamma uchun oʻchirish\"dan foydalanish</string>
+    <string name="CP_DeleteForAll_Desc">Xabarlarni oʻchirishda belgi avtomatik qoʻyiladi.</string>
+    <string name="CP_ForwardMsgDate">Uzatilgan xabar sanasini koʻrsatish</string>
+    <string name="CP_ShowSeconds">Vaqtni soniyalar bilan koʻrsatish</string>
+    <string name="CP_LeftBottomButtonAction">Chap tugma amali</string>
+    <string name="CP_DoubleTapAction">Ikki marta bosish</string>
+    <string name="CG_MsgSlideAction">Xabarni surish</string>
+    <string name="CP_DisableSwipeToNext">Keyingi kanalga oʻtishni oʻchirish</string>
+    <string name="CP_DisableSwipeToNext_Desc">Istalgan kanalni aylantirganda keyingi kanalga oʻtishni oʻchirish</string>
+    <string name="CP_BottomBar">Pastki panel</string>
+    <string name="CP_iOSMessageInputField">iOS uslubidagi panel</string>
+    <string name="CP_iOSMessageInputField_Desc">Biriktirmalar ikonkasini chapga koʻchiradi va tugmalarni alohida pufaklarga ajratadi.</string>
+    <string name="CP_OldChannelBottomBar">Kanallarda eski pastki panel</string>
+    <string name="CP_OldChannelBottomBar_Desc">Yangiliklar menyusi o‘rniga «Qo‘shilish» / «Ovozsiz» tugmasi. «Yangiliklarga qo‘shish» va «Yangiliklardan olib tashlash» chatdagi ⋮ menyusida bo‘ladi</string>
+    <string name="CP_HideMuteUnmuteButton">Kanallarda pastki panelni yashirish</string>
+    <string name="CP_HideKbdOnScroll">Aylantirishda klaviaturani yashirish intensivligi</string>
+    <string name="CP_HideSendAsChannel">\"Kanal nomidan yuborish\"ni yashirish</string>
+    <string name="CP_HideSendAsChannelDesc">Bu menyuga Emoji/Stikerlar/GIF tugmasini bosib turish orqali kirishingiz mumkin</string>
+
+    <string name="CP_GeminiAI_API_Key">Gemini API kaliti</string>
+    <string name="CP_GeminiAI_API_Key_Desc">API kalitini olish uchun <![CDATA[<a href="https://aistudio.google.com/apikey">https://aistudio.google.com</a>]]> saytiga tashrif buyuring.</string>
+    <string name="CP_GeminiAI_Model">Gemini model kodi</string>
+    <string name="CP_GeminiAI_Model_Desc">Mavjud modellar roʻyxatini olish uchun <![CDATA[<a href="https://ai.google.dev/gemini-api/docs/models/gemini#model-variations">https://ai.google.dev/gemini-api/docs/models/gemini</a>]]> saytiga tashrif buyuring.</string>
+    <string name="CP_GeminiAI_Model_Selector">Gemini modellari roʻyxati</string>
+    <string name="CP_GeminiAI_Model_Selector_Desc">Agar sizda yaroqli API kaliti boʻlsa, modelni tanlash va maydonni avtomatik toʻldirish uchun shu yerga bosing.</string>
+    <string name="CP_GeminiAI_Sample">Masalan:</string>
+    <string name="CP_GeminiAI_Instruction">Gemini dan foydalanish uchun
+        ushbu ekrandagi barcha qiymatlarni toʻldirish kerak.
+        \n\nShundan soʻng istalgan chatga oʻting, xabar yozing va xabar yuborish tugmasini bosib turing.
+        \n\nShuningdek, AI yordamida xabarga javob berishingiz mumkin. Buning uchun chatdagi istalgan matnli xabarga bosing.
+    </string>
+    <string name="CP_GeminiAI_System_Prompt">Tizim prompti</string>
+    <string name="CP_GeminiAI_System_Prompt_Desc">Tizim prompti Gemini modelining uslubi va xatti-harakatini belgilaydi. Matnni oʻzgartirib, javoblar formatini boshqarishingiz mumkin.</string>
+    <string name="CP_GeminiAI_Temperature">Harorat</string>
+    <string name="CP_GeminiAI_Temperature_Desc">Matnning ijodkorligini boshqaring. Past qiymatlar matnni oldindan bashorat qilinadigan va aniqroq qiladi, yuqori qiymatlar esa tasodifiyroq va oʻziga xosroq.</string>
+    <string name="CP_GeminiAI_ExtractText">Matnni ajratib olish (OCR)</string>
+    <string name="CP_GeminiAI_Summarize">Xulosa (qisqacha)</string>
+    <string name="CP_GeminiAI_VoiceTranscriptionProvider">Transkripsiya provayderi</string>
+    <string name="CP_GeminiAI_Proxy_Mode">Proksi rejimi</string>
+    <string name="CP_GeminiAI_Proxy_Telegram">Telegram proksisi</string>
+    <string name="CP_GeminiAI_Proxy_Custom">Oʻz proksingiz</string>
+    <string name="CP_GeminiAI_Proxy_Type">Proksi turi</string>
+    <string name="CP_GeminiAI_Proxy_Desc">Barcha Gemini soʻrovlariga qoʻllaniladi. Telegram proksisi faqat yoqilgan va SOCKS5 boʻlsagina ishlatiladi, MTProto proksilari bu soʻrovlar uchun mos emas.</string>
+    <string name="CP_GeminiAI_Base_URL">Asosiy URL</string>
+    <string name="CP_GeminiAI_Base_URL_Desc">generativelanguage.googleapis.com oʻrniga ishlatiladigan oyna yoki reverse-proxy manzili. Rasmiy manzildan foydalanish uchun boʻsh qoldiring.</string>
+
+    <string name="CP_Header_Record">Media</string>
+    <string name="CP_Messages_Size">Xabar pufagi oʻlchami</string>
+
+    <string name="CP_Message_Filtering">Xabarlarni filtrlash</string>
+    <string name="CP_Message_Filtering_Filter">Filtrni yoqish</string>
+    <string name="CP_Message_Filtering_Filter_Desc">Filtr yoqilganda, kiruvchi xabarlardagi tanlangan soʻzlar avtomatik ravishda spoyler ostiga yashiriladi va ochilmaguncha oʻqib boʻlmaydi.</string>
+    <string name="CP_Message_Filtering_Field">Filtrlash uchun soʻzlarni kiriting</string>
+    <string name="CP_Message_Filtering_Field_Desc">Soʻzlarni vergul, boʻsh joy yoki yangi qator bilan ajrating. Bir nechta soʻzni iboraga birlashtirish uchun qavslardan foydalaning. Harf registri ahamiyatga ega emas.\nMasalan: soʻz, boshqa, (bir nechta soʻz birga).</string>
+    <string name="CP_Message_Filtering_Translit">Translitni aniqlash</string>
+    <string name="CP_Message_Filtering_Translit_Desc">Yoqilganda, filtr translitda yozilgan soʻzlarni ham hisobga oladi (masalan, \"test\" \"тест\" deb taniladi). Bu kirill harflari lotin harflariga almashtirilgan boʻlsa ham xabarlarni topib, spoyler ostiga yashirish imkonini beradi. Qurilma protsessoriga yuklamani biroz oshirishi mumkin.</string>
+    <string name="CP_Message_Filtering_Exact_Words">Soʻzlarning aniq mosligi</string>
+    <string name="CP_Message_Filtering_Exact_Words_Desc">Bu parametr yoqilganda faqat filtr roʻyxatidagi soʻzlarga toʻliq mos keladigan soʻzlar yashiriladi. Agar soʻz boshqa shaklda (qoʻshimchalar bilan yoki boshqa soʻzlar ichida) uchrasa, u yashirilmaydi.</string>
+    <string name="CP_Message_Filtering_Exclusions">Istisnolar</string>
+    <string name="CP_Message_Filtering_Exclude_Destination">istisnolar roʻyxatiga qoʻshish uchun</string>
+    <string name="CP_Message_Filtering_Exclude_Sure">istisno qilinadi</string>
+    <string name="CP_Message_Filtering_Exclusions_Users">Foydalanuvchilarni istisno qilish</string>
+    <string name="CP_Message_Filtering_Exclusions_Bots">Botlarni istisno qilish</string>
+    <string name="CP_Message_Filtering_Exclusions_Groups">Guruhlarni istisno qilish</string>
+    <string name="CP_Message_Filtering_Exclusions_Channels">Kanallarni istisno qilish</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">Cherrygram tanlangan chatlardagi xabarlarni **filtrlamaydi**.</string>
+    <string name="CP_Message_Filtering_Entities">Havolalar boʻyicha filtr</string>
+    <string name="CP_Message_Filtering_EntitiesDesc">Yoqilganda bu parametr filtrlashni xabarlar ichidagi havolalarga (entities) ham kengaytiradi. Tizim URL manzillarini belgilangan kalit soʻzlar bor-yoʻqligiga tekshiradi. Agar havolada moslik topilsa, soʻzning oʻzi matnda boʻlmasa ham butun xabar spoyler ostiga yashiriladi.\n\nBu oddiy matnli filtrni chetlab oʻtishi mumkin boʻlgan niqoblangan reklama, yashirin spam-havolalar va fishing domenlaridan himoyalanish imkonini beradi.</string>
+    <string name="CP_Message_Filtering_FilterBlocked">Bloklangan foydalanuvchilarning xabarlarini filtrlash</string>
+    <string name="CP_Message_Filtering_FilterBlockedDesc">Yoqilgan boʻlsa, bloklangan foydalanuvchilardan kelgan barcha xabarlar va uzatilgan xabarlar avtomatik ravishda filtrlanadi.</string>
+    <string name="CP_Message_Filtering_Shadowban">Soyali ban</string>
+    <string name="CP_Message_Filtering_Shadowban_Add">Soyali banga</string>
+    <string name="CP_Message_Filtering_Shadowban_Remove">Soyali bandan chiqarish</string>
+    <string name="CP_Message_Filtering_Shadowban_Added">**%1$s** soyali banga qoʻshildi</string>
+    <string name="CP_Message_Filtering_Shadowban_Removed">**%1$s** soyali bandan chiqarildi</string>
+    <string name="CP_Message_Filtering_FullyHide">Xabarlarni yashirish</string>
+    <string name="CP_Message_Filtering_FullyHide_Desc">Matnning bir qismini spoyler effekti bilan yopish oʻrniga xabarlarni toʻliq yashirish.</string>
+    <string name="CP_Message_Filtering_HideAll">Butun xabarga spoyler</string>
+    <string name="CP_Message_Filtering_HideAllDesc">Agar xabarda filtrdagi soʻz boʻlsa, uning butun matni va mediasini spoyler ostiga yashiradi.</string>
+    <string name="CP_Message_Filtering_Collapse">Xabarlarni yigʻish</string>
+    <string name="CP_Message_Filtering_Collapse_Desc">Xabarlar avtomatik ravishda yigʻiladi. Xabarni yoyish uchun unga bosing.</string>
+    <string name="CP_Message_Filtering_Transparent">Xabar shaffofligi</string>
+    <string name="CP_Message_Filtering_Transparent_Desc">Agar xabar filtrga tushsa, uni oddiy xabardan oson ajratish uchun u shaffof boʻladi.</string>
+
+    <string name="CP_Slider_MediaAmplifier">Rasm va videolar</string>
+    <string name="CP_Slider_MediaAmplifier_Hint">Albomlar bilan ishlamaydi</string>
+    <string name="CP_LargeVoiceMessages">Audio xabarlarning moslashuvchan uzunligi</string>
+    <string name="CP_LargeVoiceMessages_Desc">Audio xabar pufagining uzunligi yozuv davomiyligiga bogʻliq boʻladi va ekran kengligiga avtomatik moslashadi.</string>
+
+    <string name="CP_RecordMultiMic">Koʻp mikrofonli yozib olish</string>
+    <string name="CP_RecordMultiMic_Desc">Ovozni yanada hajmli va batafsil yozib olish uchun qurilmaning barcha mikrofonlaridan bir vaqtda yozib oladi</string>
+    <string name="CP_RecordInStereo">Stereo yozib olish</string>
+    <string name="CP_MuteSystemSounds">Tizim tovushlarini oʻchirish</string>
+    <string name="CP_MuteSystemSounds_Desc">Yozib olish vaqtida bildirishnoma tovushlari va qoʻngʻiroq ohanglarini oʻchirish</string>
+    <string name="CP_RecordInStereo_Desc">Ovozni stereo formatda uzatadi. \n\n**Muhim:** agar suhbatdosh sizni bitta quloqchinda yoki karnaydan tinglasa, ovozingiz past yoki uzilishlar bilan eshitilishi mumkin</string>
+    <string name="CP_VoiceMessagesAutoPlay">Ovozli xabarlarni avtomatik ijro etish</string>
+    <string name="CP_PlayVideo">Ovoz tugmasini bosganda videoni ijro etish</string>
+    <string name="CP_PlayVideo_Desc">Ovoz tugmasi bosilganda suhbatda ekranda turgan video ijro etiladi</string>
+    <string name="CP_AutoPauseVideo">Videoni toʻxtatish</string>
+    <string name="CP_AutoPauseVideo_Desc">Ekran qulflanganda yoki ilova yigʻilganda</string>
+    <string name="CP_MaxVideoQuality">Maksimal video sifati</string>
+    <string name="CP_MaxVideoQuality_Desc">Videolarni «Avto» oʻrniga doim mavjud eng yuqori sifatda ijro etish</string>
+    <string name="CP_DisableVibration">Tebranishni oʻchirish</string>
+    <string name="CP_OpenLinksInIV">Havolalarni Instant View da ochish</string>
+    <string name="CP_VideoSeekDuration">Videoni oʻtkazish uchun ikki marta bosish (soniya)</string>
+
+    <string name="CP_VibrateInChats">Chatlarda tebranish</string>
+    <string name="CP_VibrateInChats_Desc">Chatlarda xabar kelganda qisqa tebranish</string>
+    <string name="CP_SilenceNonContacts">Kontakt boʻlmaganlarni ovozsiz qilish</string>
+    <string name="CP_SilenceNonContacts_Desc">Yoqilgan boʻlsa, ovozli bildirishnomalar faqat kontaktlardan keladi. Insonni telefon raqamisiz ham kontaktlarga qoʻshishingiz mumkin (uning profilida)</string>
+    <!--Chats Preferences-->
+
+    <!--Camera Preferences-->
+    <string name="CP_Category_Camera">Kamera</string>
+    <string name="CP_CameraType">Kamera turi</string>
+    <string name="CP_CameraUW">Keng burchakli kameradan boshlash</string>
+    <string name="CP_CameraUW_Desc">Video xabarlarni yozib olish ultra keng burchakli obyektivdan boshlanadi (agar qurilmangiz API buni qoʻllab-quvvatlasa)</string>
+    <string name="CP_CameraDualCamera">Ikki kamera</string>
+    <string name="CP_CameraDualCamera_Desc">Yozib olish vaqtida kameralar orasida tezroq almashish uchun video xabarni ikkala kamerada yozib oladi. Batareyani koʻproq sarflaydi.</string>
+    <string name="CP_CategoryEnhancements">Yaxshilashlar</string>
+    <string name="CP_EnhancementsNote">Baʼzi kamera yaxshilashlari suratga olish sifatini oshirishi mumkin, ammo bir nechta funksiyani bir vaqtda yoqish har doim ham eng yaxshi natija bermaydi. Turli kombinatsiyalarni sinab koʻring va qurilmangiz uchun eng maqbulini tanlang.</string>
+    <string name="CP_OpticalStabilisation">Optik stabilizatsiya (OIS)</string>
+    <string name="CP_VideoStabilisation">Video stabilizatsiya (EIS)</string>
+    <string name="CP_ContinuousAutofocus">Uzluksiz avtofokus</string>
+    <string name="CP_NoiseReduction">Shovqinni kamaytirish</string>
+    <string name="CP_FaceDetection">Yuzlarni aniqlash</string>
+    <string name="CP_BokehEffect">Boke effekti</string>
+    <string name="CP_CameraQuality">Kamera sifati</string>
+    <string name="CP_CameraInfo">Kamera imkoniyatlari</string>
+    <string name="CP_CameraInfo_Desc">Telefon oʻz kameralari haqida bergan maʼlumot. Bu har qanday kombinatsiya yozib olinishiga kafolat bermaydi.</string>
+    <string name="CP_CameraInfo_Back">Orqa kamera</string>
+    <string name="CP_CameraInfo_Front">Old kamera</string>
+    <string name="CP_CameraInfo_External">Tashqi kamera</string>
+    <string name="CP_CameraInfo_Flash">Chaqnoq</string>
+    <string name="CP_CameraInfo_Zoom">Zum</string>
+    <string name="CP_CameraInfo_FocalLength">Fokus masofasi</string>
+    <string name="CP_CameraInfo_Lenses">Fizik obyektivlar</string>
+    <string name="CP_CameraInfo_Sizes">Oʻlchamlar va maks. FPS</string>
+    <string name="CP_CameraInfo_DeclaredFps">Eʼlon qilingan FPS</string>
+    <string name="CP_CameraInfo_FpsNote">Maks. FPS — oqimning oʻz tezligi. * u eʼlon qilingan FPS dan yuqoriligini bildiradi. Baʼzi telefonlar eʼlon qilmasa ham 60 FPS da yozadi, shuning uchun sinab koʻring.</string>
+
+    <string name="CP_CameraAspectRatio">Kamera tomonlar nisbati</string>
+    <string name="CP_CenterCameraControlButtons">Boshqaruv tugmalarini markazlash</string>
+    <string name="CP_CenterCameraControlButtons_Desc">Kamerani almashtirish va chiroq tugmalarini markazlash.</string>
+    <string name="CP_RearCam">Orqa kameradan foydalanish</string>
+    <string name="CP_RearCam_Desc">Video xabarlarni yozishda old kamera oʻrniga</string>
+    <string name="CP_DisableCam">Pastdagi kamera tugmasi</string>
+    <string name="CP_DisableCam_Desc">Kamera tugmasi galereya tugmasi yonida koʻrsatiladi. \nBosish Telegram kamerasini, bosib turish esa tizim kamerasini ochadi.</string>
+
+    <string name="CP_Header_Videomessages">Video xabarlar</string>
+    <string name="CP_ExposureSliderPosition">Ekspozitsiya joylashuvi (slayder)</string>
+    <string name="CP_ZoomSliderPosition_Bottom">Pastda</string>
+    <string name="CP_ZoomSliderPosition_Right">Oʻngda</string>
+    <string name="CP_ZoomSliderPosition_Left">Chapda</string>
+    <string name="CP_Exposure">Ekspozitsiya</string>
+    <string name="CP_Brightness">Yorqinlik</string>
+    <string name="CP_Flash_Hint">Chiroq rangi va yorqinligini oʻzgartirish uchun chiroq tugmasini bosib turing.</string>
+    <string name="CP_Flash_Hint_Rear">Chiroq yorqinligini oʻzgartirish uchun chiroq tugmasini bosib turing.</string>
+    <string name="CP_Zoom_Hint">Toʻliq zum slayderini ochish uchun barmogʻingizni shkala boʻylab yon tomonlarga suring.</string>
+    <!--Camera Preferences-->
+
+    <!--Experimental Preferences-->
+    <string name="EP_Category_Experimental">Eksperimental</string>
+    <string name="EP_NavigationAnimation">Navigatsiya animatsiyasi</string>
+    <string name="EP_NavigationAnimationCrossfading">Silliq soʻnish effekti</string>
+    <string name="CG_PredictiveBackAnimation">Predictive-Back navigatsiya</string>
+    <string name="EP_CustomChat">Saqlangan xabarlar uchun maxsus chat</string>
+    <string name="EP_CustomChat_Desc">Xabarlarni uzatish uchun istalgan chat/guruh/kanalni tanlashingiz mumkin (amallar panelidagi tugma, xabar menyusi, ikki marta bosish yoki xabarni surish orqali)</string>
+    <string name="EP_CustomChat_Selected_Title">oʻrniga</string>
+    <string name="EP_Network">Tarmoq</string>
+    <string name="EP_DownloadSpeedBoost">Yuklab olish tezligini oshirish</string>
+    <string name="EP_DownloadSpeedBoostExtreme">Ekstra</string>
+    <string name="EP_UploadloadSpeedBoost">Yuborish tezligini oshirish</string>
+    <string name="EP_SlowNetworkMode">Sekin tarmoq rejimi</string>
+    <!--Experimental Preferences-->
+
+    <!--Security Preferences-->
+    <string name="SP_Header_Privacy">Maxfiylik</string>
+    <string name="SP_GoogleAnalytics_Desc">Buni yoqsangiz, barcha ilova nosozliklari (qulashlar) va statistika dasturchi tomonidan oʻrganilishi uchun \"console.firebase.google.com\" ga yuboriladi.</string>
+
+    <string name="SP_AskBioToOpenChats">Chatlarni ochish uchun biometriya soʻrash</string>
+    <string name="SP_AskBioToOpenChats_Desc">Tanlangan turdagi chatlarga kirish uchun tizim paroli (barmoq izi, yuzni skanerlash, PIN yoki grafik kalit) talab qilinadi.</string>
+
+    <string name="SP_LockedChats">Qulflangan chatlar</string>
+    <string name="SP_LockedChats_Lock_Destination">qulflanganlar roʻyxatiga qoʻshish uchun</string>
+    <string name="SP_LockedChats_Lock_Destination_Sure">qulflanadi</string>
+    <string name="SP_HideArchive">Arxivni chatlar roʻyxatidan yashirish</string>
+    <string name="SP_HideArchive_Desc">Arxiv Cherrygram kanali sifatida niqoblanadi. \nArxivni yon menyudan yoki qidiruv tugmasini uzoq bosish orqali ochishingiz mumkin.</string>
+    <string name="CG_AccSwipeForArchive">Kanalni ochish uchun pastga torting</string>
+    <string name="CG_AccReleaseForArchive">Kanalni ochish uchun qoʻyib yuboring</string>
+
+    <string name="SP_AskPin">Parol soʻrash</string>
+    <string name="SP_DoNotAskPin">Parol soʻramaslik</string>
+
+    <string name="SP_AskPinBeforeDelete">Chatlarni oʻchirish uchun biometriya soʻrash</string>
+    <string name="SP_AskPinBeforeDelete_Desc">Agar chatni oʻchirmoqchi yoki tarixni tozalamoqchi boʻlsangiz, biometrik tasdiqlash talab qilinadi. Tizimda parol va biometrik tasdiqlash yoqilgan boʻlishi kerak.</string>
+
+    <string name="SP_AllowUseSystemPasscode">Tizim PIN/grafik kalitidan foydalanish</string>
+    <string name="SP_AllowUseSystemPasscode_Desc">Barmoq izini tekshirish oynasidagi \"Bekor qilish\" tugmasi \"PIN/Grafik kalit\" bilan almashtiriladi va Cherrygram ni tizim PIN/grafik kaliti yordamida ochishingiz mumkin boʻladi.</string>
+    <string name="SP_TestFingerprint">Barmoq izini sinash</string>
+    <string name="SP_TestFingerprint_Desc">Agar barmoq izi orqali autentifikatsiya allaqachon yoqilgan boʻlsa-yu, tegishli funksiyalarni koʻrmasangiz, muammoni hal qilish uchun \"Barmoq izini sinash\" tugmasini bosib koʻring.</string>
+    <string name="SP_BiometricUnavailable_Test_Fixed">Barmoq izi muvaffaqiyatli aniqlandi!</string>
+    <string name="SP_BiometricUnavailable_Test_Wrong_Desc">Qurilmani qayta ishga tushirib koʻring yoki tizim sozlamalarini tekshiring.</string>
+
+    <string name="SP_DeleteAccount">Hisobni oʻchirish</string>
+    <!--Security Preferences-->
+
+    <!--Updates Preferences-->
+    <string name="UP_Category_Updates">Yangilanishlar</string>
+    <string name="UP_LastCheck">Oxirgi tekshiruv</string>
+    <string name="UP_CurrentVersion">Joriy versiya</string>
+    <string name="UP_BuildType">Yigʻma turi</string>
+    <string name="UP_BTRelease">Barqaror</string>
+    <string name="UP_BTBeta">Beta</string>
+    <string name="UP_InstallBetas">Beta versiyalarni oʻrnatish</string>
+    <string name="UP_Auto_OTA">Ishga tushirishda tekshirish</string>
+    <string name="UP_CheckForUpdates">Yangilanishlarni tekshirish</string>
+    <string name="UP_UpdateAvailable">Yangilanish mavjud!</string>
+    <string name="UP_Version">Versiya</string>
+    <string name="UP_Download">Yuklab olish</string>
+    <!--Updates Preferences-->
+
+    <!--Donations-->
+    <string name="DP_EnjoyingUs">Cherrygram yoqdimi?</string>
+    <string name="DP_RateUs">Google Play da sharh qoldiring!</string>
+
+    <string name="DP_DonatesMoreInfo">Cherrygram rivojiga yordam bermoqchimisiz? **Cherrygram Support** chatiga koʻz tashlang.</string>
+    <string name="DP_DonatesThanks">Qoʻllab-quvvatlaganingiz uchun rahmat! Gilos siz tufayli baxtli ❤️️</string>
+
+    <string name="DP_DonateBadge">Loyihani qoʻllab-quvvatlang va bonuslarga ega boʻling</string>
+    <string name="DP_Donate_Desc">3$ va undan koʻp miqdorda qoʻllab-quvvatlasangiz, kichik bonuslarni ham olasiz:</string>
+
+    <string name="DP_Donate_Badge_desc">1. Ismingiz yonida **Cherrygram belgisi**.</string>
+    <string name="DP_Donate_MsgMenuCompactView_Desc">2. **Xabar menyusi** elementlarining ixcham koʻrinishi.</string>
+    <string name="DP_Donate_FoldersAtBottom_Desc">3. Ekran pastida **jildlar paneli**.</string>
+    <string name="DP_Donate_EpicBadge_desc">1. Ismingiz yonida **epik Cherrygram belgisi**.</string>
+    <string name="DP_Donate_GiftMarket_Desc">2. Yon menyuda \"**Sovgʻalar marketpleysi**\" tugmasi.</string>
+    <string name="DP_Donate_MessageFilter_Desc">3. \"**Xabarlar filtri**\" funksiyasi</string>
+    <string name="DP_Donate_MessageMenu_Desc">4. \"**Telegram iOS uslubidagi**\" xabar menyusi. Planshetlarda qoʻllab-quvvatlanmaydi.</string>
+    <string name="DP_Donate_Cheque">Bonuslarni olish uchun toʻlov tasdigʻini **@arsLan** ga yuboring.</string>
+    <string name="DP_Donate_Terms">Xayriya qilishdan oldin, iltimos, **Xayriya shartlari** bilan tanishib chiqing. Barcha xayriyalar ixtiyoriy va qaytarilmaydi.</string>
+
+    <string name="DP_Donate_Counter_one">**%1$d** kishi allaqachon loyihani qoʻllab-quvvatladi va bonuslar oldi</string>
+    <string name="DP_Donate_Counter_few">**%1$d** kishi allaqachon loyihani qoʻllab-quvvatladi va bonuslar oldi</string>
+    <string name="DP_Donate_Counter_many">**%1$d** kishi allaqachon loyihani qoʻllab-quvvatladi va bonuslar oldi</string>
+    <string name="DP_Donate_Counter_other">**%1$d** kishi allaqachon loyihani qoʻllab-quvvatladi va bonuslar oldi</string>
+
+    <string name="DP_Donate_Bulletin">**%s** **Cherrygram** rivojini qoʻllab-quvvatladi!</string>
+
+    <string name="DP_Support">Cherrygram yoqdimi? Qoʻllab-quvvatlang!</string>
+    <string name="DP_SupportOptions">Qoʻllab-quvvatlash usullari</string>
+
+    <string name="DP_CameraCutoutHeader">Brendli skrinshotlar</string>
+    <string name="DP_CameraCutout">Cherrygram logotipini koʻrsatish</string>
+    <string name="DP_CameraCutoutDesc">Cherrygram logotipini kamera ostida koʻrsatish mumkin — u skrinshotlarda koʻrinadi.
+    \nAgar logotip **toʻgʻri koʻrinsa va kamera hududidan chiqmasa**, iltimos, bu funksiyani yoqilgan holda qoldiring.
+    \nBu ilovani targʻib qilishga va loyihani qoʻllab-quvvatlashga yordam beradi — men juda xursand boʻlaman! ❤️</string>
+
+    <string name="DP_Donate_Method_Int">Xalqaro toʻlov tizimlari</string>
+    <string name="DP_Donate_Method_Rus">RF rezidentlari uchun</string>
+    <string name="DP_Donate_Method_Uzb">Oʻzbekiston rezidentlari uchun</string>
+    <string name="DP_Donate_Method_Surname">Agar toʻlov tizimi qabul qiluvchining shaxsiy maʼlumotlarini talab qilsa, iltimos, **@arsLan** bilan bogʻlaning.</string>
+
+    <string name="DP_Donate_Exclusive">Qoʻllab-quvvatlaganlar uchun eksklyuziv</string>
+    <string name="DP_Donate_ExclusiveDesc">Loyihani qoʻllab-quvvatlang va barcha imkoniyatlarga kirish huquqini oching.</string>
+    <!--Donations-->
+
+    <!--Alternative Support-->
+    <string name="AS_Header">Muqobil qoʻllab-quvvatlash</string>
+    <string name="AS_ZeroCost">Sarmoyasiz qoʻllab-quvvatlash</string>
+    <string name="AS_UsefulServices">Foydali xizmatlar</string>
+    <string name="AS_DigitalGoods">Raqamli tovarlar</string>
+    <!--Alternative Support-->
+    <!--Cherrygram screens-->
+
+</resources>

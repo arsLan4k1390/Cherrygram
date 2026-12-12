@@ -332,7 +332,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             reqId = null;
         }
 
-        final String method = MessagesController.getInstance(currentAccount).translationsManualEnabled;
+        final String method = MessagesController.getInstance(currentAccount).config.translationsManualEnabled.get();
         if ("alternative".equalsIgnoreCase(method)) {
             translateAlt();
             return;
@@ -1618,6 +1618,30 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
     }
 
     public static String languageName(String locale, boolean[] accusative, boolean[] genitive) {
+        return languageName(locale, accusative, genitive, false);
+    }
+
+    /**
+     * languageName, with a name taken from the system spelled in the app's language. Locale.getDefault() isn't that:
+     * Android puts it back to the device's language on a configuration change.
+     */
+    public static String appLanguageName(String locale) {
+        return languageName(locale, null, null, true);
+    }
+
+    public static String appLanguageName(String locale, boolean[] accusative) {
+        return languageName(locale, accusative, null, true);
+    }
+
+    public static String appLanguageName(String locale, boolean[] accusative, boolean[] genitive) {
+        return languageName(locale, accusative, genitive, true);
+    }
+
+    public static String appLanguageNameCapital(String locale) {
+        return capitalFirst(appLanguageName(locale));
+    }
+
+    private static String languageName(String locale, boolean[] accusative, boolean[] genitive, boolean inAppLanguage) {
         if (locale == null || locale.equals(TranslateController.UNKNOWN_LANGUAGE) || locale.equals("auto")) {
             return null;
         }
@@ -1643,9 +1667,11 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         }
 
         // getting language name from system
-        String systemLangName = systemLanguageName(locale);
+        Locale displayLocale = inAppLanguage ? LocaleController.getInstance().getCurrentLocale() : null;
+        if (displayLocale == null) displayLocale = Locale.getDefault();
+        String systemLangName = systemLanguageName(locale, false, displayLocale);
         if (systemLangName == null) {
-            systemLangName = systemLanguageName(simplifiedLocale);
+            systemLangName = systemLanguageName(simplifiedLocale, false, displayLocale);
         }
         if (systemLangName != null) {
             return systemLangName;
@@ -1680,6 +1706,10 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
 
     private static HashMap<String, Locale> localesByCode;
     public static String systemLanguageName(String langCode, boolean inItsOwnLocale) {
+        return systemLanguageName(langCode, inItsOwnLocale, Locale.getDefault());
+    }
+
+    private static String systemLanguageName(String langCode, boolean inItsOwnLocale, Locale displayLocale) {
         if (langCode == null) {
             return null;
         }
@@ -1700,9 +1730,9 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         try {
             Locale locale = localesByCode.get(langCode);
             if (locale != null) {
-                String name = locale.getDisplayLanguage(inItsOwnLocale ? locale : Locale.getDefault());
+                String name = locale.getDisplayLanguage(inItsOwnLocale ? locale : displayLocale);
                 if (langCode.contains("-")) {
-                    String region = locale.getDisplayCountry(inItsOwnLocale ? locale : Locale.getDefault());
+                    String region = locale.getDisplayCountry(inItsOwnLocale ? locale : displayLocale);
                     if (!TextUtils.isEmpty(region)) {
                         name += " (" + region + ")";
                     }

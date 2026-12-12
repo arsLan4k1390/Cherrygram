@@ -880,6 +880,8 @@ public class TL_iv {
                 case pageBlockList_layer82.constructor: return new pageBlockList_layer82();
                 case pageBlockBlockquote.constructor: return new pageBlockBlockquote();
                 case pageBlockBlockquoteBlocks.constructor: return new pageBlockBlockquoteBlocks();
+                case pageBlockBlockquoteBlocks_layer233.constructor: return new pageBlockBlockquoteBlocks_layer233();
+                case pageBlockGroup.constructor: return new pageBlockGroup();
                 case pageBlockPullquote.constructor: return new pageBlockPullquote();
                 case pageBlockBlockquote_layer228.constructor: return new pageBlockBlockquote_layer228();
                 case pageBlockPhoto.constructor: return new pageBlockPhoto();
@@ -1197,10 +1199,32 @@ public class TL_iv {
         }
     }
     public static class pageBlockBlockquoteBlocks extends PageBlock {
-        public static final int constructor = 0xe6e47c4;
+        public static final int constructor = 0x2613f896;
 
+        public int flags;
+        public boolean collapsed;
         public ArrayList<PageBlock> blocks = new ArrayList<>();
         public RichText caption;
+
+        @Override
+        public void readParams(InputSerializedData stream, boolean exception) {
+            flags = stream.readInt32(exception);
+            collapsed = hasFlag(flags, FLAG_0);
+            blocks = Vector.deserialize(stream, PageBlock::TLdeserialize, exception);
+            caption = RichText.TLdeserialize(stream, stream.readInt32(exception), exception);
+        }
+
+        @Override
+        public void serializeToStream(OutputSerializedData stream) {
+            stream.writeInt32(constructor);
+            flags = setFlag(flags, FLAG_0, collapsed);
+            stream.writeInt32(flags);
+            Vector.serialize(stream, blocks);
+            caption.serializeToStream(stream);
+        }
+    }
+    public static class pageBlockBlockquoteBlocks_layer233 extends pageBlockBlockquoteBlocks {
+        public static final int constructor = 0xe6e47c4;
 
         @Override
         public void readParams(InputSerializedData stream, boolean exception) {
@@ -1213,6 +1237,68 @@ public class TL_iv {
             stream.writeInt32(constructor);
             Vector.serialize(stream, blocks);
             caption.serializeToStream(stream);
+        }
+    }
+    public static class pageBlockGroup extends PageBlock {
+        public static final int constructor = 0x3382fa83;
+
+        public int flags;
+        public boolean no_animate;
+        public String id;
+        public ArrayList<PageBlock> blocks = new ArrayList<>();
+
+        @Override
+        public void readParams(InputSerializedData stream, boolean exception) {
+            flags = stream.readInt32(exception);
+            no_animate = hasFlag(flags, FLAG_1);
+            if (hasFlag(flags, FLAG_0)) {
+                id = stream.readString(exception);
+            }
+            blocks = Vector.deserialize(stream, PageBlock::TLdeserialize, exception);
+        }
+
+        @Override
+        public void serializeToStream(OutputSerializedData stream) {
+            stream.writeInt32(constructor);
+            flags = setFlag(flags, FLAG_0, id != null);
+            flags = setFlag(flags, FLAG_1, no_animate);
+            stream.writeInt32(flags);
+            if (hasFlag(flags, FLAG_0)) {
+                stream.writeString(id);
+            }
+            Vector.serialize(stream, blocks);
+        }
+
+        /**
+         * The blocks as shown: a group does not change how its blocks look, so each group is replaced by its blocks
+         * (a group inside a group too, though the server never sends one). Returns {@code blocks} itself when there
+         * is no group in it.
+         */
+        public static ArrayList<PageBlock> unwrap(ArrayList<PageBlock> blocks) {
+            if (blocks == null) return null;
+            boolean hasGroup = false;
+            for (int i = 0; i < blocks.size(); ++i) {
+                if (blocks.get(i) instanceof pageBlockGroup) {
+                    hasGroup = true;
+                    break;
+                }
+            }
+            if (!hasGroup) return blocks;
+            final ArrayList<PageBlock> out = new ArrayList<>(blocks.size());
+            unwrap(blocks, out);
+            return out;
+        }
+
+        private static void unwrap(ArrayList<PageBlock> blocks, ArrayList<PageBlock> out) {
+            if (blocks == null) return;
+            for (int i = 0; i < blocks.size(); ++i) {
+                final PageBlock block = blocks.get(i);
+                if (block instanceof pageBlockGroup) {
+                    unwrap(((pageBlockGroup) block).blocks, out);
+                } else if (block != null) {
+                    out.add(block);
+                }
+            }
         }
     }
     public static class pageBlockPullquote extends PageBlock {
