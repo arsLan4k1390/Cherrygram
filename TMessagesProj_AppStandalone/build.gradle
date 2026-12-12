@@ -250,9 +250,9 @@ static def getOSName() {
 
 def desktopPath
 if (isWindows()) {
-    desktopPath = "C:/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Beta"
+    desktopPath = "C:/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Stable"
 } else if (isMacOS()) {
-    desktopPath = "/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Beta"
+    desktopPath = "/Users/${SYSTEM_USERNAME}/Desktop/Cherry/Stable"
 }
 
 tasks.register('copyFiles', Copy) {
