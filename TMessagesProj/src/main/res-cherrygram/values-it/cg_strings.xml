@@ -60,7 +60,6 @@
     <string name="CG_ToSaved">Salva messaggio</string>
     <string name="CG_CreateMention">Crea riferimento</string>
     <string name="CG_CreateCode">Crea codice</string>
-    <string name="CG_CreateCodeLanguage">Lingua</string>
     <string name="CG_FwdMenu_Authorship">Nome mittente</string>
     <string name="CG_FwdMenu_Captions">Sottotitoli / didascalie</string>
     <string name="CG_FwdMenu_Notify">Notifica</string>
@@ -81,12 +80,9 @@
     <string name="CG_SearchFilter_Photos">Foto</string>
     <string name="CG_SearchFilter_Videos">Video</string>
     <string name="CG_SearchFilter_VoiceMessages">Messaggi vocali</string>
-    <string name="CG_SearchFilter_VideoMessages">Videomessaggi</string>
     <string name="CG_SearchFilter_Files">File</string>
-    <string name="CG_SearchFilter_Music">Musica</string>
     <string name="CG_SearchFilter_GIFs">GIF</string>
     <string name="CG_SearchFilter_Geolocation">Posizione</string>
-    <string name="CG_SearchFilter_Contacts">Contatti</string>
     <string name="CG_SearchFilter_MyMentions">Le mie menzioni</string>
     <!--Search filter-->
     <!--Chats screen-->
@@ -175,7 +171,6 @@
     <string name="AP_IconReplacements">Pacchetto di icone</string>
     <string name="AP_Old_Notification_Icon">Icona di notifica predefinita (Telegram)</string>
     <string name="AP_Tablet_Mode">Modalità tablet</string>
-    <string name="AP_ChangeIcon_Cherry_NY">Anno Nuovo</string>
     <string name="AP_ChangeIcon_Dark">Scuro</string>
     <string name="AP_ChangeIcon_White">Bianco</string>
     <string name="AP_ChangeIcon_Laguna">Laguna</string>
@@ -357,7 +352,6 @@
     <string name="CP_NoiseReduction">Riduzione rumore</string>
     <string name="CP_FaceDetection">Rilevamento volto</string>
     <string name="CP_CameraQuality">Qualità della fotocamera</string>
-    <string name="CP_CameraTypeSystem">Sistema</string>
     <string name="CP_CameraAspectRatio">Rapporto proporzioni fotocamera</string>
     <string name="CP_CenterCameraControlButtons">Pulsanti del centro di controllo</string>
     <string name="CP_CenterCameraControlButtons_Desc">Centra i tasti fotocamera e torcia.</string>

@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences;
@@ -19,13 +22,17 @@ import android.view.View;
 
 import androidx.camera.video.Quality;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.SimpleActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
-import org.telegram.ui.RoundVideoSettingsActivity;
-import org.telegram.ui.SettingsActivity;
+import org.telegram.utils.recorder.round.RoundVideoSession;
 import org.telegram.utils.settings.SharedSettings;
 
 import java.util.ArrayList;
@@ -38,6 +45,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import uz.unnarsx.cherrygram.camera.CameraCapabilitiesInfo;
 import uz.unnarsx.cherrygram.camera.CameraTypeSelector;
 import uz.unnarsx.cherrygram.camera.CameraXUtils;
 import uz.unnarsx.cherrygram.camera.roundvideo.VideoMessagesHelper;
@@ -73,15 +81,19 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
     private final int exposureSliderRow = 15;
     private final int cameraControlButtonsRow = 16;
 
-    private final int newEncoderRow = 17;
+    private final int outputResolutionRow = 17;
     private final int newEncoderBitrateRow = 19;
-    private final int newEncoderSettingsRow = 20;
 
     private static final int[] NEW_ENCODER_BITRATES = {
             750_000,
             1_000_000,
             1_200_000
     };
+
+    private static final int MENU_OTHER = 1;
+    private static final int MENU_CAMERA_INFO = 2;
+
+    private SimpleActionBarMenuItem otherItem;
 
     private boolean expandedCameraEnhancementsSection = false;
 
@@ -101,6 +113,42 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
     }
 
     @Override
+    public View createView(Context context) {
+        simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) {
+                    finishFragment();
+                } else if (id == MENU_CAMERA_INFO) {
+                    showCameraInfo();
+                }
+            }
+        });
+        otherItem = simpleActionBar.createMenu().addItem(MENU_OTHER, R.drawable.ic_ab_other);
+        otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
+        otherItem.addSubItem(MENU_CAMERA_INFO, R.drawable.msg_info, getString(R.string.CP_CameraInfo));
+        otherItem.setShown(CameraXUtils.isCurrentCameraCameraX(), false);
+
+        return super.createView(context);
+    }
+
+    private void showCameraInfo() {
+        Context context = getContext();
+        if (context == null) return;
+
+        String info = CameraCapabilitiesInfo.build(context);
+        showDialog(new AlertDialog.Builder(context, resourcesProvider)
+                .setTitle(getString(R.string.CP_CameraInfo))
+                .setMessage(info)
+                .setPositiveButton(getString(R.string.OK), null)
+                .setNeutralButton(getString(R.string.Copy), (dialog, which) -> {
+                    AndroidUtilities.addToClipboard(info);
+                    BulletinFactory.of(this).createCopyBulletin(getString(R.string.TextCopied)).show();
+                })
+                .create());
+    }
+
+    @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (CameraXUtils.isCameraXSupported()) {
             items.add(UItem.asHeader(getString(R.string.CP_CameraType)));
@@ -111,6 +159,9 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
 
                     CherrygramCameraConfig.INSTANCE.setCameraType(cameraSelected);
 
+                    if (otherItem != null) {
+                        otherItem.setShown(CameraXUtils.isCurrentCameraCameraX(), true);
+                    }
                     updateRows(true);
                 }
             })
@@ -122,57 +173,22 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(UItem.asHeader(getString(R.string.CP_Category_Camera)));
         items.add(SettingsHelper.asSwitchCG(disableAttachCameraRow, getString(R.string.CP_DisableCam), getString(R.string.CP_DisableCam_Desc))
                 .setChecked(CherrygramCameraConfig.INSTANCE.getDisableAttachCamera())
+                .slug("disableAttachCamera")
         );
-        if (CherrygramCameraConfig.INSTANCE.getCameraType() != CherrygramCameraConfig.CAMERA_2) {
-            items.add(UItem.asButton(cameraAspectRatioRow, getString(R.string.CP_CameraAspectRatio), getCameraAspectRatio())
-                    .slug("aspectRatio")
-            );
-        }
+        items.add(UItem.asButton(cameraAspectRatioRow, getString(R.string.CP_CameraAspectRatio), getCameraAspectRatio())
+                .slug("aspectRatio")
+        );
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.CP_Header_Videomessages)));
-        if (CameraXUtils.isCurrentCameraCameraX() || CameraXUtils.isCurrentCameraCamera2()) {
-            items.add(
-                    SettingsHelper.asSwitchCG(
-                            newEncoderRow,
-                            applySpan(
-                                    getString(R.string.CP_NewEncoder),
-                                    "BETA",
-                                    Theme.key_cgGradient2,
-                                    resourcesProvider
-                            )
-                    )
-                    .setChecked(CherrygramCameraConfig.INSTANCE.getUseNewEncoder())
-                    .slug("newCameraEncoder")
-            );
-
-            if (CherrygramCameraConfig.INSTANCE.getUseNewEncoder() && CameraXUtils.isCurrentCameraCamera2()) {
-                items.add(
-                        SettingsActivity.SettingCell.Factory.of(
-                                newEncoderSettingsRow,
-                                0xFFF45255, 0xFFDF3955,
-                                R.drawable.settings_camera_filled_solar,
-                                getString(R.string.RoundVideoSettings),
-                                getString(R.string.Settings),
-                                true
-                        )
-                );
-                items.add(UItem.asShadow(null));
-            }
-        }
-
-        if (CameraXUtils.isCurrentCameraCameraX() || CameraXUtils.isCurrentCameraCamera2()) {
-            items.add(SettingsHelper.asSwitchCG(cameraUseDualCameraRow, getString(R.string.CP_CameraDualCamera), getString(R.string.CP_CameraDualCamera_Desc))
-                    .setChecked(CherrygramCameraConfig.INSTANCE.getUseDualCamera())
-                    .slug("dualCamera")
-            );
-        }
-        if (!(CameraXUtils.isCurrentCameraCamera2() && CherrygramCameraConfig.INSTANCE.getUseDualCamera())) {
-            items.add(SettingsHelper.asSwitchCG(rearCamRow, getString(R.string.CP_RearCam), getString(R.string.CP_RearCam_Desc))
-                    .setChecked(CherrygramCameraConfig.INSTANCE.getRearCam())
-                    .slug("rearCamera")
-            );
-        }
+        items.add(SettingsHelper.asSwitchCG(cameraUseDualCameraRow, getString(R.string.CP_CameraDualCamera), getString(R.string.CP_CameraDualCamera_Desc))
+                .setChecked(CherrygramCameraConfig.INSTANCE.getUseDualCamera())
+                .slug("dualCamera")
+        );
+        items.add(SettingsHelper.asSwitchCG(rearCamRow, getString(R.string.CP_RearCam), getString(R.string.CP_RearCam_Desc))
+                .setChecked(CherrygramCameraConfig.INSTANCE.getRearCam())
+                .slug("rearCamera")
+        );
         if (CameraXUtils.isCurrentCameraCameraX()) {
             items.add(SettingsHelper.asSwitchCG(startFromUltraWideRow, getString(R.string.CP_CameraUW), getString(R.string.CP_CameraUW_Desc))
                     .setChecked(CherrygramCameraConfig.INSTANCE.getStartFromUltraWideCam())
@@ -180,84 +196,79 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
             );
         }
 
-        if (CameraXUtils.isCurrentCameraCameraX() || CameraXUtils.isCurrentCameraCamera2()) {
-            items.add(UItem.asShadow(null));
-            if (CameraXUtils.isCurrentCameraCameraX()) {
-                items.add(UItem.asButton(cameraXQualityRow, getString(R.string.CP_CameraQuality), CherrygramCameraConfig.INSTANCE.getCameraResolution() + "p")
-                        .slug("cameraQuality")
-                );
-                if (CherrygramCameraConfig.INSTANCE.getUseNewEncoder()) {
-                    items.add(UItem.asButton(newEncoderBitrateRow, getString(R.string.RoundVideoBitrate), formatBitrate(SharedSettings.roundVideoVideoBitrate.get()))
-                            .slug("bitrate")
-                    );
-                }
-            }
-            if (CherrygramCameraConfig.INSTANCE.getUseNewEncoder()) {
-                items.add(UItem.asButton(cameraXFpsRangeRow, "FPS", getCameraXFpsRange())
-                        .slug("fps")
-                );
-                items.add(UItem.asShadow(getString(R.string.RoundVideoGeneralInfo)));
-            }
-            items.add(
-                    SettingsHelper.asExpandableSwitch(
-                            cameraEnhancementsRow,
-                            R.drawable.magic_stick_solar,
-                            getString(R.string.CP_CategoryEnhancements),
-                            getArchiveStoriesCountText()
-                    )
-                    .setChecked(useCaptureRequestOptions())
-                    .setCollapsed(!expandedCameraEnhancementsSection)
-                    .setClickCallback(v -> {
-                        boolean newValue = !(useCaptureRequestOptions());
+        items.add(UItem.asShadow(null));
+        items.add(UItem.asButton(cameraXQualityRow, getString(R.string.CP_CameraQuality), getCameraQuality())
+                .slug("cameraQuality")
+        );
+        items.add(UItem.asButton(outputResolutionRow, getString(R.string.RoundVideoOutputResolution), SharedSettings.roundVideoOutputResolution.get().getSize() + "p")
+                .slug("outputResolution")
+        );
+        items.add(UItem.asButton(newEncoderBitrateRow, getString(R.string.RoundVideoBitrate), formatBitrate(SharedSettings.roundVideoVideoBitrate.get()))
+                .slug("bitrate")
+        );
+        items.add(UItem.asButton(cameraXFpsRangeRow, "FPS", getCameraXFpsRange())
+                .slug("fps")
+        );
+        items.add(UItem.asShadow(getString(R.string.RoundVideoGeneralInfo)));
+        items.add(
+                SettingsHelper.asExpandableSwitch(
+                        cameraEnhancementsRow,
+                        R.drawable.magic_stick_solar,
+                        getString(R.string.CP_CategoryEnhancements),
+                        getArchiveStoriesCountText()
+                )
+                .setChecked(useCaptureRequestOptions())
+                .setCollapsed(!expandedCameraEnhancementsSection)
+                .setClickCallback(v -> {
+                    boolean newValue = !(useCaptureRequestOptions());
 
-                        CherrygramCameraConfig.INSTANCE.setOpticalStabilisation(newValue);
-                        CherrygramCameraConfig.INSTANCE.setVideoStabilisation(newValue);
-                        CherrygramCameraConfig.INSTANCE.setContinuousAutofocus(newValue);
-                        CherrygramCameraConfig.INSTANCE.setNoiceReduction(newValue);
-                        CherrygramCameraConfig.INSTANCE.setFaceDetection(newValue);
-                        CherrygramCameraConfig.INSTANCE.setBokehEffect(newValue);
+                    CherrygramCameraConfig.INSTANCE.setOpticalStabilisation(newValue);
+                    CherrygramCameraConfig.INSTANCE.setVideoStabilisation(newValue);
+                    CherrygramCameraConfig.INSTANCE.setContinuousAutofocus(newValue);
+                    CherrygramCameraConfig.INSTANCE.setNoiceReduction(newValue);
+                    CherrygramCameraConfig.INSTANCE.setFaceDetection(newValue);
+                    CherrygramCameraConfig.INSTANCE.setBokehEffect(newValue);
 
-                        expandedCameraEnhancementsSection = !expandedCameraEnhancementsSection;
-                        updateRows(true);
-                    })
+                    expandedCameraEnhancementsSection = !expandedCameraEnhancementsSection;
+                    updateRows(true);
+                })
+        );
+        if (expandedCameraEnhancementsSection) {
+            items.add(UItem.asRoundCheckbox(opticalStabilisationRow, getString(R.string.CP_OpticalStabilisation))
+                    .setChecked(CherrygramCameraConfig.INSTANCE.getOpticalStabilisation())
+                    .setPad(1)
             );
-            if (expandedCameraEnhancementsSection) {
-                items.add(UItem.asRoundCheckbox(opticalStabilisationRow, getString(R.string.CP_OpticalStabilisation))
-                        .setChecked(CherrygramCameraConfig.INSTANCE.getOpticalStabilisation())
-                        .setPad(1)
-                );
 
-                items.add(UItem.asRoundCheckbox(videoStabilisationRow, getString(R.string.CP_VideoStabilisation))
-                        .setChecked(CherrygramCameraConfig.INSTANCE.getVideoStabilisation())
-                        .setPad(1)
-                );
+            items.add(UItem.asRoundCheckbox(videoStabilisationRow, getString(R.string.CP_VideoStabilisation))
+                    .setChecked(CherrygramCameraConfig.INSTANCE.getVideoStabilisation())
+                    .setPad(1)
+            );
 
+            if (CameraXUtils.isCurrentCameraCameraX()) {
                 items.add(UItem.asRoundCheckbox(continuousAutofocusRow, getString(R.string.CP_ContinuousAutofocus))
                         .setChecked(CherrygramCameraConfig.INSTANCE.getContinuousAutofocus())
                         .setPad(1)
                 );
-
-                items.add(UItem.asRoundCheckbox(noiceReductionRow, getString(R.string.CP_NoiseReduction))
-                        .setChecked(CherrygramCameraConfig.INSTANCE.getNoiceReduction())
-                        .setPad(1)
-                );
-
-                items.add(UItem.asRoundCheckbox(faceDetectionRow, getString(R.string.CP_FaceDetection))
-                        .setChecked(CherrygramCameraConfig.INSTANCE.getFaceDetection())
-                        .setPad(1)
-                );
-
-                if (isBokehAvailable()) {
-                    items.add(UItem.asRoundCheckbox(bokehEffectRow, applySpan(getString(R.string.CP_BokehEffect), "BETA", Theme.key_cgGradient2, resourcesProvider))
-                            .setChecked(CherrygramCameraConfig.INSTANCE.getBokehEffect())
-                            .setPad(1)
-                    );
-                }
             }
-            items.add(UItem.asShadow(getString(R.string.CP_EnhancementsNote)));
-        } else {
-            items.add(UItem.asShadow(null));
+
+            items.add(UItem.asRoundCheckbox(noiceReductionRow, getString(R.string.CP_NoiseReduction))
+                    .setChecked(CherrygramCameraConfig.INSTANCE.getNoiceReduction())
+                    .setPad(1)
+            );
+
+            items.add(UItem.asRoundCheckbox(faceDetectionRow, getString(R.string.CP_FaceDetection))
+                    .setChecked(CherrygramCameraConfig.INSTANCE.getFaceDetection())
+                    .setPad(1)
+            );
+
+            if (isBokehAvailable()) {
+                items.add(UItem.asRoundCheckbox(bokehEffectRow, applySpan(getString(R.string.CP_BokehEffect), "BETA", Theme.key_cgGradient2, resourcesProvider))
+                        .setChecked(CherrygramCameraConfig.INSTANCE.getBokehEffect())
+                        .setPad(1)
+                );
+            }
         }
+        items.add(UItem.asShadow(getString(R.string.CP_EnhancementsNote)));
 
         if (CameraXUtils.isCurrentCameraCameraX()) {
             items.add(UItem.asButton(exposureSliderRow, getString(R.string.CP_ExposureSliderPosition), getExposureSliderPosition())
@@ -293,6 +304,15 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == startFromUltraWideRow) {
             CherrygramCameraConfig.INSTANCE.setStartFromUltraWideCam(!CherrygramCameraConfig.INSTANCE.getStartFromUltraWideCam());
             SettingsHelper.updateCheckState(view, CherrygramCameraConfig.INSTANCE.getStartFromUltraWideCam());
+        } else if (item.id == cameraXQualityRow && !CameraXUtils.isCurrentCameraCameraX()) {
+            ArrayList<String> configStringKeys = new ArrayList<>();
+            for (RoundVideoSession.CameraResolution resolution : RoundVideoSession.CameraResolution.values()) {
+                configStringKeys.add(getTelegramCameraResolution(resolution));
+            }
+            PopupHelper.show(configStringKeys, getString(R.string.CP_CameraQuality), SharedSettings.roundVideoCameraResolution.get().ordinal(), getContext(), i -> {
+                SharedSettings.roundVideoCameraResolution.set(RoundVideoSession.CameraResolution.values()[i]);
+                SettingsHelper.updateButtonValue(view, getCameraQuality());
+            });
         } else if (item.id == cameraXQualityRow) {
             Map<Quality, Size> availableSizes;
             try {
@@ -373,13 +393,21 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == cameraControlButtonsRow) {
             CherrygramCameraConfig.INSTANCE.setCenterCameraControlButtons(!CherrygramCameraConfig.INSTANCE.getCenterCameraControlButtons());
             SettingsHelper.updateCheckState(view, CherrygramCameraConfig.INSTANCE.getCenterCameraControlButtons());
-        } else if (item.id == newEncoderRow) {
-            CherrygramCameraConfig.INSTANCE.setUseNewEncoder(!CherrygramCameraConfig.INSTANCE.getUseNewEncoder());
-            SettingsHelper.updateCheckState(view, CherrygramCameraConfig.INSTANCE.getUseNewEncoder());
+        } else if (item.id == outputResolutionRow) {
+            RoundVideoSession.OutputResolution[] resolutions = {
+                    RoundVideoSession.OutputResolution.P512,
+                    RoundVideoSession.OutputResolution.P480,
+                    RoundVideoSession.OutputResolution.P360
+            };
+            ArrayList<String> configStringKeys = new ArrayList<>();
+            for (RoundVideoSession.OutputResolution resolution : resolutions) {
+                configStringKeys.add(resolution.getSize() + "p");
+            }
 
-            updateRows(true);
-        } else if (item.id == newEncoderSettingsRow) {
-            presentFragment(new RoundVideoSettingsActivity());
+            PopupHelper.show(configStringKeys, getString(R.string.RoundVideoOutputResolution), Arrays.asList(resolutions).indexOf(SharedSettings.roundVideoOutputResolution.get()), getContext(), i -> {
+                SharedSettings.roundVideoOutputResolution.set(resolutions[i]);
+                SettingsHelper.updateButtonValue(view, SharedSettings.roundVideoOutputResolution.get().getSize() + "p");
+            });
         } else if (item.id == newEncoderBitrateRow) {
             ArrayList<String> configStringKeys = new ArrayList<>();
             ArrayList<Integer> configValues = new ArrayList<>();
@@ -413,17 +441,18 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
 
         if (CherrygramCameraConfig.INSTANCE.getOpticalStabilisation()) count++;
         if (CherrygramCameraConfig.INSTANCE.getVideoStabilisation()) count++;
-        if (CherrygramCameraConfig.INSTANCE.getContinuousAutofocus()) count++;
+        if (CherrygramCameraConfig.INSTANCE.getContinuousAutofocus() && CameraXUtils.isCurrentCameraCameraX()) count++;
         if (CherrygramCameraConfig.INSTANCE.getNoiceReduction()) count++;
         if (CherrygramCameraConfig.INSTANCE.getFaceDetection()) count++;
         if (CherrygramCameraConfig.INSTANCE.getBokehEffect() && isBokehAvailable()) count++;
 
-        return count + (isBokehAvailable() ? "/6" : "/5");
+        int total = 4 + (CameraXUtils.isCurrentCameraCameraX() ? 1 : 0) + (isBokehAvailable() ? 1 : 0);
+        return count + "/" + total;
     }
 
     private boolean useCaptureRequestOptions() {
         return CherrygramCameraConfig.INSTANCE.getOpticalStabilisation() || CherrygramCameraConfig.INSTANCE.getVideoStabilisation()
-                || CherrygramCameraConfig.INSTANCE.getContinuousAutofocus()
+                || (CherrygramCameraConfig.INSTANCE.getContinuousAutofocus() && CameraXUtils.isCurrentCameraCameraX())
                 || CherrygramCameraConfig.INSTANCE.getNoiceReduction()
                 || CherrygramCameraConfig.INSTANCE.getFaceDetection()
                 || (CherrygramCameraConfig.INSTANCE.getBokehEffect() && isBokehAvailable());
@@ -461,10 +490,8 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
 
     public static String getCameraName() {
         return switch (CherrygramCameraConfig.INSTANCE.getCameraType()) {
-            case CherrygramCameraConfig.TELEGRAM_CAMERA -> "Telegram";
             case CherrygramCameraConfig.CAMERA_X -> "CameraX";
-            case CherrygramCameraConfig.CAMERA_2 -> "Camera 2 (Telegram)";
-            default -> getString(R.string.CP_CameraTypeSystem);
+            default -> "Telegram";
         };
     }
 
@@ -474,6 +501,20 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
             case CherrygramCameraConfig.Camera4to3 -> "4:3";
             case CherrygramCameraConfig.Camera16to9 -> "16:9";
             default -> getString(R.string.Default);
+        };
+    }
+
+    private static String getCameraQuality() {
+        return CameraXUtils.isCurrentCameraCameraX()
+                ? CherrygramCameraConfig.INSTANCE.getCameraResolution() + "p"
+                : getTelegramCameraResolution(SharedSettings.roundVideoCameraResolution.get());
+    }
+
+    private static String getTelegramCameraResolution(RoundVideoSession.CameraResolution resolution) {
+        return switch (resolution) {
+            case HIGH -> getString(R.string.RoundVideoCameraResolutionHigh);
+            case MEDIUM -> getString(R.string.RoundVideoCameraResolutionMedium);
+            default -> getString(R.string.RoundVideoCameraResolutionLow);
         };
     }
 

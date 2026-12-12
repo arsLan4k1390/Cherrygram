@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences.cells;
@@ -35,7 +38,6 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BackgroundGradientDrawable;
 import org.telegram.ui.Components.ChatActivityEnterView;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.MotionBackgroundDrawable;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
@@ -47,6 +49,7 @@ import org.telegram.ui.Stories.recorder.StoryEntry;
 import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.utils.glass.source.GlassSourceWrapped;
+import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 

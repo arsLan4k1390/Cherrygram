@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.donates.adsgram;
@@ -53,6 +56,7 @@ public class AdsScreen extends BaseCGPreferencesEntry {
     private AdsGramResponse adsGramResponseForLargeBanner;
     public static final String large_banner_id = "30775";
     public static final String large_banner_in_chats_id = "35471";
+    public static final String large_banner_in_news_id = "64534";
 
     @Override
     protected CharSequence getTitle() {

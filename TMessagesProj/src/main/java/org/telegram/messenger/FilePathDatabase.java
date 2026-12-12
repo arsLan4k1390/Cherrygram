@@ -12,6 +12,8 @@ import org.telegram.ui.Storage.CacheModel;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -39,6 +41,69 @@ public class FilePathDatabase {
 
     private final FileMeta metaTmp = new FileMeta();
     boolean databaseCreated;
+
+    private static final class DirCacheEntry {
+        final long lastModified;
+        final HashSet<String> entries;
+
+        DirCacheEntry(long lastModified, HashSet<String> entries) {
+            this.lastModified = lastModified;
+            this.entries = entries;
+        }
+    }
+
+    private static final HashSet<String> EMPTY_DIR = new HashSet<>(0);
+    private static final ConcurrentHashMap<String, DirCacheEntry> dirListingCache = new ConcurrentHashMap<>();
+    private static final ThreadLocal<HashSet<String>> batchValidatedDirs = new ThreadLocal<>();
+
+    public static void invalidateDirCache(String filePath) {
+        if (filePath != null) {
+            File parent = new File(filePath).getParentFile();
+            if (parent != null) {
+                dirListingCache.remove(parent.getAbsolutePath());
+            }
+        }
+    }
+
+    public static boolean fileExists(File file) {
+        if (file == null) {
+            return false;
+        }
+        HashSet<String> validated = batchValidatedDirs.get();
+        if (validated != null) {
+            File parent = file.getParentFile();
+            if (parent != null) {
+                String parentPath = parent.getAbsolutePath();
+                DirCacheEntry cached = dirListingCache.get(parentPath);
+                if (!validated.contains(parentPath)) {
+                    validated.add(parentPath);
+                    long lastModified = parent.lastModified();
+                    if (cached == null || lastModified == 0 || cached.lastModified != lastModified) {
+                        String[] list = parent.list();
+                        if (list != null) {
+                            HashSet<String> entries = new HashSet<>(Math.max(16, (int) (list.length / 0.75f) + 1));
+                            Collections.addAll(entries, list);
+                            if (dirListingCache.size() > 32) {
+                                dirListingCache.clear();
+                            }
+                            cached = new DirCacheEntry(lastModified, entries);
+                            dirListingCache.put(parentPath, cached);
+                        } else if (lastModified == 0 && !parent.exists()) {
+                            cached = new DirCacheEntry(0, EMPTY_DIR);
+                            dirListingCache.put(parentPath, cached);
+                        } else {
+                            dirListingCache.remove(parentPath);
+                            cached = null;
+                        }
+                    }
+                }
+                if (cached != null && !cached.entries.contains(file.getName())) {
+                    return false;
+                }
+            }
+        }
+        return file.exists();
+    }
 
     public FilePathDatabase(int currentAccount) {
         this.currentAccount = currentAccount;
@@ -295,9 +360,13 @@ public class FilePathDatabase {
                     state.step();
                     state.dispose();
                     cache.put(id + "_" + dc + "_" + type, path);
+                    invalidateDirCache(path);
                 } else {
                     database.executeFast("DELETE FROM paths WHERE document_id = " + id + " AND dc_id = " + dc + " AND type = " + type).stepThis().dispose();
-                    cache.put(id + "_" + dc + "_" + type, NULL_PATH);
+                    String prev = cache.put(id + "_" + dc + "_" + type, NULL_PATH);
+                    if (prev != null && prev != NULL_PATH) {
+                        invalidateDirCache(prev);
+                    }
                 }
             } catch (SQLiteException e) {
                 FileLog.e(e);
@@ -324,6 +393,10 @@ public class FilePathDatabase {
         postToFrontRunnable(() -> {
             long threadTimeLocal = System.currentTimeMillis();
             ensureDatabaseCreated();
+            boolean useBatchCache = arrayListFinal.size() > 1;
+            if (useBatchCache) {
+                batchValidatedDirs.set(new HashSet<>());
+            }
             try {
                 for (int i = 0; i < arrayListFinal.size(); i++) {
                     MessageObject messageObject = arrayListFinal.get(i);
@@ -333,6 +406,9 @@ public class FilePathDatabase {
             } catch (Throwable e) {
                 FileLog.e(e);
             } finally {
+                if (useBatchCache) {
+                    batchValidatedDirs.remove();
+                }
                 syncLatch.countDown();
             }
 
@@ -355,6 +431,7 @@ public class FilePathDatabase {
 
     public void clear() {
         cache.clear();
+        dirListingCache.clear();
         postRunnable(() -> {
             ensureDatabaseCreated();
             try {
@@ -371,14 +448,18 @@ public class FilePathDatabase {
         boolean[] res = new boolean[]{false};
         postRunnable(() -> {
             ensureDatabaseCreated();
+            SQLiteCursor cursor = null;
             try {
-                SQLiteCursor cursor = database.queryFinalized("SELECT document_id FROM paths WHERE path = '" + path + "'");
+                cursor = database.queryFinalized("SELECT document_id FROM paths WHERE path = ?", path);
                 if (cursor.next()) {
                     res[0] = true;
                 }
             } catch (Exception e) {
                 FileLog.e(e);
             } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
                 syncLatch.countDown();
             }
         });
@@ -428,7 +509,7 @@ public class FilePathDatabase {
         int messageType = 0;
         SQLiteCursor cursor = null;
         try {
-            cursor = database.queryFinalized("SELECT dialog_id, message_id, message_type FROM paths_by_dialog_id WHERE path = '" + shield(file.getPath()) + "'");
+            cursor = database.queryFinalized("SELECT dialog_id, message_id, message_type FROM paths_by_dialog_id WHERE path = ?", shield(file.getPath()));
             if (cursor.next()) {
                 dialogId = cursor.longValue(0);
                 messageId = cursor.intValue(1);
@@ -458,15 +539,22 @@ public class FilePathDatabase {
 
     public void removeFiles(List<CacheModel.FileInfo> filesToRemove) {
         postRunnable(() -> {
+            SQLitePreparedStatement state = null;
             try {
                 ensureDatabaseCreated();
                 database.beginTransaction();
+                state = database.executeFast("DELETE FROM paths_by_dialog_id WHERE path = ?");
                 for (int i = 0; i < filesToRemove.size(); i++) {
-                    database.executeFast("DELETE FROM paths_by_dialog_id WHERE path = '" + shield(filesToRemove.get(i).file.getPath()) + "'").stepThis().dispose();
+                    state.requery();
+                    state.bindString(1, shield(filesToRemove.get(i).file.getPath()));
+                    state.step();
                 }
             } catch (Throwable e) {
                 FileLog.e(e);
             } finally {
+                if (state != null) {
+                    state.dispose();
+                }
                 database.commitTransaction();
             }
         });
@@ -531,14 +619,18 @@ public class FilePathDatabase {
         boolean[] res = new boolean[]{false};
         postRunnable(() -> {
             ensureDatabaseCreated();
+            SQLiteCursor cursor = null;
             try {
-                SQLiteCursor cursor = database.queryFinalized("SELECT flags FROM paths WHERE path = '" + path + "'");
+                cursor = database.queryFinalized("SELECT flags FROM paths WHERE path = ?", path);
                 if (cursor.next()) {
                     res[0] = (cursor.intValue(0) & FLAG_LOCALLY_CREATED) != 0;
                 }
             } catch (Exception e) {
                 FileLog.e(e);
             } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
                 syncLatch.countDown();
             }
         });

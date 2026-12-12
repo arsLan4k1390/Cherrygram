@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences;
@@ -96,6 +99,7 @@ import java.time.Period;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.List;
 import java.util.Set;
 
 import uz.unnarsx.cherrygram.Extra;
@@ -104,7 +108,10 @@ import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.misc.Constants;
+import uz.unnarsx.cherrygram.core.ui.sharedMediaTabs.SharedMediaTabsManager;
+import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
 import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
+import uz.unnarsx.cherrygram.preferences.tabs.SharedMediaTabsPreviewCell;
 
 public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry {
 
@@ -138,6 +145,8 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
     private final int profileBackgroundSwitchRow = 17;
     private final int newProfileDesignSwitchRow = 18;
     private final int profileEmojiSwitchRow = 19;
+
+    private final int sharedMediaTabsResetRow = 20;
 
     private static final Set<String> PREMIUM_SECTION_SLUG = Set.of(
             "disablePremiumStatuses",
@@ -210,9 +219,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
 
     @Override
     public View createView(Context context) {
-        actionBar.setCastShadows(false);
-        actionBar.setVisibility(View.GONE);
-        actionBar.setAllowOverlayTitle(false);
+        simpleActionBar.setVisibility(View.GONE);
 
         contentView = new FrameLayout(context) {
             @Override
@@ -371,18 +378,21 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getReplyBackground());
 
             messagePage.updateMessages();
+            updateRows(true);
         } else if (item.id == replyColorSwitchRow) {
             CherrygramAppearanceConfig.INSTANCE.setReplyCustomColors(!CherrygramAppearanceConfig.INSTANCE.getReplyCustomColors());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getReplyCustomColors());
 
             messagePage.setupValues();
             messagePage.updateMessages();
+            updateRows(true);
         } else if (item.id == replyEmojiSwitchRow) {
             CherrygramAppearanceConfig.INSTANCE.setReplyBackgroundEmoji(!CherrygramAppearanceConfig.INSTANCE.getReplyBackgroundEmoji());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getReplyBackgroundEmoji());
 
             messagePage.setupValues();
             messagePage.updateMessages();
+            updateRows(true);
         } else if (item.id == channelPreviewRow) {
             Browser.openUrl(getParentActivity(), Constants.CG_CHANNEL_URL);
         } else if (item.id == roundActionsSwitchRow) {
@@ -390,6 +400,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getRoundProfileActions());
 
             profilePage.updateActionsStyle();
+            updateRows(true);
         } else if (item.id == profilePreviewsSectionRow) {
             expandedProfilePreviewsSection = !expandedProfilePreviewsSection;
             item.collapsed = !item.collapsed;
@@ -420,6 +431,13 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getProfileBusinessPreview());
 
             updateRows(true);
+        } else if (item.id == sharedMediaTabsResetRow) {
+            SharedMediaTabsManager.reset();
+            if (profilePage != null && profilePage.sharedMediaTabsView != null) {
+                profilePage.sharedMediaTabs.clear();
+                profilePage.sharedMediaTabs.addAll(SharedMediaTabsManager.getAllTabs());
+                profilePage.sharedMediaTabsView.setTabs(profilePage.sharedMediaTabs);
+            }
         } else if (item.id == premiumSectionRow) {
             expandedPremiumSection = !expandedPremiumSection;
             item.collapsed = !item.collapsed;
@@ -435,23 +453,29 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             profilePage.updateProfilePreviewColor(true);
             profilePage.profilePreview.overrideAvatarColor(messagePage.selectedColor);
 
-            if (CherrygramAppearanceConfig.INSTANCE.getNewProfileDesign()) {
+            if (CherrygramAppearanceConfig.INSTANCE.getProfileDesign() == CherrygramAppearanceConfig.PROFILE_DESIGN_CHERRYGRAM) {
                 profilePage.updatePalette();
                 messagePage.listView.adapter.update(true);
             } else {
                 updateRows(true);
             }
         } else if (item.id == newProfileDesignSwitchRow) {
-            CherrygramAppearanceConfig.INSTANCE.setNewProfileDesign(!CherrygramAppearanceConfig.INSTANCE.getNewProfileDesign());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getNewProfileDesign());
+            ArrayList<String> designs = new ArrayList<>();
+            designs.add(getString(R.string.MenuProxyDisabled));
+            designs.add(getString(R.string.CG_AppName));
+            designs.add(getString(R.string.AppName));
+            PopupHelper.show(designs, getString(R.string.CG_NewProfileDesign), CherrygramAppearanceConfig.INSTANCE.getProfileDesign(), getContext(), i -> {
+                CherrygramAppearanceConfig.INSTANCE.setProfileDesign(i);
+                SettingsHelper.updateButtonValue(view, getProfileDesignName());
 
-            if (CherrygramAppearanceConfig.INSTANCE.getNewProfileDesign()) {
-                CherrygramAppearanceConfig.INSTANCE.setRoundProfileActions(true);
-            }
+                if (i == CherrygramAppearanceConfig.PROFILE_DESIGN_CHERRYGRAM) {
+                    CherrygramAppearanceConfig.INSTANCE.setRoundProfileActions(true);
+                }
 
-            colorBar.setColor(profilePage.getSelectedProfilePeerColor(), true);
-            profilePage.updateProfilePreviewColor(true);
-            profilePage.updatePalette();
+                colorBar.setColor(profilePage.getSelectedProfilePeerColor(), true);
+                profilePage.updateProfilePreviewColor(true);
+                profilePage.updatePalette();
+            });
         } else if (item.id == profileEmojiSwitchRow) {
             CherrygramAppearanceConfig.INSTANCE.setProfileBackgroundEmoji(!CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundEmoji());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundEmoji());
@@ -459,6 +483,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             profilePage.setupValues();
             messagePage.updateMessages();
             profilePage.updateProfilePreviewEmoji(true);
+            updateRows(true);
         }
     }
 
@@ -501,6 +526,9 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
 
         private UniversalRecyclerView listView;
         private ProfilePreview profilePreview;
+
+        private SharedMediaTabsPreviewCell sharedMediaTabsView;
+        private List<SharedMediaTabsManager.Tab> sharedMediaTabs;
 
         private int selectedColor;
         private long selectedEmoji;
@@ -546,7 +574,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
         }
 
         private Theme.ResourcesProvider createPageResourcesProvider() {
-            final MessagesController.PeerColor tintColor = CherrygramAppearanceConfig.INSTANCE.getNewProfileDesign() ? getSelectedProfilePeerColor() : null;
+            final MessagesController.PeerColor tintColor = CherrygramAppearanceConfig.INSTANCE.getProfileDesign() == CherrygramAppearanceConfig.PROFILE_DESIGN_CHERRYGRAM ? getSelectedProfilePeerColor() : null;
             if (tintColor == null) {
                 return getResourceProvider();
             }
@@ -607,7 +635,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
         }
 
         private void createProfileCells(Context context) {
-            channelCell = new ProfileChannelCell(MessagesAndProfilesPreferencesEntry.this, false, true, pageResourcesProvider);
+            channelCell = new ProfileChannelCell(context, MessagesAndProfilesPreferencesEntry.this, false, true, pageResourcesProvider);
             phoneCell = createDetailCell(context);
             idDcCell = createDetailCell(context);
             birthdayCell = createDetailCell(context);
@@ -957,6 +985,17 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
                     .slug("roundProfileActions")
             );
             items.add(UItem.asShadow(null));
+
+            items.add(UItem.asHeader(applyNewSpan(getString(R.string.CP_SharedMediaTabs_Header))));
+            if (sharedMediaTabsView == null) {
+                sharedMediaTabs = SharedMediaTabsManager.getAllTabs();
+                sharedMediaTabsView = new SharedMediaTabsPreviewCell(getContext(), getResourceProvider());
+                sharedMediaTabsView.setTabs(sharedMediaTabs);
+            }
+            sharedMediaTabsView.setResourcesProvider(pageResourcesProvider);
+            items.add(SettingsHelper.asCustomWithBackground(sharedMediaTabsView, 76));
+            items.add(UItem.asButton(sharedMediaTabsResetRow, getString(R.string.ThemeResetToDefaults)));
+            items.add(UItem.asShadow(getString(R.string.CP_MainTabs_Layout_Desc)));
             items.add(
                     SettingsHelper.asExpandableSwitch(
                             profilePreviewsSectionRow,
@@ -1021,13 +1060,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
                         .slug("profileBackground")
                 );
                 if (CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundColor()) {
-                    items.add(
-                            SettingsHelper.asSwitchCG(
-                                    newProfileDesignSwitchRow,
-                                    applyNewSpan(getString(R.string.CG_NewProfileDesign)),
-                                    getString(R.string.CG_NewProfileDesign_Desc)
-                            )
-                            .setChecked(CherrygramAppearanceConfig.INSTANCE.getNewProfileDesign())
+                    items.add(UItem.asButton(newProfileDesignSwitchRow, applyNewSpan(getString(R.string.CG_NewProfileDesign)), getProfileDesignName())
                             .slug("newProfileDesign")
                     );
                 }
@@ -1500,7 +1533,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
                 } else {
                     btnColor = Theme.multAlpha(adaptProfileEmojiColor(peerColor.getBgColor1(isDark)), .15f);
                 }
-                if (CherrygramAppearanceConfig.INSTANCE.getNewProfileDesign()) {
+                if (CherrygramAppearanceConfig.INSTANCE.getProfileDesign() == CherrygramAppearanceConfig.PROFILE_DESIGN_CHERRYGRAM) {
                     final float amount = ProfileActivity.PeerColorResourcesProvider.getCardDarkenAmount();
                     btnColor = ColorUtils.compositeColors(Color.argb(Math.round(255 * amount), 0, 0, 0), btnColor);
                 }
@@ -1814,7 +1847,15 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
     }
 
     private static boolean isPeerColorDark(Theme.ResourcesProvider resourcesProvider) {
-        return CherrygramAppearanceConfig.INSTANCE.getNewProfileDesign() || (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
+        return CherrygramAppearanceConfig.INSTANCE.getProfileDesign() == CherrygramAppearanceConfig.PROFILE_DESIGN_CHERRYGRAM || (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
+    }
+
+    private static String getProfileDesignName() {
+        return switch (CherrygramAppearanceConfig.INSTANCE.getProfileDesign()) {
+            case CherrygramAppearanceConfig.PROFILE_DESIGN_CHERRYGRAM -> getString(R.string.CG_AppName);
+            case CherrygramAppearanceConfig.PROFILE_DESIGN_TELEGRAM -> getString(R.string.AppName);
+            default -> getString(R.string.MenuProxyDisabled);
+        };
     }
 
 }

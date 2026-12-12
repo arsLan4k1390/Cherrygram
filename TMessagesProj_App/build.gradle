@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import com.android.build.api.variant.FilterConfiguration
 
 import java.nio.file.Files
 import java.nio.file.Paths
@@ -7,7 +8,6 @@ apply plugin: 'com.android.application'
 apply plugin: 'org.telegram.build-app-plugin'
 
 apply plugin: 'com.google.firebase.crashlytics'
-apply plugin: 'kotlin-android'
 
 /*repositories {
     mavenCentral()
@@ -41,7 +41,7 @@ kotlin {
 }
 
 android {
-    compileSdkVersion 36
+    compileSdk 36
     buildToolsVersion '36.0.0'
 
     defaultConfig.applicationId = APP_PACKAGE
@@ -49,7 +49,6 @@ android {
 
     lint {
         disable += ['MissingTranslation', 'ExtraTranslation', 'BlockedPrivateApi']
-        checkReleaseBuilds = false
     }
 
     compileOptions {
@@ -143,9 +142,6 @@ android {
                 //noinspection ChromeOsAbiSupport
                 abiFilters "armeabi-v7a", "arm64-v8a"/*, "x86", "x86_64"*/
             }
-            ext {
-                abiVersionCode = 1
-            }
             buildConfigField "boolean", "BUNDLE", "true"
         }
         afat {
@@ -162,34 +158,15 @@ android {
             sourceSets.standalone {
                 manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
             }
-            ext {
-                abiVersionCode = 9
-            }
             buildConfigField "boolean", "BUNDLE", "false"
         }
     }
 
     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
 
-    applicationVariants.configureEach { variant ->
-        variant.outputs.configureEach { output ->
-            def abi = output.getFilter('ABI')
-            if (abi == null) abi = 'universal'
-            outputFileName = "Cherrygram-PlayStore-${APP_VERSION_NAME_CHERRY}-TG-${defaultConfig.versionName}-${abi}.apk"
-            output.versionCodeOverride = defaultConfig.versionCode * 10
-        }
-    }
-
-    variantFilter { variant ->
-        def names = variant.flavors*.name
-        if (variant.buildType.name != "release" && !names.contains("afat")) {
-            setIgnore(true)
-        }
-    }
-
     defaultConfig {
-        minSdkVersion 24
-        targetSdkVersion 36
+        minSdk 24
+        targetSdk 36
         versionName APP_VERSION_NAME
         ndkVersion "27.2.12479018"
 
@@ -200,7 +177,7 @@ android {
         externalNativeBuild {
             cmake {
                 version '3.22.1'
-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' // , '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24', '-DCG_DEV_BUILD=OFF' // , '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 targets 'tmessages.49', 'twidget'
             }
         }
@@ -210,6 +187,10 @@ android {
         buildConfig = true
     }
     namespace 'org.telegram.messenger.regular'
+
+    lint {
+        checkReleaseBuilds = false
+    }
 
     bundle {
         language {
@@ -291,4 +272,21 @@ tasks.configureEach { task ->
     }
 }
 
+/*// Version code digit by flavor and the variant filter are in TelegramBuildAppPlugin.
+telegramApp {
+    apkName = "app.apk"
+}*/
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            def abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier ?: 'universal'
+            output.outputFileName.set("Cherrygram-PlayStore-${APP_VERSION_NAME_CHERRY}-TG-${APP_VERSION_NAME}-${abi}.apk")
+            output.versionCode.set(Integer.parseInt(APP_VERSION_CODE) * 10)
+        }
+    }
+}
+
 apply plugin: 'com.google.gms.google-services'
+
+tasks.named('preBuild') { dependsOn ':TMessagesProj_AppStandalone:generateProguardDict' }

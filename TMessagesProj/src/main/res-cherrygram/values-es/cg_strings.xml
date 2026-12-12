@@ -52,7 +52,6 @@
     <string name="CG_ToSaved">Guardar mensaje</string>
     <string name="CG_CreateMention">Crear mención</string>
     <string name="CG_CreateCode">Crear código</string>
-    <string name="CG_CreateCodeLanguage">Idioma</string>
     <string name="CG_FwdMenu_Authorship">Nombre del remitente</string>
     <string name="CG_FwdMenu_Captions">Subtítulos</string>
     <string name="CG_FwdMenu_Notify">Notificación</string>
@@ -73,12 +72,9 @@
     <string name="CG_SearchFilter_Photos">Fotos</string>
     <string name="CG_SearchFilter_Videos">Videos</string>
     <string name="CG_SearchFilter_VoiceMessages">Mensajes de voz</string>
-    <string name="CG_SearchFilter_VideoMessages">Mensajes de vídeo</string>
     <string name="CG_SearchFilter_Files">Archivos/documentos</string>
-    <string name="CG_SearchFilter_Music">Música</string>
     <string name="CG_SearchFilter_GIFs">GIFs</string>
     <string name="CG_SearchFilter_Geolocation">Geolocalización</string>
-    <string name="CG_SearchFilter_Contacts">Contactos</string>
     <string name="CG_SearchFilter_MyMentions">Mis menciones</string>
     <!--Search filter-->
     <!--Chats screen-->
@@ -137,7 +133,6 @@
     <string name="AP_IconReplacements">Reemplazo de icono</string>
     <string name="AP_Old_Notification_Icon">Icono de notificación por defecto (Telegram)</string>
     <string name="AP_Tablet_Mode">Modo tablet</string>
-    <string name="AP_ChangeIcon_Cherry_NY">Año Nuevo</string>
     <string name="AP_ChangeIcon_Dark">Oscuro</string>
     <string name="AP_ChangeIcon_White">Blanco</string>
     <string name="AP_ChangeIcon_Laguna">Laguna</string>
@@ -193,7 +188,7 @@
     <!--Appearance Preferences-->
     <!--Chats Preferences-->
     <string name="CP_AutoQuoteReplies">Citar respuestas</string>
-    <string name="CP_AutoQuoteReplies_Desc">Enviar una cita con el texto de todo el mensaje en lugar de una respuesta normal. No funciona en temas.</string>
+    <string name="CP_AutoQuoteReplies_Desc">Enviar una cita con el texto de todo el mensaje en lugar de una respuesta normal.</string>
     <string name="CP_TimeOnStick">Ocultar tiempo en los stickers del chat</string>
     <string name="CP_ChatMenuShortcuts">Accesos directos del menú de chat</string>
     <string name="CP_AdminActions">Accesos directos del administrador</string>
@@ -259,7 +254,6 @@ Si una palabra aparece con una forma diferente (con prefijos, terminaciones o de
     <string name="CP_Message_Filtering_EntitiesDesc">Al habilitar esta opción, el filtrado se extiende a los enlaces (entidades) contenidos en los mensajes. El sistema escaneará las URL en busca de cualquiera de las palabras clave de filtro configuradas.
 Si se encuentra una coincidencia dentro del enlace, el mensaje completo se ocultará automáticamente bajo un spoiler, independientemente de si la palabra clave aparece en el texto visible.
 \n\nEsto ayuda a proteger contra spam disfrazado, publicidad oculta o dominios de phishing que, de otro modo, podrían eludir el filtrado de texto estándar    </string>
-    <string name="CP_Message_Filtering_HideBlocked">Ocultar mensajes de usuarios bloqueados</string>
     <string name="CP_Message_Filtering_FilterBlockedDesc">Cuando está activado, todos los mensajes y mensajes reenviados de usuarios bloqueados se ocultarán automáticamente bajo un spoiler.</string>
     <string name="CP_Message_Filtering_HideAll">Todo el spoiler del mensaje</string>
     <string name="CP_Message_Filtering_HideAllDesc">Oculta todo el texto del mensaje y el medio bajo un spoiler si contiene una palabra filtrada.</string>
@@ -290,7 +284,6 @@ Si se encuentra una coincidencia dentro del enlace, el mensaje completo se ocult
     <string name="CP_CameraDualCamera">Doble cámara</string>
     <string name="CP_CameraDualCamera_Desc">Captura mensaje de vídeo en ambas cámaras para cambiar más rápido entre cámaras mientras se graba. Usa más batería.</string>
     <string name="CP_CameraQuality">Calidad de la cámara</string>
-    <string name="CP_CameraTypeSystem">Sistema</string>
     <string name="CP_CameraAspectRatio">Relación de aspecto de cámara</string>
     <string name="CP_CenterCameraControlButtons">Botones de control central</string>
     <string name="CP_CenterCameraControlButtons_Desc">Centrar los botones de cámara y linterna.</string>

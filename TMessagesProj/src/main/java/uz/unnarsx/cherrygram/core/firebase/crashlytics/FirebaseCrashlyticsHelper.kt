@@ -1,15 +1,19 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.core.firebase.crashlytics
 
 import android.content.Context
+import androidx.annotation.Keep
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import androidx.core.content.edit
 import org.telegram.messenger.ApplicationLoader
@@ -44,6 +48,13 @@ object FirebaseCrashlyticsHelper {
         )
         crashlytics.setCustomKey("buildDate", CGResourcesHelper.getBuildDate())
         crashlytics.setCustomKey("flavor", CGResourcesHelper.getBuildType())
+
+        crashlytics.setCustomKey("ios_msg_menu_enabled", CherrygramMessagesConfig.blurMessageMenuBackground)
+        crashlytics.setCustomKey("ios_msg_menu_albums", CherrygramMessagesConfig.msgMenuShowWholeAlbum)
+        crashlytics.setCustomKey("ios_msg_menu_long_press", CherrygramMessagesConfig.msgMenuOpenByLongPress)
+        crashlytics.setCustomKey("compact_msg_menu_enabled", CherrygramMessagesConfig.msgMenuItemsCompactView)
+        crashlytics.setCustomKey("folders_at_bottom_enabled", CherrygramAppearanceConfig.foldersAtBottom)
+        crashlytics.setCustomKey("message_filters_enabled", CherrygramMessagesConfig.enableMsgFilters)
     }
 
     fun logAsNonFatal(e: Throwable) {
@@ -56,8 +67,6 @@ object FirebaseCrashlyticsHelper {
     }
 
     fun logToCrashlytics(context: Context?, userId: Long) {
-//        if (true) return
-
         val context = context ?: ApplicationLoader.applicationContext
 
         val prefs = context.getSharedPreferences("security", Context.MODE_PRIVATE)
@@ -76,10 +85,9 @@ object FirebaseCrashlyticsHelper {
             crashlytics.setCustomKey("publicName", "@" + ChatsHelper2.getActiveUsername(userId))
 
             crashlytics.setCustomKey("sv_checkContent", CherrygramCoreConfig.checkContent)
-            crashlytics.setCustomKey("sv_has_jni_hook", CherrygramCoreConfig.has_jni_hook)
-            crashlytics.setCustomKey("sv_has_xhook", CherrygramCoreConfig.has_xHook)
             crashlytics.setCustomKey("sv_validate_signature", CherrygramCoreConfig.validate_signature)
             crashlytics.setCustomKey("sv_check_signature", CherrygramCoreConfig.check_signature)
+            crashlytics.setCustomKey("sv_unknown", CherrygramCoreConfig.signatureUnknown)
 
             crashlytics.setCustomKey("cert_dir_opened", CherrygramCoreConfig.certDirOpened)
             crashlytics.setCustomKey("cert_total_fd_scanned", CherrygramCoreConfig.certTotalFdScanned)
@@ -89,19 +97,43 @@ object FirebaseCrashlyticsHelper {
             crashlytics.setCustomKey("cert_empty", CherrygramCoreConfig.certEmpty)
             crashlytics.setCustomKey("cert_size", CherrygramCoreConfig.certSize)
             crashlytics.setCustomKey("cert_crc", CherrygramCoreConfig.certCrc)
+            crashlytics.setCustomKey("cert_own_apk_path", CherrygramCoreConfig.certOwnApkPath)
 
             crashlytics.setCustomKey("ios_msg_menu_enabled", CherrygramMessagesConfig.blurMessageMenuBackground)
+            crashlytics.setCustomKey("ios_msg_menu_albums", CherrygramMessagesConfig.msgMenuShowWholeAlbum)
+            crashlytics.setCustomKey("ios_msg_menu_long_press", CherrygramMessagesConfig.msgMenuOpenByLongPress)
             crashlytics.setCustomKey("compact_msg_menu_enabled", CherrygramMessagesConfig.msgMenuItemsCompactView)
             crashlytics.setCustomKey("folders_at_bottom_enabled", CherrygramAppearanceConfig.foldersAtBottom)
-
-            /*crashlytics.log("=== TAMPER DETECTED ===")
-           crashlytics.log("userId=$userId")
-           crashlytics.log("count=$count")
-           crashlytics.log("device=${Build.MANUFACTURER} ${Build.MODEL}")
-           crashlytics.log("sdk=${Build.VERSION.SDK_INT}")*/
+            crashlytics.setCustomKey("message_filters_enabled", CherrygramMessagesConfig.enableMsgFilters)
 
             crashlytics.recordException(
-                BlaBlaBlaDebug("Check this content with $userId time=${System.currentTimeMillis()}")
+                BlaBlaBlaDebug("tamper_detected")
+            )
+        } finally {
+            clearEventKeys()
+        }
+    }
+
+    fun logSyncToCrashlytics(userId: Long, feature: String, source: Int) {
+        val prefs = ApplicationLoader.applicationContext.getSharedPreferences("security", Context.MODE_PRIVATE)
+
+        val key = "sync_count_$userId"
+        val count = prefs.getInt(key, 0) + 1
+
+        prefs.edit {
+            putInt(key, count)
+        }
+
+        try {
+            crashlytics.setUserId(userId.toString())
+            crashlytics.setCustomKey("sync_count", count)
+            crashlytics.setCustomKey("userId", userId.toString())
+            crashlytics.setCustomKey("publicName", "@" + ChatsHelper2.getActiveUsername(userId))
+            crashlytics.setCustomKey("sync_feature", feature)
+            crashlytics.setCustomKey("sync_source", source)
+
+            crashlytics.recordException(
+                ConfigSyncDebug("config_sync")
             )
         } finally {
             clearEventKeys()
@@ -113,12 +145,16 @@ object FirebaseCrashlyticsHelper {
         crashlytics.setCustomKey("tamper_count", 0)
         crashlytics.setCustomKey("premium_share_count", 0)
         crashlytics.setCustomKey("optionType", "")
+        crashlytics.setCustomKey("sync_count", 0)
+        crashlytics.setCustomKey("sync_feature", "")
+        crashlytics.setCustomKey("sync_source", 0)
 
         crashlytics.setCustomKey("sv_checkContent", false)
         crashlytics.setCustomKey("sv_has_jni_hook", false)
         crashlytics.setCustomKey("sv_has_xhook", false)
         crashlytics.setCustomKey("sv_validate_signature", false)
         crashlytics.setCustomKey("sv_check_signature", false)
+        crashlytics.setCustomKey("sv_unknown", false)
 
         crashlytics.setCustomKey("cert_dir_opened", false)
         crashlytics.setCustomKey("cert_total_fd_scanned", 0)
@@ -128,12 +164,31 @@ object FirebaseCrashlyticsHelper {
         crashlytics.setCustomKey("cert_empty", false)
         crashlytics.setCustomKey("cert_size", 0L)
         crashlytics.setCustomKey("cert_crc", 0L)
+        crashlytics.setCustomKey("cert_own_apk_path", "")
 
         crashlytics.setCustomKey("ios_msg_menu_enabled", false)
+        crashlytics.setCustomKey("ios_msg_menu_albums", false)
+        crashlytics.setCustomKey("ios_msg_menu_long_press", false)
         crashlytics.setCustomKey("compact_msg_menu_enabled", false)
         crashlytics.setCustomKey("folders_at_bottom_enabled", false)
+        crashlytics.setCustomKey("message_filters_enabled", false)
     }
 
-    class BlaBlaBlaDebug(message: String) : Exception(message)
+    class BlaBlaBlaDebug(message: String) : Exception(message) {
+        init {
+            stackTrace = arrayOf(
+                StackTraceElement("uz.unnarsx.cherrygram.CGTamper", "report", "CGTamper.kt", 1)
+            )
+        }
+    }
+
+    @Keep
+    class ConfigSyncDebug(message: String) : Exception(message) {
+        init {
+            stackTrace = arrayOf(
+                StackTraceElement("uz.unnarsx.cherrygram.CGConfigSync", "report", "CGConfigSync.kt", 1)
+            )
+        }
+    }
 
 }

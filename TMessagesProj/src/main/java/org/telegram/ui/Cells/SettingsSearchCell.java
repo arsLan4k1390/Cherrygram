@@ -95,9 +95,8 @@ public class SettingsSearchCell extends FrameLayout {
         valueTextView = new TextView(context);
         ThemeBind.textColor(valueTextView, Theme.key_windowBackgroundWhiteGrayText2);
         valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-        valueTextView.setLines(1);
-        valueTextView.setMaxLines(1);
-        valueTextView.setSingleLine(true);
+        valueTextView.setMaxLines(3);
+        valueTextView.setEllipsize(TextUtils.TruncateAt.END);
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT, LocaleController.isRTL ? 16 : 71, 33, LocaleController.isRTL ? 71 : 16, 0));
 
@@ -109,7 +108,13 @@ public class SettingsSearchCell extends FrameLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(64) + (needDivider ? 1 : 0), MeasureSpec.EXACTLY));
+        final int width = MeasureSpec.getSize(widthMeasureSpec);
+        super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        int height = AndroidUtilities.dp(64);
+        if (valueTextView.getVisibility() == VISIBLE) {
+            height = Math.max(height, ((LayoutParams) valueTextView.getLayoutParams()).topMargin + valueTextView.getMeasuredHeight() + AndroidUtilities.dp(10));
+        }
+        setMeasuredDimension(width, height + (needDivider ? 1 : 0));
     }
 
     public void setTextAndValueAndIcon(CharSequence text, String[] value, int icon, boolean divider) {
@@ -224,6 +229,7 @@ public class SettingsSearchCell extends FrameLayout {
             if (item.object instanceof ProfileActivity.SearchAdapter.SearchResult) {
                 final ProfileActivity.SearchAdapter.SearchResult r = (ProfileActivity.SearchAdapter.SearchResult) item.object;
                 ((SettingsSearchCell) view).setTextAndValueAndIcon(item.text, r.path, r.iconResId, divider);
+                ((SettingsSearchCell) view).cgSetDescription(item.subtext);
             } else if (item.object instanceof MessagesController.FaqSearchResult) {
                 final MessagesController.FaqSearchResult r = (MessagesController.FaqSearchResult) item.object;
                 ((SettingsSearchCell) view).setTextAndValue(item.text, r.path, true, divider);
@@ -251,5 +257,20 @@ public class SettingsSearchCell extends FrameLayout {
             return item;
         }
     }
+
+    /** Cherrygram start */
+    public void cgSetDescription(CharSequence description) {
+        valueTextView.setMaxLines(description == null ? 3 : 6);
+        if (description == null) return;
+        SpannableStringBuilder builder = new SpannableStringBuilder();
+        if (valueTextView.getVisibility() == VISIBLE && !TextUtils.isEmpty(valueTextView.getText())) {
+            builder.append(valueTextView.getText()).append('\n');
+        }
+        builder.append(description);
+        valueTextView.setText(builder);
+        valueTextView.setVisibility(VISIBLE);
+        ((LayoutParams) textView.getLayoutParams()).topMargin = AndroidUtilities.dp(10);
+    }
+    /** Cherrygram finish */
 
 }

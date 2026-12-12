@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.core.configs.backup
@@ -15,6 +18,7 @@ package uz.unnarsx.cherrygram.core.configs.backup
  * Intentionally NOT here:
  * - CP_GeminiApiKey, CG_GitLab_Api_Key - secrets;
  * - CherrygramFirebaseConfig - remote config values;
+ * - OTA service state (CG_ForceFound, CG_Min_Cherry_Version*), CG_LastDonatesCheckTime;
  * - hint counters (CG_Round_Flash_Hint_Count, CG_Round_Zoom_Hint_Count), migration key AP_ShowID_DC,
  *   UI state (messagesSearchFilter).
  *
@@ -40,6 +44,7 @@ object CherrygramResetKeys {
         "AP_TabMode", "AP_TabStyleAddStroke", "AP_FolderNameInHeader", "AP_FoldersAtBottom",
         "AP_ShowMainTabs", "AP_OpenSettingsBySwipe", "AP_MainTabsPosition_New", "AP_ShowSearchInTabs_New",
         "AP_ShowMainTabsTitle", "AP_MainTabsForceOpenChats",
+        "AP_SharedMediaTabsOrder",
         "CP_ShowSeconds", "CP_DisablePremiumStatuses", "CP_ReplyBackground", "CP_ReplyCustomColors", "CP_ReplyBackgroundEmoji",
         "CP_ProfileHidePhoneNumber", "CP_ProfileChannelPreview", "AP_ShowID_DC_new",
         "CP_ProfileBirthDatePreview", "CP_ProfileBusinessPreview", "CP_ProfileBackgroundColor", "CP_ProfileBackgroundEmoji",
@@ -51,11 +56,11 @@ object CherrygramResetKeys {
         "CP_Admins_Reactions", "CP_Admins_Permissions", "CP_Admins_Administrators",
         "CP_Admins_Members", "CP_Admins_Statistics", "CP_Admins_RecentActions",
         "CP_CustomWallpapers", "AP_DrawSnowInChat", "CP_DiscussInsteadOfMute", "CP_iOSMessageInputField",
-        "CP_HideSendAsChannel", "CP_HideMuteUnmuteButton", "CP_Slider_RecentEmojisAmplifier", "CP_Slider_RecentStickersAmplifier",
+        "CP_HideSendAsChannel", "CP_HideMuteUnmuteButton", "CP_OldChannelBottomBar", "CP_Slider_RecentEmojisAmplifier", "CP_Slider_RecentStickersAmplifier",
         "CP_CustomChatForSavedMessages", "CP_CustomChatIDSM", "CP_HideKeyboardOnScrollIntensity",
         "CP_AutoQuoteReplies", "CP_DisableSwipeToNext", "CP_DisableVibration", "CP_OpenLinksInIV",
         "CP_RecordMultiMic", "CP_RecordInStereo", "CP_MuteSystemSounds", "CP_VoiceMessagesAutoPlay",
-        "CP_PlayVideo", "CP_AutoPauseVideo", "CP_VideoSeekDuration",
+        "CP_PlayVideo", "CP_AutoPauseVideo", "CP_MaxVideoQuality", "CP_VideoSeekDuration",
         "CP_Notification_Sound", "CP_VibrationInChats",
         "CG_ForwardAuthorship", "CG_ForwardCaptions", "CG_ForwardNotify", "CG_NoAuthorship", "CG_NoCaptions",
         "CG_UnarchiveOnSwipe", "CG_SortByUnread",
@@ -82,10 +87,10 @@ object CherrygramResetKeys {
 
         /** CherrygramCameraConfig */
         "CP_CameraType1", "CP_DisableAttachCam", "CP_UseDualCamera", "CP_CameraAspectRatio",
-        "CP_CameraNewEncoder", "CP_CameraResolution", "CP_StartFromUltraWideCam", "CP_CameraFpsRange",
+        "CP_CameraResolution", "CP_StartFromUltraWideCam", "CP_CameraFpsRange",
         "CP_VideoStabilisation", "CP_OpticalStabilisation", "CP_ContinuousAutofocus", "CP_NoiceReduction",
-        "CP_FaceDetection", "CP_BokehEffect", "CP_CenterCameraControlButtons", "CP_ExposureSlider", "CP_RearCam",
-        "CG_Round_Video_Resolution", "CG_Round_Flash_Warmth_Intensity", "CG_Round_Flash_Intensity", "CG_Round_Rear_Flash_Intensity",
+        "CP_FaceDetection", "CP_BokehEffect", "CP_CenterCameraControlButtons", "CP_ExposureSlider", "CP_RearCam", "CP_RearCamFallbackLevel", "CP_RearCamFallbackSettings",
+        "CG_Round_Flash_Warmth_Intensity", "CG_Round_Flash_Intensity", "CG_Round_Rear_Flash_Intensity",
 
         /** CherrygramPrivacyConfig */
         "SP_NoProxySponsor", "SP_GoogleAnalytics1", "SP_HideArchiveFromChatsList",

@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences;
@@ -12,6 +15,7 @@ package uz.unnarsx.cherrygram.preferences;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.formatPluralString;
 import static org.telegram.messenger.LocaleController.getString;
+import static uz.unnarsx.cherrygram.donates.CherrygramDonatesConfig.*;
 
 import android.content.Context;
 import android.os.Build;
@@ -30,8 +34,9 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
-import org.telegram.ui.ActionBar.ActionBarMenu;
-import org.telegram.ui.ActionBar.ActionBarMenuItem;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.SimpleActionBarMenu;
+import org.telegram.ui.ActionBar.SimpleActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Components.ColoredImageSpan;
@@ -51,10 +56,10 @@ import kotlin.coroutines.CoroutineContext;
 import kotlin.coroutines.EmptyCoroutineContext;
 import uz.unnarsx.cherrygram.chats.ui.WindowBlurHelper;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.firebase.remoteConfig.RemoteConfigHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
+import uz.unnarsx.cherrygram.donates.CherrygramDonatesConfig;
 import uz.unnarsx.cherrygram.donates.DonatesManager;
 import uz.unnarsx.cherrygram.misc.Constants;
 import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
@@ -70,6 +75,8 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
     }
 
     private static final float BADGE_BLUR_RADIUS_DP = 10f;
+
+    private static final int MENU_REFRESH = 1;
 
     private FrameLayout stickerFrame;
     private StickerImageView stickerImageView;
@@ -88,6 +95,7 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
     @Override
     public boolean onFragmentCreate() {
         getNotificationCenter().addObserver(this, NotificationCenter.cgDonatesLoaded);
+        if (!isTestBackend) CherrygramDonatesConfig.refresh(false);
         return super.onFragmentCreate();
     }
 
@@ -100,30 +108,34 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
     @Override
     public View createView(Context context) {
         if (!isTestBackend) {
-            ActionBarMenu menu = actionBar.createMenu();
-            ActionBarMenuItem otherItem = menu.addItem(1, R.drawable.ic_ab_other);
+            simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+                @Override
+                public void onItemClick(int id) {
+                    if (id == -1) {
+                        finishFragment();
+                    } else if (id == MENU_REFRESH) {
+                        Continuation<Object> suspendResult = new Continuation<>() {
+                            @NonNull
+                            @Override
+                            public CoroutineContext getContext() {
+                                return EmptyCoroutineContext.INSTANCE;
+                            }
+
+                            @Override
+                            public void resumeWith(@NonNull Object o) {
+
+                            }
+                        };
+                        DonatesManager.INSTANCE.startAutoRefresh(getContext(), true, false, suspendResult);
+                        RemoteConfigHelper.INSTANCE.fetchAndActivate(true, suspendResult);
+                    }
+                }
+            });
+
+            SimpleActionBarMenu menu = simpleActionBar.createMenu();
+            SimpleActionBarMenuItem otherItem = menu.addItem(0, R.drawable.ic_ab_other);
             otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
-            otherItem.setOnClickListener(v -> ItemOptions.makeOptions(this, otherItem)
-                .add(R.drawable.msg_retry, getString(R.string.Refresh), () -> {
-                    Continuation<Object> suspendResult = new Continuation<>() {
-                        @NonNull
-                        @Override
-                        public CoroutineContext getContext() {
-                            return EmptyCoroutineContext.INSTANCE;
-                        }
-
-                        @Override
-                        public void resumeWith(@NonNull Object o) {
-
-                        }
-                    };
-                    DonatesManager.INSTANCE.startAutoRefresh(getContext(), true, false, suspendResult);
-                    RemoteConfigHelper.INSTANCE.fetchAndActivate(true, suspendResult);
-                })
-                .setDrawScrim(false)
-                .translate(0F, -dp(48F))
-                .show()
-            );
+            otherItem.addSubItem(MENU_REFRESH, R.drawable.msg_retry, getString(R.string.Refresh));
         }
 
         return super.createView(context);
@@ -195,7 +207,7 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
         ));
         int counter = DonatesManager.INSTANCE.donatesCounter(2);
         if (counter > 1) {
-            CharSequence countText = AndroidUtilities.replaceSingleTag(formatPluralString("DP_Donate_Counter", counter) + " \uD83C\uDF52",
+            CharSequence countText = AndroidUtilities.replaceSingleTag(formatPluralString("DP_Donate_Counter", counter) + " 🍒",
                     Theme.key_windowBackgroundWhiteLinkText,
                     AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD,
                     null
@@ -215,46 +227,85 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
                 () -> Browser.openUrl(getContext(), "https://t.me/arsLan")
         );
 
-        items.add(UItem.asHeader(getString(R.string.DP_Donate_Method_Int)));
-        items.add(asPaymentCell("MasterCard (MoneySend)", R.drawable.card_master_light, R.drawable.card_master_dark, CardsRepo.Card_Kapital_Master_UZS, true));
-        items.add(asPaymentCell("VISA USD (Visa Direct)", R.drawable.card_visa_light, R.drawable.card_visa_dark, CardsRepo.Card_Kapital_Visa_USD, true));
-        items.add(UItem.asShadow(personalDataText));
+        addSection(items, getString(R.string.DP_Donate_Method_Int), personalDataText,
+                card("VISA USD (Visa Direct)", R.drawable.card_visa_light, R.drawable.card_visa_dark, VISA_USD),
+                card("MasterCard (MoneySend)", R.drawable.card_master_light, R.drawable.card_master_dark, MASTERCARD),
+                wallet("DonationAlerts", R.drawable.card_da_light, R.drawable.card_da_dark, DONATIONALERTS)
+        );
 
-        items.add(UItem.asHeader(getString(R.string.DP_Donate_Method_Rus)));
-        items.add(asPaymentCell("Альфа-Банк", R.drawable.card_alfa_light, R.drawable.card_alfa_dark, CardsRepo.Card_Kapital_Visa_USD, true));
-        items.add(asPaymentCell("ВТБ", R.drawable.card_vtb_light, R.drawable.card_vtb_dark, CardsRepo.Card_T_Bank, true)); // Card_Humo
-        items.add(asPaymentCell("СберБанк", R.drawable.card_sber_light, R.drawable.card_sber_dark, CardsRepo.Card_T_Bank, true)); // Card_Anor_UzCard
-        items.add(asPaymentCell("МИР", R.drawable.card_mir_light, R.drawable.card_mir_dark, CardsRepo.Card_Yoomoney_MIR, true));
-        items.add(asPaymentCell("Т-Банк", R.drawable.card_tinkoff_light, R.drawable.card_tinkoff_dark, CardsRepo.Card_T_Bank, true)); // Card_Anor_UzCard_Kids
-        items.add(asPaymentCell("YooMoney", R.drawable.card_ym_light, R.drawable.card_ym_dark, CardsRepo.Card_Yoomoney_Account, false));
-        items.add(UItem.asShadow(personalDataText));
+        addSection(items, getString(R.string.DP_Donate_Method_Rus), personalDataText,
+                card("Альфа-Банк", R.drawable.card_alfa_light, R.drawable.card_alfa_dark, ALFABANK),
+                card("ВТБ", R.drawable.card_vtb_light, R.drawable.card_vtb_dark, VTB),
+                card("СберБанк", R.drawable.card_sber_light, R.drawable.card_sber_dark, SBER),
+                card("МИР", R.drawable.card_mir_light, R.drawable.card_mir_dark, MIR),
+                card("Т-Банк", R.drawable.card_tinkoff_light, R.drawable.card_tinkoff_dark, TBANK),
+                wallet("YooMoney", R.drawable.card_ym_light, R.drawable.card_ym_dark, YOOMONEY)
+        );
 
-        items.add(UItem.asHeader(getString(R.string.DP_Donate_Method_Uzb)));
-        items.add(asPaymentCell("HUMO", R.drawable.card_humo_light, R.drawable.card_humo_dark, CardsRepo.Card_Humo, true));
-        items.add(asPaymentCell("UzCard", R.drawable.card_uzcard_light, R.drawable.card_uzcard_dark, CardsRepo.Card_Anor_UzCard_Kids, true));
-        items.add(asPaymentCell("UzCard-MIR Co-Badge", R.drawable.card_uzcard_mir_light, R.drawable.card_uzcard_mir_dark, CardsRepo.Card_Anor_UzCard, true));
-        items.add(UItem.asShadow(null));
+        addSection(items, getString(R.string.DP_Donate_Method_Uzb), null,
+                card("HUMO", R.drawable.card_humo_light, R.drawable.card_humo_dark, HUMO),
+                card("UzCard", R.drawable.card_uzcard_light, R.drawable.card_uzcard_dark, UZCARD),
+                card("UzCard-MIR Co-Badge", R.drawable.card_uzcard_mir_light, R.drawable.card_uzcard_mir_dark, UZCARD_MIR)
+        );
 
-        items.add(UItem.asHeader("Crypto // w5"));
-        items.add(asPaymentCell("GRAM (ex. TON Coin)", R.drawable.card_ton_light, R.drawable.card_ton_dark, CryptoWalletsRepo.Tonkeeper_TON, false));
-        items.add(asPaymentCell("USDT (TON Network)", R.drawable.card_usdt_light, R.drawable.card_usdt_dark, CryptoWalletsRepo.Tonkeeper_USDT, false));
-        items.add(UItem.asShadow(null));
+        addSection(items, "Crypto // w5", null,
+                wallet("GRAM (ex. TON Coin)", R.drawable.card_ton_light, R.drawable.card_ton_dark, TONKEEPER_TON),
+                wallet("USDT (TON Network)", R.drawable.card_usdt_light, R.drawable.card_usdt_dark, TONKEEPER_USDT)
+        );
 
-        items.add(UItem.asHeader("Crypto // @walt"));
-        items.add(asPaymentCell("GRAM (ex. TON Coin)", R.drawable.card_ton_light, R.drawable.card_ton_dark, CryptoWalletsRepo.Wallet_TON, false));
-        items.add(asPaymentCell("USDT (TON Network)", R.drawable.card_usdt_light, R.drawable.card_usdt_dark, CryptoWalletsRepo.Wallet_USDT, false));
-        items.add(asPaymentCell("Bitcoin (BTC)", R.drawable.card_btc_light, R.drawable.card_btc_dark, CryptoWalletsRepo.Wallet_Bitcoin, false));
-        items.add(UItem.asShadow(null));
+        addSection(items, "Crypto // @walt", null,
+                wallet("GRAM (ex. TON Coin)", R.drawable.card_ton_light, R.drawable.card_ton_dark, WALLET_TON),
+                wallet("USDT (TON Network)", R.drawable.card_usdt_light, R.drawable.card_usdt_dark, WALLET_USDT),
+                wallet("Bitcoin (BTC)", R.drawable.card_btc_light, R.drawable.card_btc_dark, WALLET_BTC)
+        );
 
-        items.add(UItem.asHeader("Crypto // Binance"));
-        items.add(asPaymentCell("Binance ID", R.drawable.card_binance_light, R.drawable.card_binance_dark, CryptoWalletsRepo.Binance_Account, false));
-        items.add(asPaymentCell("Bitcoin (BTC)", R.drawable.card_btc_light, R.drawable.card_btc_dark, CryptoWalletsRepo.Binance_Bitcoin, false));
-        if (CherrygramCoreConfig.isDevBuild()) {
-            items.add(asPaymentCell("Ethereum (ERC20)", R.drawable.card_eth_light, R.drawable.card_eth_dark, CryptoWalletsRepo.Binance_Ethereum, false));
-        }
-        items.add(asPaymentCell("TetherUS - USDT (TRC20)", R.drawable.card_usdt_light, R.drawable.card_usdt_dark, CryptoWalletsRepo.Binance_USDT, false));
-        items.add(UItem.asShadow(null));
+        addSection(items, "Crypto // Binance", null,
+                wallet("Binance ID", R.drawable.card_binance_light, R.drawable.card_binance_dark, BINANCE_ID),
+                wallet("Bitcoin (BTC)", R.drawable.card_btc_light, R.drawable.card_btc_dark, BINANCE_BTC),
+                CherrygramCoreConfig.isDevBuild() ? wallet("Ethereum (ERC20)", R.drawable.card_eth_light, R.drawable.card_eth_dark, BINANCE_ETH) : null,
+                wallet("TetherUS - USDT (TRC20)", R.drawable.card_usdt_light, R.drawable.card_usdt_dark, BINANCE_USDT)
+        );
     }
+
+    /** Payments start */
+    private static class Payment {
+        final CharSequence title;
+        final int iconLight, iconDark;
+        final String key;
+        final boolean isCard;
+
+        Payment(CharSequence title, int iconLight, int iconDark, String key, boolean isCard) {
+            this.title = title;
+            this.iconLight = iconLight;
+            this.iconDark = iconDark;
+            this.key = key;
+            this.isCard = isCard;
+        }
+    }
+
+    private static Payment card(CharSequence title, int iconLight, int iconDark, String key) {
+        return new Payment(title, iconLight, iconDark, key, true);
+    }
+
+    private static Payment wallet(CharSequence title, int iconLight, int iconDark, String key) {
+        return new Payment(title, iconLight, iconDark, key, false);
+    }
+
+    private void addSection(ArrayList<UItem> items, CharSequence header, CharSequence footer, Payment... payments) {
+        ArrayList<UItem> cells = new ArrayList<>();
+        for (Payment p : payments) {
+            if (p == null || !CherrygramDonatesConfig.isShown(p.key)) continue;
+            String address = CherrygramDonatesConfig.getValue(p.key);
+            boolean plainValue = address.startsWith("https://") || BINANCE_ID.equals(p.key);
+            cells.add(asPaymentCell(p.title, p.iconLight, p.iconDark, address, p.isCard, plainValue));
+        }
+        if (cells.isEmpty()) return;
+
+        items.add(UItem.asHeader(header));
+        items.addAll(cells);
+        items.add(UItem.asShadow(footer));
+    }
+    /** Payments finish */
 
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
@@ -264,10 +315,14 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
         }
     }
 
-    private UItem asPaymentCell(CharSequence title, int iconLight, int iconDark, String address, boolean isCard) {
+    private UItem asPaymentCell(CharSequence title, int iconLight, int iconDark, String address, boolean isCard, boolean plainValue) {
         WalletRecipientView recipientView = new WalletRecipientView(getContext(), getResourceProvider(), null, null, true);
-        recipientView.setCustom(title, Theme.isCurrentThemeDay() ? iconLight : iconDark, address);
+        recipientView.setCustom(title, Theme.isCurrentThemeDay() ? iconLight : iconDark, address, plainValue);
         recipientView.setOnClickListener(v -> {
+            if (address.startsWith("https://")) {
+                Browser.openInExternalBrowser(getContext(), address, false);
+                return;
+            }
             AndroidUtilities.addToClipboard(address);
             Toast.makeText(getParentActivity(), getString(isCard ? R.string.CardNumberCopied : R.string.TextCopied), Toast.LENGTH_SHORT).show();
         });
@@ -375,43 +430,6 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
         tonIcon.setSpan(span, 0, tonIcon.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
         return AndroidUtilities.replaceCharSequence("TON", textWithTon, tonIcon);
-    }
-
-    private static class CardsRepo {
-
-        public static String Card_Anor_Humo = "9860600408892476";
-        public static String Card_Anor_UzCard = "5614683516520707";
-        public static String Card_Anor_UzCard_Kids = "5614683588301333";
-
-        public static String Card_Humo = CherrygramFirebaseConfig.INSTANCE.getHumoCardNumber();
-
-        public static String Card_Kapital_Humo = "9860100128256904";
-        public static String Card_Kapital_Visa_USD = "4278310028377794";
-        public static String Card_Kapital_Master_UZS = "5397170005511325";
-
-        public static String Card_T_Bank = CherrygramFirebaseConfig.INSTANCE.getTbankCardNumber();
-
-        public static String Card_TBC_Humo = "9860350143344678";
-
-        public static String Card_Yoomoney_MIR = "2204120134366927";
-        public static String Card_Yoomoney_Account = "4100116983696293";
-
-    }
-
-    private static class CryptoWalletsRepo {
-
-        public static String Binance_Account = "220943480";
-        public static String Binance_Bitcoin = "1Pr6GqqWakgKWW1nDjVyHUYo1AcWbSN453";
-        public static String Binance_Ethereum = "0xa8392346f426443ef7e3d98047bace6dbcc0e7d8";
-        public static String Binance_USDT = "TKnPT5rojMf851ejov2Xu4pxKcMfSh4Ws9";
-
-        public static String Tonkeeper_TON = "UQBG--q68OfxTQNE_-wcWIWTWxSSL1GxYGUW75CyrTrTUUCT";
-        public static String Tonkeeper_USDT = "UQBG--q68OfxTQNE_-wcWIWTWxSSL1GxYGUW75CyrTrTUUCT";
-
-        public static String Wallet_Bitcoin = "bc1ql4f7nuxv44y6tc72zy5z4h2sucqzk93nnmpyrl";
-        public static String Wallet_TON = "UQCK2zt2pHa9ag-lUFTCuvsxW4lqPmkX6eSYFhS5xCKBwKAN";
-        public static String Wallet_USDT = "UQCK2zt2pHa9ag-lUFTCuvsxW4lqPmkX6eSYFhS5xCKBwKAN";
-
     }
 
 }

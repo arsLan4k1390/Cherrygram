@@ -41,7 +41,7 @@ public class SimpleActionBarMenu extends LinearLayout {
     }
 
     public SimpleActionBarMenuItem addItem(int id, int icon, Theme.ResourcesProvider resourcesProvider) {
-        return addItem(id, icon);
+        return addItemAt(-1, id, icon, null, null, dp(48), null, resourcesProvider);
     }
 
     public SimpleActionBarMenuItem addItem(int id, Drawable drawable) {
@@ -65,8 +65,12 @@ public class SimpleActionBarMenu extends LinearLayout {
     }
 
     public SimpleActionBarMenuItem addItemAt(int index, int id, int icon, CharSequence text, Drawable drawable, int width, CharSequence title) {
+        return addItemAt(index, id, icon, text, drawable, width, title, parentBar.resourcesProvider);
+    }
+
+    public SimpleActionBarMenuItem addItemAt(int index, int id, int icon, CharSequence text, Drawable drawable, int width, CharSequence title, Theme.ResourcesProvider resourcesProvider) {
         final SimpleActionBarMenuItem item = new SimpleActionBarMenuItem(getContext(), this,
-            parentBar.getItemsBackgroundColor(isActionMode), parentBar.getItemsColor(isActionMode), text != null, parentBar.resourcesProvider);
+            parentBar.getItemsBackgroundColor(isActionMode), parentBar.getItemsColor(isActionMode), text != null, resourcesProvider);
         item.setTag(id);
         final LinearLayout.LayoutParams lp;
         if (text != null) {
@@ -91,6 +95,8 @@ public class SimpleActionBarMenu extends LinearLayout {
                     item.toggleSubMenu();
                 }
             } else if (item.isSearchField()) {
+                // a bar shared by several pages (the attach sheet's) has a search item of each
+                parentBar.setSearchItem(item);
                 parentBar.openSearchField(true, true);
             } else {
                 onItemClick(id);

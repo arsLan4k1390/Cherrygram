@@ -4,13 +4,15 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
 apply plugin: 'org.telegram.build-plugin'
 apply plugin: 'idea'
 
 idea {
     module {
         excludeDirs += [
+            file('jni/twidget/twidget'),
+            file('jni/twidget/widget-sandbox'),
+            file('jni/twidget/nova-safe'),
             file('jni/td'),
             file('jni/third_party/absl'),
             file('jni/third_party/boringssl'),
@@ -19,8 +21,9 @@ idea {
             file('jni/third_party/libvpx'),
             file('jni/third_party/libyuv'),
             file('jni/third_party/openh264'),
+            file('jni/third_party/libsrtp'),
+            file('jni/third_party/sframe'),
             file('jni/third_party/xiph'),
-            file('jni/third_party/wamr'),
             file('jni/third_party/libprisma'),
             file('jni/third_party/boost-regex'),
             file('jni/tgcalls'),
@@ -53,16 +56,13 @@ static def isMacOS() {
 }
 
 def getGitHash = { ->
-    def stdout = new ByteArrayOutputStream()
-    exec {
+    return providers.exec {
         if (isMacOS()) { // Cause git is broken on Android Studio Meerkat Feature Drop | 2024.3.2
             commandLine '/usr/bin/git', 'rev-parse', /*'--short',*/ 'HEAD'
         } else {
             commandLine 'git', 'rev-parse', /*'--short',*/ 'HEAD'
         }
-        standardOutput = stdout
-    }
-    return stdout.toString().trim()/*.substring(0, 8)*/
+    }.standardOutput.asText.get().trim()/*.substring(0, 8)*/
 }
 
 static def getCurrentDate() {
@@ -71,12 +71,17 @@ static def getCurrentDate() {
 }
 
 dependencies {
+    testImplementation 'junit:junit:4.13.2'
     implementation 'androidx.core:core-ktx:1.18.0'
+    // Used directly (MutableIntList etc.). Since AGP 9 the compile classpath is no longer aligned
+    // with the runtime one, so the version that ships in the APK has to be declared here.
+    implementation 'androidx.collection:collection:1.4.2'
     implementation 'androidx.palette:palette-ktx:1.1.0'
     implementation 'androidx.exifinterface:exifinterface:1.4.2' // Should be the same version as used for CameraX
     implementation 'androidx.dynamicanimation:dynamicanimation:1.0.0' // Do not update - breaks animation
     implementation "androidx.sharetarget:sharetarget:1.2.0"
     implementation 'androidx.interpolator:interpolator:1.0.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.0.0'
     implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'androidx.webkit:webkit:1.17.0'
 
@@ -112,8 +117,9 @@ dependencies {
     implementation 'com.google.android.play:review:2.0.2'
     implementation 'com.google.firebase:firebase-analytics'
     implementation 'com.google.firebase:firebase-crashlytics'
-    implementation 'com.google.ai.client.generativeai:generativeai:0.9.0'
+
 //    debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.14'
+//    releaseImplementation 'com.squareup.leakcanary:leakcanary-android-release:2.14'
 
     // CameraX Implementation
     def camerax_version = '1.6.2'
@@ -145,12 +151,15 @@ dependencies {
         exclude group: 'ru.noties', module: 'jlatexmath-android'
     }
 
-    api project(":TMessagesProj_Modules:media3:media-lib-exoplayer")
-    api project(":TMessagesProj_Modules:media3:media-lib-exoplayer-dash")
-    api project(":TMessagesProj_Modules:media3:media-lib-exoplayer-hls")
-    api project(":TMessagesProj_Modules:media3:media-lib-decoder-ffmpeg")
-    api project(":TMessagesProj_Modules:media3:media-lib-session")
-    api project(':jlatexmath')
+    // Built from TMessagesProj_Modules/media (included build, see settings.gradle).
+    def media3Version = '1.11.1'
+    api "androidx.media3:media3-exoplayer:$media3Version"
+    api "androidx.media3:media3-exoplayer-dash:$media3Version"
+    api "androidx.media3:media3-exoplayer-hls:$media3Version"
+    api "androidx.media3:media3-decoder-ffmpeg:$media3Version"
+    api "androidx.media3:media3-session:$media3Version"
+    api project(':TMessagesProj_Modules:jlatexmath')
+    api project(':TMessagesProj_Modules:webrtc')
 
 //    implementation 'com.google.mlkit:translate:17.0.3'
 
@@ -166,7 +175,7 @@ kotlin {
 }
 
 android {
-    compileSdkVersion 36
+    compileSdk 36
     buildToolsVersion '36.0.0'
     ndkVersion "27.2.12479018"
 
@@ -180,12 +189,11 @@ android {
     // IWidgetEngine: the widget engine's isolated process (WidgetEngineService).
     buildFeatures {
         aidl true
+        buildConfig true
     }
 
-    lintOptions {
-        disable 'MissingTranslation'
-        disable 'ExtraTranslation'
-        disable 'BlockedPrivateApi'
+    lint {
+        disable += ['MissingTranslation', 'ExtraTranslation', 'BlockedPrivateApi']
     }
 
     sourceSets.main {
@@ -206,8 +214,7 @@ android {
     }
 
     defaultConfig {
-        minSdkVersion 24
-        targetSdkVersion 36
+        minSdk 24
 
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 
@@ -216,7 +223,7 @@ android {
         externalNativeBuild {
             cmake {
                 version '3.22.1'
-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24', '-DCG_DEV_BUILD=OFF' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 targets 'tmessages.49', 'twidget'
             }
         }

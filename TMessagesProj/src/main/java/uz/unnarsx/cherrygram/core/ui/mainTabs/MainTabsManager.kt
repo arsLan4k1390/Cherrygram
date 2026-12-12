@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.core.ui.mainTabs
@@ -12,7 +15,9 @@ package uz.unnarsx.cherrygram.core.ui.mainTabs
 import android.content.Context
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
+import org.telegram.messenger.MessagesController
 import org.telegram.messenger.R
+import org.telegram.messenger.UserConfig
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.glass.GlassTabView
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig
@@ -28,6 +33,7 @@ object MainTabsManager {
         CHATS,
         CONTACTS,
         CALLS,
+        NEWS,
         SETTINGS,
         PROFILE,
         SEARCH
@@ -54,8 +60,10 @@ object MainTabsManager {
         return loadTabs()
     }
 
-    fun getEnabledTabTypes(): List<TabType> {
-        return getEnabledTabs().map { it.type }
+    @JvmOverloads
+    fun getEnabledTabTypes(currentAccount: Int = UserConfig.selectedAccount): List<TabType> {
+        val newsAllowed = MessagesController.getInstance(currentAccount).newsFeedAllowed()
+        return getEnabledTabs().map { it.type }.filter { it != TabType.NEWS || newsAllowed }
     }
 
     private const val DEFAULT_ORDER = "SETTINGS,CHATS,PROFILE,!CONTACTS,!CALLS,SEARCH"
@@ -82,7 +90,8 @@ object MainTabsManager {
                 result.add(Tab(newType, true))
             } else {
                 val searchIndex = result.indexOfFirst { it.type == TabType.SEARCH }
-                result.add(if (searchIndex == -1) result.size else searchIndex, Tab(newType, false))
+                val enabled = newType == TabType.NEWS && UserConfig.getInstance(UserConfig.selectedAccount).isPremium
+                result.add(if (searchIndex == -1) result.size else searchIndex, Tab(newType, enabled))
             }
         }
 
@@ -117,6 +126,13 @@ object MainTabsManager {
                 resourceProvider,
                 GlassTabView.TabAnimation.CALLS,
                 R.string.Calls
+            )
+
+            TabType.NEWS -> GlassTabView.createMainTabCG(
+                context,
+                resourceProvider,
+                GlassTabView.TabAnimation.NEWS,
+                R.string.NewsTitle
             )
 
             TabType.SETTINGS -> {

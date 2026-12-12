@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.core.configs
@@ -34,6 +37,21 @@ object CherrygramMessagesConfig {
     var geminiSystemPrompt by sharedPreferences.string("CP_GeminiSystemPrompt", " ")
     var geminiTemperatureValue by sharedPreferences.int("CP_GeminiTemperature", 5)
 
+    const val GEMINI_PROXY_NONE = 0
+    const val GEMINI_PROXY_TELEGRAM = 1
+    const val GEMINI_PROXY_CUSTOM = 2
+    var geminiProxyMode by sharedPreferences.int("CP_GeminiProxyMode", GEMINI_PROXY_NONE)
+
+    const val GEMINI_PROXY_SOCKS5 = 0
+    const val GEMINI_PROXY_HTTP = 1
+    var geminiProxyType by sharedPreferences.int("CP_GeminiProxyType", GEMINI_PROXY_SOCKS5)
+    var geminiProxyAddress by sharedPreferences.string("CP_GeminiProxyAddress", "")
+    var geminiProxyPort by sharedPreferences.int("CP_GeminiProxyPort", 0)
+    var geminiProxyUser by sharedPreferences.string("CP_GeminiProxyUser", "")
+    var geminiProxyPassword by sharedPreferences.string("CP_GeminiProxyPassword", "")
+
+    var geminiBaseUrl by sharedPreferences.string("CP_GeminiBaseUrl", "")
+
     const val TRANSCRIPTION_PROVIDER_TELEGRAM = 0
     const val TRANSCRIPTION_PROVIDER_GEMINI = 1
     var voiceTranscriptionProvider by sharedPreferences.int("CP_VoiceTranscriptionProvider", TRANSCRIPTION_PROVIDER_TELEGRAM)
@@ -51,6 +69,8 @@ object CherrygramMessagesConfig {
     var showSaveForNotifications by sharedPreferences.boolean("CP_ShowSaveForNotifications", true)
     var showGemini by sharedPreferences.boolean("CP_ShowGemini", GeminiButtonsLayout.geminiButtonsVisible())
     var showReply by sharedPreferences.boolean("CP_ShowReply", true)
+    var showReplyDirectly by sharedPreferences.boolean("CP_ShowReplyDirectly", showReply)
+    var showReplyWithTimecode by sharedPreferences.boolean("CP_ShowReplyWithTimecode", true)
     var showSaveToGallery by sharedPreferences.boolean("CP_ShowSaveToGallery", true)
     var showCopyPhoto by sharedPreferences.boolean("CP_ShowCopyPhoto", true)
     var showCopyPhotoAsSticker by sharedPreferences.boolean("CP_ShowCopyPhotoAsSticker", true)

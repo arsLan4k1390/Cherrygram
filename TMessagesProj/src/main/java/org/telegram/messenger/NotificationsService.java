@@ -29,7 +29,6 @@ public class NotificationsService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        ApplicationLoader.postInitApplication();
 
         if (allowResidentNotification()) {
             NotificationChannelCompat channel = new NotificationChannelCompat.Builder("cgPush", NotificationManagerCompat.IMPORTANCE_DEFAULT)
@@ -41,7 +40,15 @@ public class NotificationsService extends Service {
             if (CherrygramCoreConfig.isDevBuild()) FileLog.d("cgPush: " + "Starting resident notification...");
             NotificationManagerCompat notificationManager = NotificationManagerCompat.from(this);
             notificationManager.createNotificationChannel(channel);
+
+            try {
+                startInForeground();
+            } catch (Exception e) {
+                FileLog.e("Failed to start foreground", e);
+            }
         }
+
+        ApplicationLoader.postInitApplication();
     }
 
     @Override

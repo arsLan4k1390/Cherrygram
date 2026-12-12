@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences;
@@ -124,7 +127,7 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
             items.add(
                     SettingsHelper.asSwitchCG(
                             iconBasedSplashRow,
-                            applyNewSpan(getString(R.string.AP_IconBasedSplash)),
+                            getString(R.string.AP_IconBasedSplash),
                             getString(R.string.AP_IconBasedSplash_Desc)
                     )
                     .setChecked(CherrygramAppearanceConfig.INSTANCE.getIconBasedSplash())
@@ -137,7 +140,7 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
                 SettingsHelper.asExpandableSwitch(
                         glareEffectsSectionRow,
                         R.drawable.msg_photo_settings_solar,
-                        applyNewSpan(getString(R.string.CP_StrokeOnViews)),
+                        getString(R.string.CP_StrokeOnViews),
                         " "
                 )
                 .setCollapsed(!expandedGlareEffectsSectionRow)
@@ -236,7 +239,7 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
             CherrygramAppearanceConfig.INSTANCE.setCenterTitle(!CherrygramAppearanceConfig.INSTANCE.getCenterTitle());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getCenterTitle());
 
-            getParentLayout().rebuildAllFragmentViews(false, false);
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.cgUpdateCenterTitle);
         } else  if (item.id == hideSearchBar) {
             CherrygramAppearanceConfig.INSTANCE.setHideSearchFiled(!CherrygramAppearanceConfig.INSTANCE.getHideSearchFiled());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getHideSearchFiled());

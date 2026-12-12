@@ -6,10 +6,12 @@ import android.view.View;
 
 import org.telegram.messenger.LiteMode;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Components.SnowflakesEffect;
+
+import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import uz.unnarsx.cherrygram.misc.CGSnowflakesEffect;
 
 public class VoIpSnowView extends View {
-    private SnowflakesEffect snowflakesEffect;
+    private CGSnowflakesEffect snowflakesEffect;
     private boolean isPaused;
 
     public VoIpSnowView(Context context) {
@@ -17,8 +19,8 @@ public class VoIpSnowView extends View {
     }
 
     {
-        if (LiteMode.isEnabled(LiteMode.FLAG_CALLS_ANIMATIONS) && Theme.getEventType() == 0) {
-            snowflakesEffect = new SnowflakesEffect(0);
+        if (/*LiteMode.isEnabled(LiteMode.FLAG_CALLS_ANIMATIONS) && Theme.getEventType() == 0*/ CherrygramChatsConfig.INSTANCE.getDrawSnowInChat()) {
+            snowflakesEffect = new CGSnowflakesEffect(0);
         }
     }
 

@@ -114,7 +114,16 @@ public final class WidgetSandboxMessage implements WidgetSandboxSession.Listener
                 : new WidgetSandboxSession(context, html, theme != null ? theme : WidgetSandboxTheme.scheme(dark), cpuMultiplier, locale, storage);
         created.setSdk("{\"data\":" + data + ",\"context\":" + contextJson + "}");
         created.setSafeArea(safeArea);
+        created.setProcessKey(processKey);
         return created;
+    }
+
+    // The bot the widget is from, 0 when unknown (WidgetSandboxSession#setProcessKey).
+    private long processKey;
+
+    /** The bot the widget is from, for the sessions started from now on: its widgets may share an engine process. */
+    public void setProcessKey(long key) {
+        processKey = key;
     }
 
     /** Where the widget is, for every session: the server's flags, the chat type, the viewer, preview (fixed). */
@@ -143,6 +152,25 @@ public final class WidgetSandboxMessage implements WidgetSandboxSession.Listener
         if (area.equals(safeArea)) return;
         safeArea = area;
         // Any thread (a layout's estimate); the session is the UI's.
+        AndroidUtilities.runOnUIThread(() -> {
+            if (session != null) session.setSafeArea(safeArea);
+        });
+    }
+
+    /**
+     * A bot's profile page (docs/sdk-v1.md §2.17, §2.19): the device's edges, the client's chrome inside them (the header
+     * over the top, the button over the bottom) and the page's whole area edge to edge, in CSS px. Before the first
+     * activation for the boot, after it only when the screen's layout changes (a rotation, a window resized).
+     */
+    public synchronized void setPageGeometry(float top, float bottom, float left, float right, float chromeTop, float chromeBottom, float viewportHeight) {
+        String area = String.format(java.util.Locale.US,
+                "{\"device\":{\"top\":%.2f,\"right\":%.2f,\"bottom\":%.2f,\"left\":%.2f},"
+                        + "\"content\":{\"top\":%.2f,\"right\":0,\"bottom\":%.2f,\"left\":0,\"cornerLeft\":0,\"cornerRight\":0},"
+                        + "\"viewportHeight\":%.2f}",
+                top, right, bottom, left, chromeTop, chromeBottom, viewportHeight);
+        if (area.equals(safeArea)) return;
+        safeArea = area;
+        safeAreaExact = true;
         AndroidUtilities.runOnUIThread(() -> {
             if (session != null) session.setSafeArea(safeArea);
         });
@@ -458,6 +486,20 @@ public final class WidgetSandboxMessage implements WidgetSandboxSession.Listener
         if (events != null) events.onEngineDied(this, restart);
         else if (restart) activate();
         if (!restart) onFailure("Widget engine stopped");
+    }
+
+    /**
+     * The engine's process went to another bot's widget (WidgetRemoteEngine#acquire). Off screen, the widget is
+     * unloaded as one scrolled far away is (WidgetMedia#trim) and starts the next time it shows. On screen (its bot
+     * held several processes), it starts again at once, in the bot's other process. Neither counts as a death.
+     */
+    @Override
+    public void onEngineEvicted() {
+        boolean restart = active && visible && !paused;
+        unload();
+        if (!restart) return;
+        if (events != null) events.onEngineDied(this, true);
+        else activate();
     }
 
     @Override

@@ -84,7 +84,6 @@
 
     <string name="CG_CreateMention">Create Mention</string>
     <string name="CG_CreateCode">Create Code</string>
-    <string name="CG_CreateCodeLanguage">Language</string>
 
     <string name="CG_FwdMenu_Authorship">Sender name</string>
     <string name="CG_FwdMenu_Captions">Captions</string>
@@ -110,12 +109,9 @@
     <string name="CG_SearchFilter_Photos">Photos</string>
     <string name="CG_SearchFilter_Videos">Videos</string>
     <string name="CG_SearchFilter_VoiceMessages">Voice messages</string>
-    <string name="CG_SearchFilter_VideoMessages">Video messages</string>
     <string name="CG_SearchFilter_Files">Files/Documents</string>
-    <string name="CG_SearchFilter_Music">Music</string>
     <string name="CG_SearchFilter_GIFs">GIFs</string>
     <string name="CG_SearchFilter_Geolocation">Geolocation</string>
-    <string name="CG_SearchFilter_Contacts">Contacts</string>
     <string name="CG_SearchFilter_MyMentions">My mentions</string>
     <!--Search filter-->
     <!--Chats screen-->
@@ -142,6 +138,8 @@
     <string name="CG_CopyReportDetails">Copy Report Details</string>
     <string name="CG_ReportDetailsCopied">Report details copied to clipboard.</string>
     <string name="CG_TranslationLanguage">Translation Language</string>
+    <string name="CG_ReplyDirectly">Reply privately</string>
+    <string name="CG_ReplyWithTimecode">Reply with timecode</string>
     <string name="CG_CopyPhoto">Copy photo</string>
     <string name="CG_CopyPhotoAsSticker">Copy photo as sticker</string>
     <string name="CG_SendPhotoAsSticker">Send as sticker</string>
@@ -196,7 +194,6 @@
     <string name="CGP_About_Project">Project</string>
     <string name="CGP_About_Website">Website</string>
     <string name="CGP_About_Credits">Based on Telegram for Android. Thanks to the authors of the forks whose code is used in Cherrygram.</string>
-    <string name="CGP_About_Community">Community</string>
     <string name="CGP_Source">Source code</string>
     <string name="CGP_Crowdin">Help with translation</string>
 
@@ -238,7 +235,7 @@
     <string name="AP_IconReplacements">Icon pack</string>
     <string name="AP_Old_Notification_Icon">Default notification icon (Telegram)</string>
     <string name="AP_Tablet_Mode">Tablet mode</string>
-    <string name="AP_ChangeIcon_Cherry_NY">New Year</string>
+    <string name="AP_ChangeIcon_Cherry_Snowfall">Snowfall</string>
     <string name="AP_ChangeIcon_Dark">Dark</string>
     <string name="AP_ChangeIcon_White">White</string>
     <string name="AP_ChangeIcon_Bra" translatable="false">Bra</string>
@@ -282,6 +279,7 @@
     <string name="CG_NewProfileDesign_Desc">The profile color fills the whole screen, and cards, text and icons adapt to it.</string>
     <string name="CP_RoundProfileActions">Round profile buttons</string>
     <string name="CP_RoundProfileActions_Desc">Show the buttons under the name as circles with a label below, like on iOS.</string>
+    <string name="CP_SharedMediaTabs_Header">Shared media layout</string>
     <string name="CP_HideStories">Hide Stories (locally)</string>
     <string name="CP_HideStories_Desc">Stories will disappear from your chats list and from profiles.</string>
     <string name="CP_ArchiveStories">Archive stories</string>
@@ -326,7 +324,7 @@
 
     <!--Chats Preferences-->
     <string name="CP_AutoQuoteReplies">Quote replies</string>
-    <string name="CP_AutoQuoteReplies_Desc">Send a quote with the text of the entire message instead of a normal reply. Does not work in topics.</string>
+    <string name="CP_AutoQuoteReplies_Desc">Send a quote with the text of the entire message instead of a normal reply.</string>
     <string name="CP_WideMessagesLayout">Wide message layout</string>
     <string name="CP_WideMessagesLayout_Desc">Expands message bubbles in channels. The Direct Share button will be hidden near wide messages while this option is enabled.</string>
     <string name="CP_TimeOnStick">Hide time on stickers in chat</string>
@@ -368,6 +366,8 @@
     <string name="CP_BottomBar">Bottom bar</string>
     <string name="CP_iOSMessageInputField">iOS-styled message input field</string>
     <string name="CP_iOSMessageInputField_Desc">Moves the attachment icon to the left and splits buttons into separate bubbles.</string>
+    <string name="CP_OldChannelBottomBar">Old channel bottom bar</string>
+    <string name="CP_OldChannelBottomBar_Desc">Join / Mute button instead of the News menu. Add to News and Remove from News will be in the chat\'s ⋮ menu</string>
     <string name="CP_HideMuteUnmuteButton">Hide bottom bar in channels</string>
     <string name="CP_HideKbdOnScroll">Scroll intensity to hide keyboard</string>
     <string name="CP_HideSendAsChannel">Hide \"Send as channel\"</string>
@@ -393,6 +393,13 @@
     <string name="CP_GeminiAI_ExtractText">Extract Text (OCR)</string>
     <string name="CP_GeminiAI_Summarize">Summarize</string>
     <string name="CP_GeminiAI_VoiceTranscriptionProvider">Voice transcription provider</string>
+    <string name="CP_GeminiAI_Proxy_Mode">Proxy mode</string>
+    <string name="CP_GeminiAI_Proxy_Telegram">Telegram proxy</string>
+    <string name="CP_GeminiAI_Proxy_Custom">Custom proxy</string>
+    <string name="CP_GeminiAI_Proxy_Type">Proxy type</string>
+    <string name="CP_GeminiAI_Proxy_Desc">Applies to all Gemini requests. The Telegram proxy is used only if it is enabled and is a SOCKS5 proxy, MTProto proxies can\'t carry these requests.</string>
+    <string name="CP_GeminiAI_Base_URL">Base URL</string>
+    <string name="CP_GeminiAI_Base_URL_Desc">Address of a mirror or reverse proxy used instead of generativelanguage.googleapis.com. Leave empty to use the official one.</string>
 
     <string name="CP_Header_Record">Media</string>
     <string name="CP_Messages_Size">Messages bubble size</string>
@@ -448,6 +455,8 @@
     <string name="CP_PlayVideo_Desc">When you press the volume button, any video on the screen in chat will be played</string>
     <string name="CP_AutoPauseVideo">Auto pause video</string>
     <string name="CP_AutoPauseVideo_Desc">When locking the screen or switching to the background</string>
+    <string name="CP_MaxVideoQuality">Maximum video quality</string>
+    <string name="CP_MaxVideoQuality_Desc">Always play videos in the highest available quality instead of Auto</string>
     <string name="CP_DisableVibration">Disable vibration</string>
     <string name="CP_OpenLinksInIV">Open links in Instant View</string>
     <string name="CP_VideoSeekDuration">Double-tap to seek video (seconds)</string>
@@ -461,7 +470,6 @@
     <!--Camera Preferences-->
     <string name="CP_Category_Camera">Camera</string>
     <string name="CP_CameraType">Camera Type</string>
-    <string name="CP_NewEncoder">New camera engine</string>
     <string name="CP_CameraUW">Start from UW</string>
     <string name="CP_CameraUW_Desc">Recording of video messages will start from Ultra Wide camera (if your device\'s API supports it)</string>
     <string name="CP_CameraDualCamera">Dual camera</string>
@@ -475,7 +483,18 @@
     <string name="CP_FaceDetection">Face detection</string>
     <string name="CP_BokehEffect">Bokeh effect</string>
     <string name="CP_CameraQuality">Camera Quality</string>
-    <string name="CP_CameraTypeSystem">System</string>
+    <string name="CP_CameraInfo">Camera capabilities</string>
+    <string name="CP_CameraInfo_Desc">What your phone reports about its cameras. This is not a guarantee that every combination will record.</string>
+    <string name="CP_CameraInfo_Back">Rear camera</string>
+    <string name="CP_CameraInfo_Front">Front camera</string>
+    <string name="CP_CameraInfo_External">External camera</string>
+    <string name="CP_CameraInfo_Flash">Flash</string>
+    <string name="CP_CameraInfo_Zoom">Zoom</string>
+    <string name="CP_CameraInfo_FocalLength">Focal length</string>
+    <string name="CP_CameraInfo_Lenses">Physical lenses</string>
+    <string name="CP_CameraInfo_Sizes">Resolutions and max FPS</string>
+    <string name="CP_CameraInfo_DeclaredFps">Declared FPS</string>
+    <string name="CP_CameraInfo_FpsNote">Max FPS is the speed of the stream itself. * means it is higher than the declared FPS. Some phones record 60 FPS even though they do not declare it, so try it.</string>
 
     <string name="CP_CameraAspectRatio">Camera aspect ratio</string>
     <string name="CP_CenterCameraControlButtons">Center control buttons</string>

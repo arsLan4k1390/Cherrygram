@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences.folders;
@@ -38,6 +41,7 @@ import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
 import uz.unnarsx.cherrygram.preferences.BaseCGPreferencesEntry;
 import uz.unnarsx.cherrygram.preferences.folders.cells.FoldersPreviewCell;
 import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
+import uz.unnarsx.cherrygram.premium.PremiumLicense;
 
 public class FoldersPreferencesEntry extends BaseCGPreferencesEntry {
 
@@ -101,7 +105,7 @@ public class FoldersPreferencesEntry extends BaseCGPreferencesEntry {
                 .slug("folderNameInHeader")
         );
         items.add(SettingsHelper.asSwitchCG(foldersAtBottomRow, applyProSpan(getString(R.string.AP_FoldersAtBottom), getResourceProvider()))
-                .setChecked(CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom()).setLocked(!DonatesManager.INSTANCE.didUserDonateForFeature())
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom()).setLocked(!PremiumLicense.isFeatureUnlocked(PremiumLicense.FEATURE_FOLDERS_AT_BOTTOM))
                 .slug("foldersAtBottom")
         );
         items.add(UItem.asShadow(null));
@@ -183,17 +187,20 @@ public class FoldersPreferencesEntry extends BaseCGPreferencesEntry {
 
             getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
         } else if (item.id == foldersAtBottomRow) {
-            if (!DonatesManager.INSTANCE.didUserDonateForFeature()) {
+            if (!PremiumLicense.isFeatureUnlocked(PremiumLicense.FEATURE_FOLDERS_AT_BOTTOM)) {
                 AndroidUtilities.shakeViewSpring(view);
                 BotWebViewVibrationEffect.APP_ERROR.vibrate();
                 showDonateBulletin();
                 return;
             }
+            DonatesManager.INSTANCE.syncFeatureUsage(4);
 
             CherrygramAppearanceConfig.INSTANCE.setFoldersAtBottom(!CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom());
 
-            showRestartBulletin();
+            if (parentLayout != null) parentLayout.rebuildAllFragmentViews(false, false);
+
+            getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
         } else if (item.id == telegramFoldersSettings) {
             presentFragment(new FiltersSetupActivity());
         }

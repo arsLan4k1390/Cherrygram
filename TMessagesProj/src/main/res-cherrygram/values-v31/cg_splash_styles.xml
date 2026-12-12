@@ -22,6 +22,14 @@
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated_cherry</item>
     </style>
 
+    <style name="Theme.CG.Splash.Cherry_NY.Light" parent="Theme.CG.Splash.Base.Light">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated_cherry_ny</item>
+    </style>
+
+    <style name="Theme.CG.Splash.Cherry_NY.Night" parent="Theme.CG.Splash.Base.Night">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated_cherry_ny</item>
+    </style>
+
     <style name="Theme.CG.Splash.Dark.Light" parent="Theme.CG.Splash.Base.Light">
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated_dark</item>
     </style>

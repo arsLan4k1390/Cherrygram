@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.chats.helpers;
@@ -720,13 +723,13 @@ public class ChatsHelper extends BaseController {
         configStringKeys.add(getString(R.string.CG_SearchFilter_VoiceMessages));
         configValues.add(CherrygramChatsConfig.FILTER_VOICE_MESSAGES);
 
-        configStringKeys.add(getString(R.string.CG_SearchFilter_VideoMessages));
+        configStringKeys.add(getString(R.string.CP_Header_Videomessages));
         configValues.add(CherrygramChatsConfig.FILTER_VIDEO_MESSAGES);
 
         configStringKeys.add(getString(R.string.CG_SearchFilter_Files));
         configValues.add(CherrygramChatsConfig.FILTER_FILES);
 
-        configStringKeys.add(getString(R.string.CG_SearchFilter_Music));
+        configStringKeys.add(getString(R.string.Music));
         configValues.add(CherrygramChatsConfig.FILTER_MUSIC);
 
         configStringKeys.add(getString(R.string.CG_SearchFilter_GIFs));
@@ -735,7 +738,7 @@ public class ChatsHelper extends BaseController {
         configStringKeys.add(getString(R.string.CG_SearchFilter_Geolocation));
         configValues.add(CherrygramChatsConfig.FILTER_GEO);
 
-        configStringKeys.add(getString(R.string.CG_SearchFilter_Contacts));
+        configStringKeys.add(getString(R.string.Contacts));
         configValues.add(CherrygramChatsConfig.FILTER_CONTACTS);
 
         configStringKeys.add(getString(R.string.CG_SearchFilter_MyMentions));
@@ -744,8 +747,7 @@ public class ChatsHelper extends BaseController {
         PopupHelper.show(configStringKeys, getString(R.string.CG_SearchFilter), configValues.indexOf(CherrygramChatsConfig.INSTANCE.getMessagesSearchFilter()), chatActivity.getContext(), i -> {
             CherrygramChatsConfig.INSTANCE.setMessagesSearchFilter(configValues.get(i));
 
-            chatActivity.openSearchWithText(null);
-            chatActivity.showMessagesSearchListView(true);
+            chatActivity.onSearchMessagesFilterChanged();
         }, chatActivity.getResourceProvider());
     }
 
@@ -828,6 +830,10 @@ public class ChatsHelper extends BaseController {
                 -messageObject.getDialogId(), MessageObject.getTopicId(currentAccount, messageObject.messageOwner, true)
         );
         return topic != null;
+    }
+
+    public boolean isTopicRootMessage(MessageObject messageObject) {
+        return messageObject.isTopicMainMessage || messageObject.messageOwner.action instanceof TLRPC.TL_messageActionTopicCreate;
     }
 
 }

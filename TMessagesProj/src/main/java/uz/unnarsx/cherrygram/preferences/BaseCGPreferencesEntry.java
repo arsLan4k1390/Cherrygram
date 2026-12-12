@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences;
@@ -15,7 +18,6 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -32,7 +34,6 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
-import org.telegram.ui.ActionBar.BackDrawable;
 import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.SimpleActionBar;
 import org.telegram.ui.ActionBar.Theme;
@@ -51,7 +52,6 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 import uz.unnarsx.cherrygram.core.CherrygramLogger;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.core.ui.CGBulletinCreator;
 
@@ -64,6 +64,11 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
     protected View actionBarFadeView;
     protected FrameLayout actionBarContainer;
     protected ActionBarMenuItem searchItem;
+
+    @Override
+    protected boolean useSimpleActionBar() {
+        return true;
+    }
 
     @Override
     public View createView(Context context) {
@@ -131,13 +136,26 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
     }
 
     protected boolean isSearchFieldVisible() {
+        if (simpleActionBar != null && simpleActionBar.isSearchFieldVisible()) {
+            return true;
+        }
         return searchItem != null && searchItem.isSearchFieldVisible2();
     }
 
     @Override
     public boolean onBackPressed(boolean invoked) {
+        if (simpleActionBar != null && simpleActionBar.hasBackAction()) {
+            if (invoked) simpleActionBar.onBackPressed();
+            return false;
+        }
         if (isSearchFieldVisible()) {
-            if (invoked && actionBar != null) actionBar.closeSearchField();
+            if (invoked) {
+                if (simpleActionBar != null) {
+                    simpleActionBar.closeSearchField();
+                } else if (actionBar != null) {
+                    actionBar.closeSearchField();
+                }
+            }
             return false;
         }
         return super.onBackPressed(invoked);
@@ -231,30 +249,6 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
     @Override
     public Theme.ResourcesProvider getResourceProvider() {
         return resourcesProvider;
-    }
-
-    @Override
-    public ActionBar createActionBar(Context context) {
-        var actionBar = super.createActionBar(context);
-        actionBar.setBackgroundColor(Color.TRANSPARENT);
-        actionBar.setAddToContainer(false);
-        actionBar.setUseContainerForTitles();
-        actionBar.setOccupyStatusBar(true);
-        actionBar.setTitle(getTitle(), null, true);
-        actionBar.setTitleColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-        actionBar.setItemsColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), false);
-        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
-            @Override
-            public void onItemClick(int id) {
-                if (id == -1) {
-                    finishFragment();
-                }
-            }
-        });
-        BackDrawable backDrawable = new BackDrawable(false);
-        backDrawable.setShowStick(!CherrygramAppearanceConfig.INSTANCE.getCenterTitle());
-        actionBar.setBackButtonDrawable(backDrawable);
-        return actionBar;
     }
 
     protected View getHeader() {

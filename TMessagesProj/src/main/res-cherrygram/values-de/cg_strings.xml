@@ -45,7 +45,6 @@
     <string name="CG_ToSaved">Nachricht speichern</string>
     <string name="CG_CreateMention">Erwähnung erstellen</string>
     <string name="CG_CreateCode">Code erstellen</string>
-    <string name="CG_CreateCodeLanguage">Sprache</string>
     <string name="CG_Without_Authorship">Ohne Autorschaft</string>
     <!--Search filter-->
     <string name="CG_SearchFilter">Suchergebnisse filtern</string>
@@ -53,12 +52,9 @@
     <string name="CG_SearchFilter_Photos">Bilder</string>
     <string name="CG_SearchFilter_Videos">Videos</string>
     <string name="CG_SearchFilter_VoiceMessages">Sprachnachrichten</string>
-    <string name="CG_SearchFilter_VideoMessages">Videonachrichten</string>
     <string name="CG_SearchFilter_Files">Dateien/Dokumente</string>
-    <string name="CG_SearchFilter_Music">Musik</string>
     <string name="CG_SearchFilter_GIFs">GIFs</string>
     <string name="CG_SearchFilter_Geolocation">Standort</string>
-    <string name="CG_SearchFilter_Contacts">Kontakte</string>
     <string name="CG_SearchFilter_MyMentions">Meine Erwähnungen</string>
     <!--Search filter-->
     <!--Chats screen-->
@@ -107,7 +103,6 @@
     <string name="AP_Header_Appearance">Erscheinungsbild</string>
     <string name="AP_IconReplacements">Icon-Ersetzungen</string>
     <string name="AP_Old_Notification_Icon">Standard-Benachrichtigungssymbol (Telegram)</string>
-    <string name="AP_ChangeIcon_Cherry_NY">Neujahr</string>
     <string name="AP_ChangeIcon_Dark">Dunkel</string>
     <string name="AP_ChangeIcon_White">Weiß</string>
     <string name="AP_ChangeIcon_Laguna">Laguna</string>
@@ -198,7 +193,6 @@
     <string name="CP_CameraDualCamera">Dual-Kamera</string>
     <string name="CP_CameraDualCamera_Desc">Erfasst Videonachrichten auf beiden Kameras zum schnelleren Umschalten zwischen Kameras während der Aufnahme. Verbraucht mehr Akku.</string>
     <string name="CP_CameraQuality">Kamera-Qualität</string>
-    <string name="CP_CameraTypeSystem">System</string>
     <string name="CP_CameraAspectRatio">Kamera-Seitenverhältnis</string>
     <string name="CP_RearCam">Hintere Kamera verwenden</string>
     <string name="CP_RearCam_Desc">Anstelle der Frontkamera für Video-Nachrichten</string>

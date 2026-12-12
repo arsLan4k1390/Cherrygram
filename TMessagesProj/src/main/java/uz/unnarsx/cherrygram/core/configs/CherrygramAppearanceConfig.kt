@@ -1,10 +1,13 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.core.configs
@@ -32,11 +35,14 @@ object CherrygramAppearanceConfig {
     /** Header start */
     var centerTitle by sharedPreferences.boolean("AP_CenterTitle", true)
     var hideSearchFiled by sharedPreferences.boolean("AP_HideSearchField", true)
-    var drawSnowInActionBar by sharedPreferences.boolean("AP_DrawSnowInActionBar", false && SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE)
+    var drawSnowInActionBar by sharedPreferences.boolean("AP_DrawSnowInActionBar2026", true)
     /** Header finish */
 
     /** Appearance start */
     var iconBasedSplash by sharedPreferences.boolean("AP_IconBasedSplash", false)
+
+    var appIconSeason by sharedPreferences.string("AP_AppIconSeason", "")
+    var appIconBeforeSeason by sharedPreferences.string("AP_AppIconBeforeSeason", "")
 
     const val ICON_REPLACE_NONE = 0
     const val ICON_REPLACE_SOLAR = 1
@@ -92,6 +98,7 @@ object CherrygramAppearanceConfig {
     var replyBackgroundEmoji by sharedPreferences.boolean("CP_ReplyBackgroundEmoji", SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE)
     var profileHidePhoneNumber by sharedPreferences.boolean("CP_ProfileHidePhoneNumber", true)
     var profileChannelPreview by sharedPreferences.boolean("CP_ProfileChannelPreview", true)
+    var sharedMediaTabsOrder by sharedPreferences.string("AP_SharedMediaTabsOrder", "")
 
     const val ID_DC_NONE = 0
     const val ID_DC = 1
@@ -102,8 +109,11 @@ object CherrygramAppearanceConfig {
     var profileBusinessPreview by sharedPreferences.boolean("CP_ProfileBusinessPreview", true)
     var profileBackgroundColor by sharedPreferences.boolean("CP_ProfileBackgroundColor", SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE)
     var profileBackgroundEmoji by sharedPreferences.boolean("CP_ProfileBackgroundEmoji", SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE)
-    var newProfileDesign by sharedPreferences.boolean("AP_NewProfileDesign", true)
-    var roundProfileActions by sharedPreferences.boolean("AP_RoundProfileActions", newProfileDesign)
+    const val PROFILE_DESIGN_DISABLED = 0
+    const val PROFILE_DESIGN_CHERRYGRAM = 1
+    const val PROFILE_DESIGN_TELEGRAM = 2
+    var profileDesign by sharedPreferences.int("AP_ProfileDesign", PROFILE_DESIGN_CHERRYGRAM)
+    var roundProfileActions by sharedPreferences.boolean("AP_RoundProfileActions", profileDesign == PROFILE_DESIGN_CHERRYGRAM)
     /** Messages and profiles finish */
 
     /** Drawer items start */

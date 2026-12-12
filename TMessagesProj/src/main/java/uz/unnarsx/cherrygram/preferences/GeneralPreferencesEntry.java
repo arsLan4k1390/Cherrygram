@@ -1,17 +1,18 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.preferences;
 
 import static org.telegram.messenger.LocaleController.getString;
-
-import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyNewSpan;
 
 import android.content.Intent;
 import android.os.Build;
@@ -86,7 +87,7 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(getString(R.string.LiteMode)));
-        items.add(UItem.asButton(animationsRow, applyNewSpan(getString(R.string.EP_NavigationAnimation)), getAnimationValue())
+        items.add(UItem.asButton(animationsRow, getString(R.string.EP_NavigationAnimation), getAnimationValue())
                 .slug("navigation")
         );
         if (CherrygramCoreConfig.INSTANCE.getNavigationAnimation() == CherrygramCoreConfig.ANIMATION_SPRING) {
@@ -142,6 +143,7 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
                             getString(R.string.CG_IgnoreMentionsAutoReadDesc)
                     )
                     .setChecked(CherrygramCoreConfig.INSTANCE.getIgnoreMentionsMarkAsRead())
+                    .slug("ignoreMentionsAutoRead")
             );
         }
 
@@ -228,7 +230,7 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
             configStringKeys.add(getString(R.string.EP_NavigationAnimationSpring));
             configValues.add(CherrygramCoreConfig.ANIMATION_SPRING);
 
-            configStringKeys.add(applyNewSpan(getString(R.string.EP_NavigationAnimationPE)));
+            configStringKeys.add(getString(R.string.EP_NavigationAnimationPE));
             configValues.add(CherrygramCoreConfig.ANIMATION_PIXEL);
 
             PopupHelper.show(configStringKeys, getString(R.string.EP_NavigationAnimation), configValues.indexOf(CherrygramCoreConfig.INSTANCE.getNavigationAnimation()), getContext(), i -> {

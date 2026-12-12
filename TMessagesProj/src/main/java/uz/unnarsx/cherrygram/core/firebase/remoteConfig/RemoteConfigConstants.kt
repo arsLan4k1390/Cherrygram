@@ -1,20 +1,18 @@
 /**
  * This is the source code of Cherrygram for Android.
- * It is licensed under GNU GPL v. 2 or later.
- * You should have received a copy of the license in this archive (see LICENSE).
- * Please, be respectful and credit the original author if you use this code.
+ *
+ * We do not and cannot prevent the use of our code,
+ * but be respectful and credit the original author.
  *
  * Copyright github.com/arsLan4k1390, 2022-2026.
+ *
+ * Licensed under the GNU GPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package uz.unnarsx.cherrygram.core.firebase.remoteConfig
 
 object RemoteConfigConstants {
-
-    /** Card numbers start */
-    const val humo_card_number = "humo_card_number"
-    const val tbank_card_number = "tbank_card_number"
-    /** Card numbers finish */
 
     /** SafeStars start */
     const val allow_use_safestars = "allow_use_safestars"
@@ -53,7 +51,6 @@ object RemoteConfigConstants {
     const val allow_commands_listener = "allow_commands_listener"
 
     const val use_braille_spoiler = "use_braille_spoiler"
-    const val videomessages_resolution = "videomessages_resolution"
 
     const val min_cherry_version = "min_cherry_version"
     const val min_cherry_version_gp = "min_cherry_version_gp"

@@ -45,7 +45,6 @@
     <string name="CG_ToSaved">Захаваць паведамленне</string>
     <string name="CG_CreateMention">Стварыць згадку</string>
     <string name="CG_CreateCode">Стварыць код</string>
-    <string name="CG_CreateCodeLanguage">Мова</string>
     <string name="CG_Without_Authorship">Без аўтарства</string>
     <!--Location screen-->
     <string name="CG_LocationPermission">Cherrygram патрабуецца ваша месцазнаходжанне, каб вы маглі дзяліцца ёй з сябрамі. У вас запытаюць доступ да месцазнаходжання (калі вы выкарыстоўваеце праграму).</string>
@@ -57,12 +56,9 @@
     <string name="CG_SearchFilter_Photos">Фота</string>
     <string name="CG_SearchFilter_Videos">Відэа</string>
     <string name="CG_SearchFilter_VoiceMessages">Галасавыя паведамленні</string>
-    <string name="CG_SearchFilter_VideoMessages">Відэапаведамленні</string>
     <string name="CG_SearchFilter_Files">Файлы/Дакументы</string>
-    <string name="CG_SearchFilter_Music">Музыка</string>
     <string name="CG_SearchFilter_GIFs">GIF</string>
     <string name="CG_SearchFilter_Geolocation">Геалакацыя</string>
-    <string name="CG_SearchFilter_Contacts">Кантакты</string>
     <string name="CG_SearchFilter_MyMentions">Мае згадванні</string>
     <!--Search filter-->
     <!--Chats screen-->
@@ -111,7 +107,6 @@
     <string name="AP_Header_Appearance">Знешні выгляд</string>
     <string name="AP_IconReplacements">Змена іконак</string>
     <string name="AP_Old_Notification_Icon">Стандартна іконка паведамленняў (Telegram)</string>
-    <string name="AP_ChangeIcon_Cherry_NY">Навагодняя</string>
     <string name="AP_ChangeIcon_Dark">Цёмны</string>
     <string name="AP_ChangeIcon_White">Белая</string>
     <string name="AP_ChangeIcon_Laguna">Лагуна</string>
@@ -202,7 +197,6 @@
     <string name="CP_CameraDualCamera">Двайная камера</string>
     <string name="CP_CameraDualCamera_Desc">Запісвае відэа на абодзьвух камерах для хутчэйшага пераключэння. Выкарыстоўвае больш зараду.</string>
     <string name="CP_CameraQuality">Якасць камеры</string>
-    <string name="CP_CameraTypeSystem">Сістэмная</string>
     <string name="CP_CameraAspectRatio">Суадносіны бакоў камеры</string>
     <string name="CP_RearCam">Выкарыстоўваць заднюю камеру</string>
     <string name="CP_RearCam_Desc">Заміж франтальнай камеры пры запісе відэапаведамленняў</string>

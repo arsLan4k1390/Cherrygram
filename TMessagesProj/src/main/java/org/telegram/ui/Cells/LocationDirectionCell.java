@@ -95,7 +95,6 @@ public class LocationDirectionCell extends FrameLayout implements Theme.Colorabl
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-            // two buttons side by side with a gap of 8dp between them
             final int childWidth = (MeasureSpec.getSize(widthMeasureSpec) - AndroidUtilities.dp(8)) / 2;
             for (int i = 0; i < getChildCount(); i++) {
                 getChildAt(i).measure(

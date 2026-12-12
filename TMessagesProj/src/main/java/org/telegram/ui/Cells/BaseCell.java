@@ -28,9 +28,8 @@ import androidx.annotation.Nullable;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
-import org.telegram.ui.Components.SizeNotifierFrameLayout;
 
-public abstract class BaseCell extends ViewGroup implements SizeNotifierFrameLayout.IViewWithInvalidateCallback {
+public abstract class BaseCell extends ViewGroup {
 
     private final class CheckForTap implements Runnable {
         public void run() {
@@ -138,20 +137,8 @@ public abstract class BaseCell extends ViewGroup implements SizeNotifierFrameLay
         return getWidth();
     }
 
-    protected Runnable invalidateCallback;
-    @Override
-    public void listenInvalidate(Runnable callback) {
-        invalidateCallback = callback;
-    }
-
+    /** Redraws the cell past the subclass invalidate() guards; spoiler animation ticks rely on it. */
     public void invalidateLite() {
-        super.invalidate();
-    }
-    @Override
-    public void invalidate() {
-        if (invalidateCallback != null) {
-            invalidateCallback.run();
-        }
         super.invalidate();
     }
 

@@ -243,7 +243,7 @@ public class GroupCreateActivity extends BaseFragment implements NotificationCen
         if (isAlwaysShare || isNeverShare || addToGroup) {
             maxCount = 0;
         } else if (isCall) {
-            maxCount = getMessagesController().conferenceCallSizeLimit - 1;
+            maxCount = getMessagesController().config.conferenceCallSizeLimit.get() - 1;
         } else {
             maxCount = chatType == ChatObject.CHAT_TYPE_CHAT ? getMessagesController().maxMegagroupCount : getMessagesController().maxBroadcastCount;
         }
@@ -768,7 +768,7 @@ public class GroupCreateActivity extends BaseFragment implements NotificationCen
 
     private void drawBlurRect(Canvas canvas, RectF rect, Paint paint) {
         canvas.drawRect(rect, paint);
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null) {
+        if (!SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null) {
             return;
         }
 
