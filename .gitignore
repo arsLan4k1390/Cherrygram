@@ -12,7 +12,6 @@ TMessagesProj/jni/security
 /TMessagesProj/src/main/java/uz/unnarsx/cherrygram/camera/CameraXDualSource.java
 /TMessagesProj/src/main/java/uz/unnarsx/cherrygram/camera/CherryZoomSliderView.java
 /TMessagesProj/src/main/java/uz/unnarsx/cherrygram/camera/roundvideo/VideoMessagesHelper.java
-/TMessagesProj/src/main/java/uz/unnarsx/cherrygram/camera/roundvideo/InstantCameraSwitchTransition.java
 /TMessagesProj/src/main/java/uz/unnarsx/cherrygram/chats/filters/MessagesFilterHelper.kt
 /TMessagesProj/src/main/java/uz/unnarsx/cherrygram/chats/ui/
 /TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core/ui/folders/FoldersHelper.kt
