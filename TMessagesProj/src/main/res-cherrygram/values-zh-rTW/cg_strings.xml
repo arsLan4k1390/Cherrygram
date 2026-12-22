@@ -25,11 +25,11 @@
     <string name="CG_AddAccountWarning">同時使用5個或更多帳號可能會導致系統不穩定，特別是在低階裝置上（包括可能發生啟動時當機的情況）。\n\n請自行承擔風險。**Cherrygram 對您帳號的任何存取權限損失概不負責**。</string>
     <!--Sign in screen-->
     <!--Last seen status-->
-    <string name="CG_LastSeenNow">最后上线于刚才</string>
-    <string name="CG_LastSeenMinutes_one">最后上线于 %1$d 分钟前</string>
-    <string name="CG_LastSeenMinutes_few">最后上线于 %1$d 分钟前</string>
-    <string name="CG_LastSeenMinutes_many">最后上线于 %1$d 分钟前</string>
-    <string name="CG_LastSeenMinutes_other">最后上线于 %1$d 分钟前</string>
+    <string name="CG_LastSeenNow">最後上線於剛剛</string>
+    <string name="CG_LastSeenMinutes_one">最後上線於 %1$d 分鐘前</string>
+    <string name="CG_LastSeenMinutes_few">最後上線於 %1$d 分鐘前</string>
+    <string name="CG_LastSeenMinutes_many">最後上線於 %1$d 分鐘前</string>
+    <string name="CG_LastSeenMinutes_other">最後上線於 %1$d 分鐘前</string>
     <string name="CG_LastSeenHours_one">最後上線於 %1$d 小時之前</string>
     <string name="CG_LastSeenHours_few">最後上線於 %1$d 小時之前</string>
     <string name="CG_LastSeenHours_many">最後上線於 %1$d 小時之前</string>
@@ -114,9 +114,12 @@
     <string name="CG_CopyReportDetails">複製崩潰錯誤訊息</string>
     <string name="CG_ReportDetailsCopied">崩潰錯誤訊息已複製至剪貼簿</string>
     <string name="CG_TranslationLanguage">翻譯語言</string>
+    <string name="CG_ReplyDirectly">私下回覆</string>
+    <string name="CG_ReplyWithTimecode">帶時間碼回覆</string>
     <string name="CG_CopyPhoto">複製圖片</string>
     <string name="CG_CopyPhotoAsSticker">將圖片複製為貼圖</string>
     <string name="CG_SendPhotoAsSticker">作為貼圖傳送</string>
+    <string name="CG_SendAsRoundVideo">以影片訊息傳送</string>
     <string name="CG_EnableMotionPhotos">啟用動態照片</string>
     <string name="CG_DisableMotionPhotos">停用動態照片</string>
     <string name="CG_PhotoCopied">圖片已複製至剪貼簿</string>
@@ -159,13 +162,16 @@
     <string name="CGP_ToBetaChannel">測試版</string>
     <string name="CGP_ToChat">一般對話</string>
     <string name="CGP_ToOfftopicChat">離題對話</string>
+    <string name="CGP_About_Project">專案</string>
+    <string name="CGP_About_Website">網站</string>
+    <string name="CGP_About_Credits">基於 Telegram for Android。感謝 Cherrygram 中所用程式碼的各個分支作者。</string>
     <string name="CGP_Source">開放原始碼</string>
     <string name="CGP_Crowdin">協助翻譯</string>
     <string name="CGP_General_Desc">與特定部分無關的主要應用程式設定和功能</string>
     <string name="CGP_Appearance_Desc">應用程式外觀與介面自訂</string>
     <string name="CGP_Folders_Desc">資料夾外觀設定、佈局自訂，以及將資料夾列移至底部</string>
     <string name="CGP_BottomTabs_Desc">自訂、整理及重新排列主畫面底部的標籤頁</string>
-    <string name="CGP_MessagesProfiles_Desc">顯示 Premium 表情符號、ID/DC 資訊，以及額外的個人資料/訊息元素</string>
+    <string name="CGP_MessagesProfiles_Desc">顯示 Premium 表情符號、ID/DC 資訊，以及額外的個人檔案元素</string>
     <string name="CGP_Chats_Desc">聊天介面與訊息設定</string>
     <string name="CGP_Messages_Desc">訊息設定、操作選單、外觀與互動</string>
     <string name="CGP_MessagesFilter_Desc">訊息過濾與垃圾訊息防護</string>
@@ -194,6 +200,7 @@
     <string name="AP_IconReplacements">圖示包</string>
     <string name="AP_Old_Notification_Icon">預設通知圖示 (Telegram)</string>
     <string name="AP_Tablet_Mode">平板模式</string>
+    <string name="AP_ChangeIcon_Cherry_Snowfall">飄雪</string>
     <string name="AP_ChangeIcon_Dark">深色</string>
     <string name="AP_ChangeIcon_White">白色</string>
     <string name="AP_ChangeIcon_Laguna">Laguna</string>
@@ -201,6 +208,9 @@
     <string name="AP_ChangeIcon_Lavanda">薰衣草</string>
     <string name="AP_ChangeIcon_Sunset">日落</string>
     <string name="AP_ChangeIcon_Sunrise">日出</string>
+    <string name="AP_ChangeIcon_Palms">棕櫚</string>
+    <string name="AP_AppIcon_Hint">點擊圖示即可預覽。只有點擊 \"套用\" 後圖示才會變更。</string>
+    <string name="AP_AppIcon_Current_Desc">此圖示已在使用中。</string>
     <string name="AP_IconReplacement_Solar">由 @Design480 設計的 Solar 圖示</string>
     <string name="AP_OneUI_Switch_Style">OneUI 開關風格</string>
     <string name="AP_SystemEmoji">系統表情符號</string>
@@ -212,9 +222,9 @@
     <string name="AP_CenterTitle_AdaptiveWidth">自適應氣泡寬度</string>
     <string name="AP_HideSearchBar">隱藏對話中的搜尋列</string>
     <string name="AP_DisableDividers">停用分隔線</string>
+    <string name="AP_IOSSections">iOS 風格區塊</string>
     <string name="AP_SystemFonts">系統字型</string>
     <string name="CP_Snowflakes_Header">雪花效果</string>
-    <string name="CP_ProfileReplyBackground">訊息和個人檔案</string>
     <string name="CP_CustomizeProfile">自訂個人檔案</string>
     <string name="CP_ProfileHidePhoneNumbers">隱藏電話號碼</string>
     <string name="CP_ProfileChannelPreview">個人頻道</string>
@@ -228,6 +238,9 @@
     <string name="CP_ReplyBackgroundEmoji">回覆和連結預覽中的表情</string>
     <string name="CG_NewProfileDesign">全新個人檔案設計</string>
     <string name="CG_NewProfileDesign_Desc">個人檔案顏色會填滿整個螢幕，而卡片、文字和圖示都會隨之調整。</string>
+    <string name="CP_RoundProfileActions">圓形個人資料按鈕</string>
+    <string name="CP_RoundProfileActions_Desc">像 iOS 一樣，將名稱下方的按鈕顯示為圓形，並在下方顯示標籤。</string>
+    <string name="CP_SharedMediaTabs_Header">共享媒體分頁配置</string>
     <string name="CP_HideStories">隱藏限時動態（僅在本機）</string>
     <string name="CP_HideStories_Desc">限時動態將從您的對話清單和個人資料中消失。</string>
     <string name="CP_ArchiveStories">封存限時動態</string>
@@ -288,6 +301,25 @@
     <string name="CP_MessageMenuCompactLayout">緊湊型訊息選單</string>
     <string name="CP_MessageMenuCompactLayout_Desc">在訊息選單底部以更緊湊的佈局顯示主要的訊息操作。</string>
     <string name="CP_MessageMenuCompactLayout_Dot">對於具有長按功能的按鈕在其旁邊顯示圓點標記。</string>
+    <string name="CP_MsgMenuPreview_Message">你好！訊息選單就是這樣的 👋</string>
+    <string name="CP_MsgMenuPreview_ItemsMessage">你的選單將會是這樣</string>
+    <string name="CP_MsgMenuPreview_Tap">點擊訊息開啟選單</string>
+    <string name="CP_MsgMenuPreview_Hold">長按訊息開啟選單</string>
+    <string name="CP_MsgMenuPreview_LikeIt">喜歡嗎？</string>
+    <string name="CP_MsgMenuPro_Banner">使用方式</string>
+    <string name="CP_MsgMenuPro_BannerDesc">iOS 風格選單、長按開啟、精簡檢視</string>
+    <string name="CP_MsgMenuPro_BannerAction">觀看</string>
+    <string name="CP_MsgMenuPro_IosDesc">聊天背景變得模糊，訊息上移到中間，心情回應顯示在其上方，就像 iOS 版 Telegram 一樣。</string>
+    <string name="CP_MsgMenuPro_PressTitle">點擊或長按開啟</string>
+    <string name="CP_MsgMenuPro_PressDesc">點擊開啟選單，或長按訊息並在不放開手指的情況下滑動到某個操作。</string>
+    <string name="CP_MsgMenuPro_CompactDesc">主要操作會變成選單底部的一排圖示。長按帶圓點的圖示可執行第二個操作。</string>
+    <string name="CP_MsgMenuPro_SceneMessage">今晚見？ 🍒</string>
+    <string name="CP_MsgMenuPro_Try">在訊息上試試</string>
+    <string name="CP_MsgMenuPro_Support">支持專案</string>
+    <string name="CP_MsgMenuPro_SupportShort">支持</string>
+    <string name="CP_MsgMenuItems_PreviewHint">變更會立即顯示在預覽中。</string>
+    <string name="CP_MsgMenuItems_CompactHint">精簡選單已開啟: \"回覆\"、\"複製\"、\"轉傳\" 和 JSON 以圖示形式顯示在選單底部。</string>
+    <string name="CP_MsgMenuItems_ResetDone">選單項目已重設</string>
     <string name="CP_UnreadBadgeOnBackButton">顯示未讀對話數量</string>
     <string name="CP_UnreadBadgeOnBackButton_Desc">在已開啟的對話中顯示未讀訊息數量</string>
     <string name="CP_UnreadBadgeOnBackButton_IOS">iOS 風格的計數器</string>
@@ -304,6 +336,8 @@
     <string name="CP_BottomBar">底部列</string>
     <string name="CP_iOSMessageInputField">iOS 風格的訊息輸入欄位</string>
     <string name="CP_iOSMessageInputField_Desc">將附件圖示向左移動，並將按鈕拆分為獨立的氣泡。</string>
+    <string name="CP_OldChannelBottomBar">舊版頻道底部欄</string>
+    <string name="CP_OldChannelBottomBar_Desc">用 \"加入\" / \"靜音\" 按鈕取代新聞選單。\"新增到新聞\" 和 \"從新聞中移除\" 將位於聊天的 ⋮ 選單中</string>
     <string name="CP_HideMuteUnmuteButton">隱藏頻道底部工具列</string>
     <string name="CP_HideKbdOnScroll">滾動強度以隱藏鍵盤</string>
     <string name="CP_HideSendAsChannel">隱藏頻道身份傳送按鈕</string>
@@ -327,8 +361,22 @@
     <string name="CP_GeminiAI_ExtractText">提取文字 (OCR)</string>
     <string name="CP_GeminiAI_Summarize">摘要</string>
     <string name="CP_GeminiAI_VoiceTranscriptionProvider">Voice transcription provider</string>
+    <string name="CP_GeminiAI_Proxy_Mode">代理模式</string>
+    <string name="CP_GeminiAI_Proxy_Telegram">Telegram 代理</string>
+    <string name="CP_GeminiAI_Proxy_Custom">自訂代理</string>
+    <string name="CP_GeminiAI_Proxy_Type">代理類型</string>
+    <string name="CP_GeminiAI_Proxy_Desc">適用於所有 Gemini 請求。僅當 Telegram 代理已啟用且為 SOCKS5 時才會使用，MTProto 代理無法傳輸這些請求。</string>
+    <string name="CP_GeminiAI_Base_URL">基礎 URL</string>
+    <string name="CP_GeminiAI_Base_URL_Desc">用於取代 generativelanguage.googleapis.com 的鏡像或反向代理位址。留空則使用官方位址。</string>
     <string name="CP_Header_Record">多媒體</string>
     <string name="CP_Messages_Size">訊息對話框大小</string>
+    <string name="CP_MessageBubbles">訊息外觀</string>
+    <string name="CP_BubbleTail">氣泡尾巴</string>
+    <string name="CP_BubbleStroke">描邊</string>
+    <string name="CP_BubbleStroke_Desc">在訊息氣泡周圍繪製描邊</string>
+    <string name="CP_BubbleStroke_Info">在 \"自動\" 模式下，描邊顏色會跟隨目前主題的氣泡顏色。</string>
+    <string name="CP_BubbleStrokeColorIn">收到訊息的描邊顏色</string>
+    <string name="CP_BubbleStrokeColorOut">發出訊息的描邊顏色</string>
     <string name="CP_Message_Filtering">訊息過濾</string>
     <string name="CP_Message_Filtering_Filter">啟用過濾器</string>
     <string name="CP_Message_Filtering_Filter_Desc">當過濾器功能啟用時，收到的訊息中選定的字詞將自動以劇透效果隱藏，需手動點選字詞後才能顯示。</string>
@@ -363,8 +411,6 @@
     <string name="CP_Message_Filtering_Collapse_Desc">啟用功能後，訊息將自動折疊。您可以在訊息上按一下以展開內容。</string>
     <string name="CP_Message_Filtering_Transparent">訊息透明度</string>
     <string name="CP_Message_Filtering_Transparent_Desc">篩選後的訊息會變成透明，讓您能輕鬆區分它們。</string>
-    <string name="CP_Slider_MediaAmplifier">圖片與影片</string>
-    <string name="CP_Slider_MediaAmplifier_Hint">放大功能對於相簿（分組媒體）無效</string>
     <string name="CP_LargeVoiceMessages">自適應語音訊息長度</string>
     <string name="CP_LargeVoiceMessages_Desc">語音訊息氣泡的長度將取決於錄音時長，並會自動調整以適應螢幕寬度。</string>
     <string name="CP_RecordMultiMic">多個麥克風錄音</string>
@@ -378,6 +424,8 @@
     <string name="CP_PlayVideo_Desc">按下音量鍵時，播放當前介面任意影片</string>
     <string name="CP_AutoPauseVideo">自動暫停影片</string>
     <string name="CP_AutoPauseVideo_Desc">鎖定螢幕或切換至背景時</string>
+    <string name="CP_MaxVideoQuality">最高影片畫質</string>
+    <string name="CP_MaxVideoQuality_Desc">一律以可用的最高畫質播放影片，而不是 \"自動\"</string>
     <string name="CP_DisableVibration">停用全局震動</string>
     <string name="CP_OpenLinksInIV">在「即時預覽」中開啟連結</string>
     <string name="CP_VideoSeekDuration">雙擊尋找視頻（秒）</string>
@@ -402,6 +450,18 @@
     <string name="CP_FaceDetection">人臉偵測</string>
     <string name="CP_BokehEffect">散景效果</string>
     <string name="CP_CameraQuality">相機品質</string>
+    <string name="CP_CameraInfo">相機功能</string>
+    <string name="CP_CameraInfo_Desc">這是手機自身回報的相機資訊，並不保證每種組合都能錄製。</string>
+    <string name="CP_CameraInfo_Back">後置鏡頭</string>
+    <string name="CP_CameraInfo_Front">前置鏡頭</string>
+    <string name="CP_CameraInfo_External">外接鏡頭</string>
+    <string name="CP_CameraInfo_Flash">閃光燈</string>
+    <string name="CP_CameraInfo_Zoom">變焦</string>
+    <string name="CP_CameraInfo_FocalLength">焦距</string>
+    <string name="CP_CameraInfo_Lenses">實體鏡頭</string>
+    <string name="CP_CameraInfo_Sizes">解析度和最大 FPS</string>
+    <string name="CP_CameraInfo_DeclaredFps">標稱 FPS</string>
+    <string name="CP_CameraInfo_FpsNote">最大 FPS 是影片串流本身的速度。* 表示高於標稱 FPS。有些手機即使未標稱也能錄製 60 FPS，不妨試試。</string>
     <string name="CP_CameraAspectRatio">相機縱橫比</string>
     <string name="CP_CenterCameraControlButtons">置中控制按鈕</string>
     <string name="CP_CenterCameraControlButtons_Desc">置中切換相機和手電筒按鈕</string>
@@ -497,11 +557,12 @@
     <string name="DP_SupportOptions">支持選項</string>
     <string name="DP_CameraCutoutHeader">留水印截圖</string>
     <string name="DP_CameraCutout">顯示 Cherrygram 標誌</string>
-    <string name="DP_CameraCutoutDesc">您可以在相機下方顯示 Cherrygram 水印標誌 — 將會出現在螢幕截圖中。
+    <string name="DP_CameraCutoutDesc">您可以在相機下方顯示 Cherrygram 水印標誌 - 將會出現在螢幕截圖中。
     \n如果標誌**顯示正確，並保持在您的相機區域內**，請保持啟用此選項。
-    \n這有助於推廣本應用程式並支持本專案 — 不勝感激！❤️</string>
+    \n這有助於推廣本應用程式並支持本專案 - 不勝感激！❤️</string>
     <string name="DP_Donate_Method_Int">國際支付系統</string>
     <string name="DP_Donate_Method_Rus">適用於俄羅斯聯邦居民</string>
+    <string name="DP_Donate_Method_Rus_Hint">請使用銀行應用程式中的烏茲別克匯款功能。如果你使用 Sberbank，請先聯絡 **@arsLan**。</string>
     <string name="DP_Donate_Method_Uzb">適用於烏茲別克共和國居民</string>
     <string name="DP_Donate_Method_Surname">如果付款系統要求填寫收款人的個人資訊，請聯絡 **@arsLan**。</string>
     <string name="DP_Donate_Exclusive">支持者專屬功能</string>
@@ -512,6 +573,10 @@
     <string name="AS_ZeroCost">零成本支援</string>
     <string name="AS_UsefulServices">實用服務</string>
     <string name="AS_DigitalGoods">數位商品</string>
+    <string name="CG_AccRestricted_Title">帳號已被封鎖</string>
+    <string name="CG_AccRestricted_Text">由於違反**使用條款**，此帳號已被限制使用 Cherrygram。</string>
+    <string name="CG_AccRestricted_Appeal">如果你認為這是誤判，請透過其他 Telegram 應用程式 (官方 Telegram、Telegram X 等) 聯絡開發者，並附上你的帳號 ID。</string>
+    <string name="CG_AccRestricted_Hint">將開啟其他 Telegram 應用程式。你的 ID 會被自動複製。</string>
     <!--Alternative Support-->
     <!--Cherrygram screens-->
 </resources>

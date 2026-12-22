@@ -147,7 +147,7 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
 
         AndroidUtilities.makeGlobalBlurBitmap((b) -> {
             if (isDestroyed) {
-                globalBlurBitmap.recycle();
+                b.recycle();
                 return;
             }
             globalBlurBitmap = b;

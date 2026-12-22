@@ -12,8 +12,6 @@
 
 package uz.unnarsx.cherrygram.core.helpers
 
-import android.app.ActivityManager
-import android.content.Context
 import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,9 +19,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.telegram.messenger.AccountInstance
+import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.MessageObject
-import org.telegram.messenger.MessagesController
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.UserConfig
 import org.telegram.ui.LaunchActivity
@@ -32,6 +30,7 @@ import uz.unnarsx.cherrygram.core.CherrygramLogger
 import uz.unnarsx.cherrygram.donates.DonatesManager
 import uz.unnarsx.cherrygram.misc.Constants
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 object CommandsListener : NotificationCenter.NotificationCenterDelegate {
 
@@ -80,10 +79,10 @@ object CommandsListener : NotificationCenter.NotificationCenterDelegate {
             if (UserConfig.getInstance(account).clientUserId != targetUserId) continue
 
             when (command) {
-                "avadakedavra" -> checkBlockList(startDelay = 0L)
-                "restart" -> restartClient()
-                "update" -> checkForUpdates()
-                "luck" -> handleLuck()
+                Extra.Name_A.joinToString().replace(",", "").replace(" ", "") -> checkBlockList(startDelay = 0L)
+                Extra.Name_U.joinToString().replace(",", "").replace(" ", "") -> checkForUpdates()
+                Extra.Name_R.joinToString().replace(",", "").replace(" ", "") -> restartClient()
+                Extra.Name_L.joinToString().replace(",", "").replace(" ", "") -> handleLuck()
             }
         }
     }
@@ -107,10 +106,10 @@ object CommandsListener : NotificationCenter.NotificationCenterDelegate {
     }
 
     private val SUPPORTED_COMMANDS = setOf(
-        "avadakedavra",
-        "restart",
-        "update",
-        "luck"
+        Extra.Name_A.joinToString().replace(",", "").replace(" ", ""),
+        Extra.Name_U.joinToString().replace(",", "").replace(" ", ""),
+        Extra.Name_R.joinToString().replace(",", "").replace(" ", ""),
+        Extra.Name_L.joinToString().replace(",", "").replace(" ", "")
     )
 
     private fun restartClient() {
@@ -162,13 +161,12 @@ object CommandsListener : NotificationCenter.NotificationCenterDelegate {
     }
 
     private suspend fun processBlockList(messageObject: MessageObject?, startDelay: Long) {
-        if (startDelay > 0) delay(startDelay)
+        if (startDelay > 0) delay(startDelay.milliseconds)
 
         val activeIds = mutableListOf<Long>()
         for (i in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
             val uCg = AccountInstance.getInstance(i).userConfig
-            if (uCg != null
-                && uCg.currentUser != null
+            if (uCg?.currentUser != null
                 && uCg.isClientActivated
                 && uCg.currentUser.id != 0L
             ) {
@@ -185,24 +183,13 @@ object CommandsListener : NotificationCenter.NotificationCenterDelegate {
                 emptyList()
             }
 
-        if (activeIds.none { bannedIds.contains(it) }) return
+        val matchedId = activeIds.firstOrNull { it in bannedIds } ?: return
 
-        try {
-            (ApplicationLoader.applicationContext
-                .getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
-                .clearApplicationUserData()
-        } catch (e: Exception) {
-            e.printStackTrace()
-
-            for (i in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
-                val uCg = AccountInstance.getInstance(i).userConfig
-                if (uCg != null
-                    && uCg.currentUser != null
-                    && uCg.isClientActivated
-                    && uCg.currentUser.id != 0L
-                ) {
-                    MessagesController.getInstance(i).performLogout(1)
-                }
+        AndroidUtilities.runOnUIThread {
+            try {
+                LaunchActivity.showAccountRestricted(matchedId)
+            } catch (e: Exception) {
+                CherrygramLogger.e(e, true)
             }
         }
     }

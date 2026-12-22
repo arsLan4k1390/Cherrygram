@@ -198,6 +198,8 @@ import me.vkryl.android.animator.ListAnimator;
 import me.vkryl.android.animator.ReplaceAnimator;
 import me.vkryl.core.BitwiseUtils;
 
+import uz.unnarsx.cherrygram.camera.roundvideo.RoundVideoCropDialog;
+import uz.unnarsx.cherrygram.camera.roundvideo.RoundVideoSendHelper;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
@@ -3918,6 +3920,11 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
             }
 
             ItemOptions options = ItemOptions.makeOptions(containerView, resourcesProvider, writeButton);
+            final MediaController.PhotoEntry roundVideoEntry = getRoundVideoEntry();
+            if (roundVideoEntry != null) {
+                options.add(R.drawable.input_video, getString(R.string.CG_SendAsRoundVideo), () -> sendAsRoundVideo(roundVideoEntry));
+                options.addGap();
+            }
             if (messageWithCaption != null && (currentAttachLayout == photoLayout || currentAttachLayout == photoPreviewLayout)) {
                 MessagePreviewView.ToggleButton button = new MessagePreviewView.ToggleButton(
                     context,
@@ -7621,6 +7628,10 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
             }
         }
         currentAttachLayout.onSelectedItemsCountChanged(count);
+        final MediaController.PhotoEntry roundVideoEntry = getRoundVideoEntry();
+        if (roundVideoEntry != null) {
+            RoundVideoSendHelper.checkConvertible(roundVideoEntry.path);
+        }
         checkIsEphemeralMessage(animated != 0);
 
         if (currentAttachLayout == photoLayout && ((baseFragment instanceof ChatActivity) || avatarPicker != 0 || storyMediaPicker) && (count == 0 && menuShowed || (count != 0 || avatarPicker != 0 || storyMediaPicker) && !menuShowed)) {
@@ -9450,6 +9461,48 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                 delegate.didPressedButton(0, false, true, 0, 0, 0, false, false, payStars);
             });
         }
+    }
+
+    private MediaController.PhotoEntry getRoundVideoEntry() {
+        if (currentAttachLayout != photoLayout && currentAttachLayout != photoPreviewLayout || !(baseFragment instanceof ChatActivity)
+                || editingMessageObject != null || isPollAttach || isStickerMode || photoLayout.getSelectedPhotosOrder().size() != 1) {
+            return null;
+        }
+        Object entry = photoLayout.getSelectedPhotos().get(photoLayout.getSelectedPhotosOrder().get(0));
+        if (!RoundVideoSendHelper.canSend((ChatActivity) baseFragment, entry) || ((MediaController.PhotoEntry) entry).ttl != 0
+                || Boolean.FALSE.equals(RoundVideoSendHelper.isConvertible(((MediaController.PhotoEntry) entry).path))) {
+            return null;
+        }
+        return (MediaController.PhotoEntry) entry;
+    }
+
+    private void sendAsRoundVideo(MediaController.PhotoEntry entry) {
+        if (messageSendPreview != null) {
+            messageSendPreview.dismiss(false);
+            messageSendPreview = null;
+        }
+        RoundVideoSendHelper.loadInfo(entry, info -> {
+            if (isDismissed()) {
+                return;
+            }
+            if (info == null) {
+                BulletinFactory.of(sizeNotifierFrameLayout, resourcesProvider).createErrorBulletin(getString(R.string.ErrorOccurred), resourcesProvider).show();
+                return;
+            }
+            if (getRoundVideoEntry() != entry) {
+                return;
+            }
+            new RoundVideoCropDialog(getContext(), info, entry, resourcesProvider, result -> {
+                if (buttonPressed || isDismissed() || getRoundVideoEntry() != entry) {
+                    return;
+                }
+                AlertsCreator.ensurePaidMessageConfirmation(currentAccount, getDialogId(), 1 + getAdditionalMessagesCount(), payStars -> {
+                    entry.editedInfo = result;
+                    setButtonPressed(true);
+                    delegate.didPressedButton(7, true, true, 0, 0, effectId, false, false, payStars);
+                });
+            }).show();
+        });
     }
 
     public interface OnPermissionNotGranted {

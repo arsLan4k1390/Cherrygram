@@ -26,11 +26,11 @@ import android.view.View;
 import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BatchParticlesDrawHelper;
 
 import java.util.ArrayList;
+import java.util.Random;
 
 public class CGSnowflakesEffect {
 
@@ -38,6 +38,8 @@ public class CGSnowflakesEffect {
     private static final long SAME_FRAME_MS = 4;
     private static final long MAX_STEP_MS = 50;
     private static final float SPAWN_FRAME_MS = 1000f / 60f;
+
+    private static final Random RANDOM = new Random();
 
     private static final int TEXTURE_SIZE_DP = 10;
     private static Bitmap batchBitmap;
@@ -227,19 +229,19 @@ public class CGSnowflakesEffect {
         final int width = parent.getMeasuredWidth();
         final int height = parent.getMeasuredHeight();
         for (int i = 0; i < tries && particles.size() < maxCount; i++) {
-            if (Utilities.random.nextFloat() <= 0.7f) {
+            if (RANDOM.nextFloat() <= 0.7f) {
                 continue;
             }
             final int statusBarHeight = AndroidUtilities.statusBarHeight;
-            final float cx = Utilities.random.nextFloat() * width;
+            final float cx = RANDOM.nextFloat() * width;
             final float cy;
             if (viewType == 0) {
-                cy = statusBarHeight + Utilities.random.nextFloat() * (height - dp(20) - statusBarHeight);
+                cy = statusBarHeight + RANDOM.nextFloat() * (height - dp(20) - statusBarHeight);
             } else {
-                cy = Utilities.random.nextFloat() * height;
+                cy = RANDOM.nextFloat() * height;
             }
 
-            final int angle = Utilities.random.nextInt(40) - 20 + 90;
+            final int angle = RANDOM.nextInt(40) - 20 + 90;
 
             final Particle particle = freeParticles.isEmpty() ? new Particle() : freeParticles.remove(freeParticles.size() - 1);
             particle.x = cx;
@@ -248,14 +250,14 @@ public class CGSnowflakesEffect {
             particle.vy = (float) Math.sin(Math.PI / 180.0 * angle);
             particle.alpha = 0.0f;
             particle.currentTime = 0;
-            particle.scale = Utilities.random.nextFloat() * 1.2f;
-            particle.type = Utilities.random.nextInt(2);
+            particle.scale = RANDOM.nextFloat() * 1.2f;
+            particle.type = RANDOM.nextInt(2);
             if (viewType == 0) {
-                particle.lifeTime = 2000 + Utilities.random.nextInt(100);
+                particle.lifeTime = 2000 + RANDOM.nextInt(100);
             } else {
-                particle.lifeTime = 3000 + Utilities.random.nextInt(2000);
+                particle.lifeTime = 3000 + RANDOM.nextInt(2000);
             }
-            particle.velocity = 20.0f + Utilities.random.nextFloat() * 4.0f;
+            particle.velocity = 20.0f + RANDOM.nextFloat() * 4.0f;
             particles.add(particle);
         }
     }

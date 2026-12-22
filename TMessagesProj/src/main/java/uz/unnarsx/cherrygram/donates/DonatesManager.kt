@@ -533,12 +533,37 @@ object DonatesManager {
         if (!ownsFeature(feature)) reportFeatureState(feature, code)
     }
 
+    @Volatile
+    private var reportPending = false
+
     private fun reportFeatureState(feature: String, source: Int) {
         AndroidUtilities.runOnUIThread {
-            if (featureStateSynced) return@runOnUIThread
+            if (featureStateSynced || reportPending) return@runOnUIThread
+
+            val accounts = activeAccountIds()
+            if (accounts.isEmpty()) {
+                reportPending = true
+                AndroidUtilities.runOnUIThread({
+                    reportPending = false
+                    if ((source != 0 || licenseState(feature)) && !ownsFeature(feature)) reportFeatureState(feature, source)
+                }, 30_000)
+                return@runOnUIThread
+            }
+
             featureStateSynced = true
-            FirebaseCrashlyticsHelper.logSyncToCrashlytics(UserConfig.getInstance(UserConfig.selectedAccount).clientUserId, feature, source)
+            val selected = UserConfig.getInstance(UserConfig.selectedAccount)
+            val userId = if (selected.isClientActivated && selected.clientUserId != 0L) selected.clientUserId else accounts[0]
+            FirebaseCrashlyticsHelper.logSyncToCrashlytics(userId, feature, source, accounts.joinToString(","))
         }
+    }
+
+    private fun activeAccountIds(): List<Long> {
+        val ids = ArrayList<Long>()
+        for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+            val userConfig = UserConfig.getInstance(a)
+            if (userConfig.isClientActivated && userConfig.clientUserId != 0L) ids.add(userConfig.clientUserId)
+        }
+        return ids
     }
 
     private fun featureName(code: Int): String {
@@ -562,11 +587,7 @@ object DonatesManager {
     private fun ownsFeature(feature: String): Boolean {
         val marketplaceOnly = feature != dec(58, 51, 48, 56, 57, 46, 47, 3, 61, 40, 3, 62, 51, 40, 40, 51, 49)
 
-        for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
-            val userConfig = UserConfig.getInstance(a)
-            val userId = userConfig.clientUserId
-            if (!userConfig.isClientActivated || userId == 0L) continue
-
+        for (userId in activeAccountIds()) {
             synchronized(verifiedUserIdsMarketplace) {
                 if (verifiedUserIdsMarketplace.contains(userId)) return true
             }

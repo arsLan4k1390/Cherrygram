@@ -4,15 +4,25 @@
     <string name="CG_FollowChannelTitle">Падпісацца на афіцыйны канал</string>
     <string name="CG_FollowChannelInfo">Падключыцеся да нашага канала, каб быць у курсе ўсіх навін і функцый Cherrygram!</string>
     <string name="CG_DoNotRemindAgain">Больш не нагадваць</string>
+    <string name="CG_SwitchedToAccount">Вы пераключыліся на **%1$s**</string>
+    <string name="CG_JoinedDate">Вы далучыліся да **%1$s** **%2$s**</string>
+    <string name="CG_CreatedDate">**%1$s** быў створаны **%2$s**</string>
     <!--Telegram screens-->
     <string name="CG_RegistrationDate">Дата рэгістрацыі:</string>
     <string name="CG_RegistrationDateNewer">Навейшы, чым %s</string>
     <string name="CG_RegistrationDateOlder">Старэй, чым %s</string>
     <string name="CG_RegistrationDateApproximately">Прыблізна %s</string>
     <string name="CG_RegistrationDateFailed">Памылка атрымання даты рэгістрацыі.</string>
+    <string name="CG_HiddenGifts">Схаваныя падарункі</string>
+    <string name="CG_PrivacyAccept">Я прымаю **Палітыку прыватнасці Cherrygram**</string>
+    <string name="CG_PrivacyNotAccepted">Каб працягнуць, прыміце Палітыку прыватнасці Cherrygram</string>
     <!--Sign in screen-->
     <string name="CG_QRLoginTitle">QR логін</string>
     <string name="CG_QRLoginMessage">Сканіраванне QR-кода з іншага прылады для ўваходу ў сістэму.</string>
+    <string name="CG_OpenOfficialApp">Адкрыць афіцыйную праграму</string>
+    <string name="CG_DidNotGetTheCode">Калі вы не атрымалі код на іншай прыладзе або не ўвайшлі ў Telegram на іншай прыладзе, скарыстайцеся афіцыйнай праграмай Telegram, каб атрымаць код.\n\nTelegram **адключыў магчымасць уваходу праз SMS** у старонніх праграмах. Карыстальнікі старонніх праграм могуць атрымаць код уваходу толькі праз Telegram.\n\nМы не можам дапамагчы з гэтым. Калі ў вас узніклі праблемы з уваходам, звярніцеся ў службу падтрымкі Telegram.</string>
+    <string name="CG_ChangePhoneNumber">Telegram **адключыў магчымасць змены нумара тэлефона** ў старонніх праграмах. Змяніць нумар можна толькі праз Telegram.</string>
+    <string name="CG_AddAccountWarning">Выкарыстанне 5 і больш акаўнтаў адначасова можа прывесці да нестабільнай працы, асабліва на слабых прыладах (аж да немагчымасці запуску).\n\nВы працягваеце на свой страх і рызыку. **Cherrygram не нясе адказнасці** за магчымую страту доступу да акаўнтаў.</string>
     <!--Sign in screen-->
     <!--Last seen status-->
     <string name="CG_LastSeenNow">apošni raz tolki što</string>
@@ -24,6 +34,8 @@
     <string name="CG_LastSeenHours_few">apošni raz %1$d hadzin tamu</string>
     <string name="CG_LastSeenHours_many">apošni raz %1$d hadzin tamu</string>
     <string name="CG_LastSeenHours_other">apošni raz %1$d hadzin tamu</string>
+    <string name="CG_AndMoreTypingGroup_one">%1$s і яшчэ %2$d</string>
+    <string name="CG_AndMoreTypingGroup_other">%1$s і яшчэ %2$d</string>
     <!--Last seen status-->
     <!--Telegram Folders Settings-->
     <string name="CG_FoldersTypeTitles">Толькі загалозагаловак</string>
@@ -31,6 +43,13 @@
     <string name="CG_FoldersTypeIconsTitles">Значок з загалозагалоўкам</string>
     <string name="CG_ChooseFolderIcon">Выбраць значок</string>
     <string name="CP_NewTabs_NoCounter">Схаваць лічыльнік ва ўкладках</string>
+    <string name="CP_IncludeMutedIn_FolderCounters">Улічваць чаты без гуку ў лічыльніках</string>
+    <string name="CG_SwipeToUnarchive">Свайп улева, каб разархіваваць</string>
+    <string name="CG_PasskeyLogin">Уваход па ключы доступу</string>
+    <string name="CG_PasskeyInfo2">Гэта функцыя працуе толькі з менеджарамі пароляў, якія дазваляюць кіраваць наладамі даверу для прывілеяваных праграм, напрыклад **Bitwarden** і **KeePassDX**.</string>
+    <string name="CG_PasskeyUnsupportedTitle">Непадтрымліваемы менеджар пароляў</string>
+    <string name="CG_PasskeyUnsupportedMessage">Паспрабуйце іншыя менеджары пароляў, напрыклад **Bitwarden** або **KeePassDX**.</string>
+    <string name="CG_PasskeyNoCredentialAvailable">Няма даступных уліковых даных.</string>
     <!--Telegram Folders Settings-->
     <!--Chats screen-->
     <string name="CG_JumpToBeginning">Да пачатку</string>
@@ -45,10 +64,19 @@
     <string name="CG_ToSaved">Захаваць паведамленне</string>
     <string name="CG_CreateMention">Стварыць згадку</string>
     <string name="CG_CreateCode">Стварыць код</string>
+    <string name="CG_FwdMenu_Authorship">Імя адпраўніка</string>
+    <string name="CG_FwdMenu_Captions">Подпісы</string>
+    <string name="CG_FwdMenu_Notify">Апавясціць</string>
     <string name="CG_Without_Authorship">Без аўтарства</string>
+    <string name="CG_Without_Caption">без подпісу</string>
+    <string name="CG_CopyTitle">Скапіяваць назву</string>
+    <string name="CG_CopyCallback">Скапіяваць callback</string>
+    <string name="CG_CopyInlineQuery">Скапіяваць inline-запыт</string>
+    <string name="CG_CopyID">Скапіяваць ID карыстальніка</string>
     <!--Location screen-->
     <string name="CG_LocationPermission">Cherrygram патрабуецца ваша месцазнаходжанне, каб вы маглі дзяліцца ёй з сябрамі. У вас запытаюць доступ да месцазнаходжання (калі вы выкарыстоўваеце праграму).</string>
     <string name="CG_LocationPermission_Desc">Аднак, калі вы хаціце дзяліцца сваім месцазнаходжаннем, калі Cherrygram закрыты ці згорнуты, перайдзіце да \"Трансляцыя месцазнаходжання\". Пакуль вы не пагадзіцеся, па-за праграмай яно не будзе даступна.</string>
+    <string name="CG_Copy_Coordinates">Каардынаты</string>
     <!--Location screen-->
     <!--Search filter-->
     <string name="CG_SearchFilter">Фільтр па выніках пошуку</string>
@@ -60,6 +88,16 @@
     <string name="CG_SearchFilter_GIFs">GIF</string>
     <string name="CG_SearchFilter_Geolocation">Геалакацыя</string>
     <string name="CG_SearchFilter_MyMentions">Мае згадванні</string>
+    <string name="CG_Edify_Desc">Аўтаматычны мантаж відэа для Reels</string>
+    <string name="CG_SafeStars_buy">Купіць праз SafeStars</string>
+    <string name="CG_SafeStars_Desc">Мультычэйн і без KYC</string>
+    <string name="CG_SafeStars_BuyPremiumButton">Праверыць на сайце</string>
+    <string name="CG_SafeStars_buy_Telegram">Купіць зоркі праз Telegram</string>
+    <string name="CG_Stars_TOS">Працягваючы, вы аўтаматычна прымаеце **Умовы пакупкі Telegram** і **Карыстальніцкае пагадненне Cherrygram**.</string>
+    <string name="CG_SafeSurf_TOS">Працягваючы, вы аўтаматычна прымаеце **Карыстальніцкае пагадненне Cherrygram**.</string>
+    <string name="CG_SortByDate">Сартаваць па даце паведамлення</string>
+    <string name="CG_SortByUnread">Спачатку непрачытаныя</string>
+    <string name="CG_UnknownCherrySettingsOption">Такога параметра Cherry няма.</string>
     <!--Search filter-->
     <!--Chats screen-->
     <!--Misc-->
@@ -72,8 +110,14 @@
     <string name="CG_CopyReportDetails">Скапіяваць дэталі справаздачы</string>
     <string name="CG_ReportDetailsCopied">Дэталі справаздачы скапіяваныя ў буфер абмену.</string>
     <string name="CG_TranslationLanguage">Мова перакладу</string>
+    <string name="CG_ReplyDirectly">Адказаць асабіста</string>
+    <string name="CG_ReplyWithTimecode">Адказаць з таймкодам</string>
     <string name="CG_CopyPhoto">Капіяваць фота</string>
     <string name="CG_CopyPhotoAsSticker">Капіяваць фота як стыкер</string>
+    <string name="CG_SendPhotoAsSticker">Адправіць як стыкер</string>
+    <string name="CG_SendAsRoundVideo">Адправіць як відэапаведамленне</string>
+    <string name="CG_EnableMotionPhotos">Уключыць Motion-фота</string>
+    <string name="CG_DisableMotionPhotos">Адключыць Motion-фота</string>
     <string name="CG_PhotoCopied">Фота скапіравана ў буфер абмену.</string>
     <string name="CG_SaveSticker">Захаваць стыкер</string>
     <string name="CG_StickerSavedHint">Стыкер захаваны ў загрузкі</string>
@@ -81,6 +125,8 @@
     <string name="CG_ExportSettings">Экспарт налад</string>
     <string name="CG_ImportSettings">Імпарт налад</string>
     <string name="CG_ImportSettingsAlert">Перазапісаць налады дадатку\? Імпарт налад з ненадзейных крыніц можа прывесці да непрацаздольнасці дадатку.</string>
+    <string name="CG_ResetSettings">Скінуць налады</string>
+    <string name="CG_ResetSettingsAlert">Усе налады Cherrygram будуць скінуты да значэнняў па змаўчанні. Гэта дзеянне нельга адмяніць.</string>
     <string name="CG_OpenStickerPack">Націсніце для адкрыцця стыкеру</string>
     <string name="CG_OpenEmojiPack">Націсніце для адкрыцця эмодзі</string>
     <string name="CG_ReplyContainsEmojiPack">Hety adkaz utrymvaje **%s** emodzi</string>
@@ -88,6 +134,19 @@
     <string name="CG_ProfileBackground">Užyć fon profilu</string>
     <string name="CG_MessageContainsCustomReactions_one">Рэакцыі ўтрымліваюць кастамную эмодзі \nиз %1$d набору.</string>
     <string name="CG_MessageContainsCustomReactions_other">Рэакцыі ўтрымліваюць кастамныя эмодзі \nиз %1$d набораў.</string>
+    <string name="CG_Sleep">Таймер сну</string>
+    <string name="CG_Sleep_Timer">Таймер сну ўсталяваны на **%s**</string>
+    <string name="CG_Sleep_Disabled">Таймер сну выключаны</string>
+    <string name="CG_Sleep_Permission">Дазвольце Cherrygram ставіць дакладныя будзільнікі, каб таймер сну працаваў карэктна.</string>
+    <string name="CG_QR_Hint">Гэта лічбавая копія QR-кода. Націсніце, каб скапіяваць яго ў буфер абмену, або ўтрымлівайце, каб захаваць у галерэю.</string>
+    <string name="CG_WifiConnect">Падключыцца</string>
+    <string name="CG_WifiSuccess">Падключана да Wi-Fi.</string>
+    <string name="CG_WifiFailed">Не ўдалося падключыцца да Wi-Fi.</string>
+    <string name="CG_WifiDisabled">Wi-Fi выключаны.</string>
+    <string name="CG_AreYouSureToLogin">Вы ўпэўнены, што хочаце ўвайсці ў гэты акаўнт на іншай прыладзе?</string>
+    <string name="CG_CreateQR">Стварыць QR-код</string>
+    <string name="CG_LowMemoryWarning">Мала памяці</string>
+    <string name="CG_LowMemoryWarning_Desc">Праграме не хапае памяці для стабільнай працы. Перазапусціце яе.</string>
     <!--Misc-->
     <!--Telegram screens-->
     <!--Cherrygram screens-->
@@ -96,17 +155,48 @@
     <string name="CGP_Header_About">Аб Cherrygram</string>
     <string name="CGP_Header_About_Desc">Абнаўлення, зыходны код і многае іншае</string>
     <string name="CGP_ToChannel">Афіцыйны канал</string>
+    <string name="CGP_ToBetaChannel">Бэта-версіі</string>
     <string name="CGP_ToChat">Афіцыйны чат</string>
+    <string name="CGP_ToOfftopicChat">Чат для флуду</string>
+    <string name="CGP_About_Project">Праект</string>
+    <string name="CGP_About_Website">Сайт</string>
+    <string name="CGP_About_Credits">Заснавана на Telegram для Android. Дзякуй аўтарам форкаў, чый код выкарыстоўваецца ў Cherrygram.</string>
     <string name="CGP_Source">Зыходны код</string>
     <string name="CGP_Crowdin">Дапамажы нам з перакладам</string>
+    <string name="CGP_General_Desc">Асноўныя налады праграмы і функцыі, не звязаныя з асобнымі раздзеламі</string>
+    <string name="CGP_Appearance_Desc">Знешні выгляд праграмы і налада інтэрфейсу</string>
+    <string name="CGP_Folders_Desc">Знешні выгляд папак, налада і перанос панэлі папак уніз</string>
+    <string name="CGP_BottomTabs_Desc">Налада, арганізацыя і змяненне парадку ніжніх укладак на галоўным экране</string>
+    <string name="CGP_MessagesProfiles_Desc">Адлюстраванне Premium emoji, ID/DC і дадатковых элементаў профілю</string>
+    <string name="CGP_Chats_Desc">Налады інтэрфейсу чатаў і паведамленняў</string>
+    <string name="CGP_Messages_Desc">Налады паведамленняў, меню дзеянняў, адлюстравання і ўзаемадзеяння</string>
+    <string name="CGP_MessagesFilter_Desc">Фільтрацыя паведамленняў і абарона ад спаму</string>
+    <string name="CGP_Camera_Desc">Налады камеры і здымкі фота/відэа</string>
+    <string name="CGP_Experimental_Desc">Эксперыментальныя, нестабільныя і тэставыя функцыі праграмы</string>
+    <string name="CGP_Privacy_Desc">Налады прыватнасці, блакіроўкі і хавання чатаў, абароны даных</string>
+    <string name="CGP_ADS">Паглядзець рэкламу</string>
+    <string name="CGP_ADS_Advertiser">Рэкламадаўца:</string>
+    <string name="CGP_ADS_Click">Націсніце на рэкламу, каб даведацца больш</string>
     <!--Cherrygram Preferences-->
     <!--General Preferences-->
     <string name="AP_Header_General">Асноўныя</string>
+    <string name="CG_IgnoreMentions">Ігнараванне згадак</string>
+    <string name="CG_IgnoreMentionsDesc">Адключае апавяшчэнні пра згадкі і адказы ў выбраных чатах і хавае іх значкі ў спісе чатаў і ўнутры дыялогаў.</string>
+    <string name="CG_IgnoreMentionsIgnoredChats">Ігнараваныя чаты</string>
+    <string name="CG_IgnoreMentionsAutoRead">Аўтапрачытанне пры ўваходзе</string>
+    <string name="CG_IgnoreMentionsAutoReadDesc">Аўтаматычна здымаць пазнаку згадкі пры адкрыцці чата.</string>
+    <string name="CG_IgnoreMentions_Destination_Sure">будзе праігнараваны</string>
+    <string name="CG_ResidentNotification">Уключыць пастаяннае апавяшчэнне</string>
     <!--General Preferences-->
     <!--Appearance Preferences-->
     <string name="AP_Header_Appearance">Знешні выгляд</string>
+    <string name="AP_Header">Загаловак</string>
+    <string name="AP_IconBasedSplash">Застаўка ў колер значка</string>
+    <string name="AP_IconBasedSplash_Desc">Экран загрузкі будзе аформлены пад выбраны значок праграмы. Змены прымяняцца пры наступным запуску. Даступна на Android 13 і вышэй.</string>
     <string name="AP_IconReplacements">Змена іконак</string>
     <string name="AP_Old_Notification_Icon">Стандартна іконка паведамленняў (Telegram)</string>
+    <string name="AP_Tablet_Mode">Рэжым планшэта</string>
+    <string name="AP_ChangeIcon_Cherry_Snowfall">Снегапад</string>
     <string name="AP_ChangeIcon_Dark">Цёмны</string>
     <string name="AP_ChangeIcon_White">Белая</string>
     <string name="AP_ChangeIcon_Laguna">Лагуна</string>
@@ -114,16 +204,25 @@
     <string name="AP_ChangeIcon_Lavanda">Лаванда</string>
     <string name="AP_ChangeIcon_Sunset">Заход</string>
     <string name="AP_ChangeIcon_Sunrise">Узыход</string>
+    <string name="AP_ChangeIcon_Palms">Пальмы</string>
+    <string name="AP_AppIcon_Hint">Націсніце на значок, каб паглядзець папярэдні прагляд. Значок зменіцца толькі пасля націскання \"Ужыць\".</string>
+    <string name="AP_AppIcon_Current_Desc">Гэты значок ужо выкарыстоўваецца.</string>
     <string name="AP_IconReplacement_Solar">Іконкі Solar ад @Design480</string>
     <string name="AP_OneUI_Switch_Style">Перамыкачы ў стылі OneUI</string>
     <string name="AP_SystemEmoji">Выкарыстоўваць сістэмныя эмодзі</string>
     <string name="AP_ShowPencilIcon">Іконка алоўка для рэдагавання паведамленняў</string>
+    <string name="CP_StrokeOnViews">Эфекты блікаў</string>
+    <string name="AP_StrokeOnViews_Type">Тып</string>
+    <string name="AP_StrokeOnViews_Stroke">Суцэльная абводка</string>
     <string name="AP_CenterTitle">Цэнтральны загаловак на панэлі дзеянняў</string>
+    <string name="AP_CenterTitle_AdaptiveWidth">Адаптыўная шырыня бурбалкі</string>
+    <string name="AP_HideSearchBar">Схаваць поле пошуку ў чатах</string>
     <string name="AP_DisableDividers">Адключыць падзельнікі</string>
+    <string name="AP_IOSSections">Секцыі ў стылі iOS</string>
     <string name="AP_SystemFonts">Выкарыстоўваць сістэмны шрыфт</string>
     <string name="CP_Snowflakes_Header">Сняжынкі</string>
-    <string name="CP_ProfileReplyBackground">Паведамленні і профілі</string>
     <string name="CP_CustomizeProfile">Налада профілю</string>
+    <string name="CP_ProfileHidePhoneNumbers">Хаваць нумары тэлефонаў</string>
     <string name="CP_ProfileChannelPreview">Асабісты канал</string>
     <string name="CP_ProfileBirthDatePreview">Дата нараджэння</string>
     <string name="CP_ProfileBusinessPreview">Гадзіны працы і месцазнаходжанне</string>
@@ -133,7 +232,15 @@
     <string name="CP_ReplyBackground">Фон у адказах</string>
     <string name="CP_ReplyCustomColors">Карыстацкі колер у адказах і папярэднім праглядзе спасылак</string>
     <string name="CP_ReplyBackgroundEmoji">Эмодзі у адказах і прадпраглядзе спасылак</string>
+    <string name="CG_NewProfileDesign">Новы дызайн профілю</string>
+    <string name="CG_NewProfileDesign_Desc">Колер профілю запаўняе ўвесь экран, а карткі, тэкст і значкі падладжваюцца пад яго.</string>
+    <string name="CP_RoundProfileActions">Круглыя кнопкі профілю</string>
+    <string name="CP_RoundProfileActions_Desc">Кнопкі пад імем у выглядзе кругоў з подпісам знізу, як у iOS.</string>
+    <string name="CP_SharedMediaTabs_Header">Размяшчэнне ўкладак медыя</string>
     <string name="CP_HideStories">Схаваць гісторыі</string>
+    <string name="CP_HideStories_Desc">Гісторыі знікнуць са спісу чатаў і з профіляў.</string>
+    <string name="CP_ArchiveStories">Архівацыя гісторый</string>
+    <string name="CP_ArchiveStories_Desc">Гісторыі будуць аўтаматычна архівавацца і перамяшчацца ў ваш архіў.</string>
     <string name="CP_CustomWallpapers">Уласны фон у чатах</string>
     <string name="CP_CustomWallpapers_Desc">Наладзьце ўласныя шпалеры ў чатах/групах/каналах</string>
     <string name="CP_DisableReactionsOverlay">Адключыць рэакцыі</string>
@@ -147,23 +254,72 @@
     <string name="CP_DisablePremStickAutoPlay">Адключыць аўтапрайграванне Premium стыкераў</string>
     <string name="CP_DisablePremStickAutoPlay_Desc">Premium анімацыя стыкераў не будзе прайграна аўтаматычна (функцыя не будзе працаваць калі Вы выключылі націскі на Premium стыкеры)</string>
     <string name="CP_Filters_Header">Папкі</string>
+    <string name="AP_FoldersAtBottom">Паказваць папкі знізу</string>
     <string name="AP_FolderNameInHeader">Назва папкі заміж \"Cherrygram\"</string>
     <string name="AP_FolderNameInHeader_Desc">Гэта зменіць \"Cherrygram\" у загалоўку зверху на назву Вашай папкі (зручна пры адлюстраванні іконкаў замест назваў папкаў)</string>
     <string name="CP_NewTabs_RemoveAllChats">Схаваць ўкладку \"Усе чаты\"</string>
     <string name="AP_Tab_Style">Стыль укладкі</string>
     <string name="AP_Tab_Style_Stroke">Дадаць абвядзенне</string>
+    <string name="CP_MainTabs_Header">Арганайзер ніжніх укладак</string>
+    <string name="CP_MainTabs_Layout">Укладкі</string>
+    <string name="CP_MainTabs_ShowTabs">Паказваць укладкі</string>
+    <string name="CP_MainTabs_OpenSettings">Адкрываць налады свайпам</string>
+    <string name="CP_MainTabs_OpenSettings_Desc">Свайп злева направа па ўкладках адкрывае налады, як бакавое меню, калі ўкладкі адключаны.</string>
+    <string name="CP_MainTabs_Layout_Desc">Націсніце, каб уключыць/адключыць, утрымлівайце і перацягвайце, каб змяніць парадак.</string>
+    <string name="CP_MainTabs_DoubleTap_Desc">Падвойнае націсканне на ўкладку чатаў адкрывае \"Абранае\". Падвойнае націсканне на ўкладку профілю (або на Налады, калі ўкладка профілю схавана) пераключае акаўнт.</string>
+    <string name="CP_MainTabs_ShowTabsTitle">Паказваць назвы ўкладак</string>
+    <string name="CP_MainTabs_ForceOpenChats">Заўсёды шукаць у чатах</string>
+    <string name="CP_MainTabs_ForceOpenChats_Desc">Калі ўключана, кнопка заўсёды адкрывае пошук па чатах. Калі выключана - адкрываецца пошук, даступны на бягучым экране (напрыклад, па наладах або кантактах).</string>
     <string name="AP_HideUserPhone_Show">Тыкніце, каб паказаць</string>
     <string name="AP_HideUserPhone_Copy">Утрымлівайце для капіравання</string>
     <string name="AP_MutualContacts_Description">Гэты кантакт з\'яўляецца ўзаемным.</string>
     <string name="AP_ShowID">Паказаць ID і DC у профілях</string>
+    <string name="CP_AutoQuoteReplies">Цытаваць адказы</string>
+    <string name="CP_AutoQuoteReplies_Desc">Адпраўляць цытату з тэкстам усяго паведамлення замест звычайнага адказу.</string>
+    <string name="CP_WideMessagesLayout">Шырокія паведамленні</string>
+    <string name="CP_WideMessagesLayout_Desc">Пашырае паведамленні ў каналах. Пакуль гэта функцыя ўключана, кнопка Direct Share будзе схавана каля шырокіх паведамленняў.</string>
     <!--Appearance Preferences-->
     <!--Chats Preferences-->
     <string name="CP_TimeOnStick">Схаваць час на стыкерах у чаце</string>
     <string name="CP_ChatMenuShortcuts">Ярлыкі дзеянняў ў меню чата</string>
     <string name="CP_AdminActions">Дзеянні для кіраўнікоў</string>
     <string name="CP_MessageMenu">Меню паведамленняў</string>
+    <string name="CP_MessageMenuItems">Элементы меню паведамлення</string>
+    <string name="CP_BlurMessageMenu">Меню паведамленняў у стылі iOS</string>
+    <string name="CP_BlurMessageMenu_Desc">Дадае размыццё фону ў меню паведамленняў і размяшчае панэль рэакцый над паведамленнем, як у Telegram на iOS. Не падтрымліваецца на планшэтах.</string>
+    <string name="CP_MessageMenuNativeBlur">Сістэмнае размыццё</string>
+    <string name="CP_MessageMenuNativeBlur_Desc">Для размыцця фону меню паведамленняў будзе выкарыстоўвацца ўбудаваная ў Android сістэма размыцця: плаўная, жывая і з мінімальнай нагрузкай на прыладу.</string>
+    <string name="CG_MsgMenuOpenByLongPress">Меню па доўгім націсканні</string>
+    <string name="CG_MsgMenuOpenByLongPress_Desc">Як у iOS: утрымлівайце паведамленне, каб адкрыць меню</string>
+    <string name="CG_MsgMenuShowWholeAlbum">Паказваць альбом цалкам</string>
+    <string name="CG_MsgMenuShowWholeAlbum_Desc">Пры націсканні на фота, відэа або файл з альбома ў меню адкрываецца ўвесь альбом, а не адно паведамленне.</string>
+    <string name="CP_RememberKeyboardState">Запамінаць стан клавіятуры</string>
+    <string name="CP_MessageMenuCompactLayout">Кампактнае меню</string>
+    <string name="CP_MessageMenuCompactLayout_Desc">Паказвае асноўныя дзеянні з паведамленнем у кампактным выглядзе ўнізе меню.</string>
+    <string name="CP_MessageMenuCompactLayout_Dot">Кропка каля кнопкі азначае, што ў яе ёсць дзеянне па ўтрыманні.</string>
+    <string name="CP_MsgMenuPreview_Message">Прывітанне! Вось так выглядае меню паведамлення 👋</string>
+    <string name="CP_MsgMenuPreview_ItemsMessage">Так будзе выглядаць ваша меню</string>
+    <string name="CP_MsgMenuPreview_Tap">Націсніце на паведамленне, каб адкрыць меню</string>
+    <string name="CP_MsgMenuPreview_Hold">Утрымлівайце паведамленне, каб адкрыць меню</string>
+    <string name="CP_MsgMenuPreview_LikeIt">Спадабалася?</string>
+    <string name="CP_MsgMenuPro_Banner">Як гэта працуе</string>
+    <string name="CP_MsgMenuPro_BannerDesc">Меню ў стылі iOS, адкрыццё ўтрыманнем, кампактны выгляд</string>
+    <string name="CP_MsgMenuPro_BannerAction">Глядзець</string>
+    <string name="CP_MsgMenuPro_IosDesc">Чат размываецца, паведамленне падымаецца да цэнтра, а рэакцыі з\'яўляюцца над ім - як у Telegram на iOS.</string>
+    <string name="CP_MsgMenuPro_PressTitle">Націсканне або ўтрыманне</string>
+    <string name="CP_MsgMenuPro_PressDesc">Адкрывайце меню націсканнем або ўтрымлівайце паведамленне і вядзіце да дзеяння, не адпускаючы палец.</string>
+    <string name="CP_MsgMenuPro_CompactDesc">Асноўныя дзеянні - радком значкоў унізе меню. Утрымлівайце значок з кропкай для другога дзеяння.</string>
+    <string name="CP_MsgMenuPro_SceneMessage">Убачымся ўвечары? 🍒</string>
+    <string name="CP_MsgMenuPro_Try">Паспрабаваць на паведамленні</string>
+    <string name="CP_MsgMenuPro_Support">Падтрымаць праект</string>
+    <string name="CP_MsgMenuPro_SupportShort">Падтрымаць</string>
+    <string name="CP_MsgMenuItems_PreviewHint">Змены адразу відаць у папярэднім праглядзе.</string>
+    <string name="CP_MsgMenuItems_CompactHint">Уключана кампактнае меню: \"Адказаць\", \"Капіяваць\", \"Пераслаць\" і JSON - значкамі ўнізе меню.</string>
+    <string name="CP_MsgMenuItems_ResetDone">Элементы меню скінуты</string>
     <string name="CP_UnreadBadgeOnBackButton">Паказаць лічыльнік непрачытаных</string>
-    <string name="CP_UnreadBadgeOnBackButton_Desc">Уключыць лічыльнік непрачытаных чатаў на кнопцы «Назад» у адкрытым чаце</string>
+    <string name="CP_UnreadBadgeOnBackButton_Desc">Уключыць лічыльнік непрачытаных чатаў на кнопцы \"Назад\" у адкрытым чаце</string>
+    <string name="CP_UnreadBadgeOnBackButton_IOS">Лічыльнік у стылі iOS</string>
+    <string name="CP_Slider_RecentEmojisAndStickers">Колькасць нядаўніх эмодзі і стыкераў</string>
     <string name="CP_DeleteForAll">Выкарыстоўваць \"Выдаліць для ўсіх\" па ўмаўчанні</string>
     <string name="CP_DeleteForAll_Desc">Пры выдаленні паведамленняў галачка будзе ставіцца аўтаматычна.</string>
     <string name="CP_ForwardMsgDate">Паказваць дату перасланага паведамлення</string>
@@ -173,16 +329,97 @@
     <string name="CG_MsgSlideAction">Дзеянні пры смахванні</string>
     <string name="CP_DisableSwipeToNext">Адключыць пераход на наступны канал</string>
     <string name="CP_DisableSwipeToNext_Desc">Адключыце пераключэнне на наступны канал пры прагортцы любога канала</string>
+    <string name="CP_BottomBar">Ніжняя панэль</string>
+    <string name="CP_iOSMessageInputField">Поле ўводу ў стылі iOS</string>
+    <string name="CP_iOSMessageInputField_Desc">Пераносіць значок укладанняў улева і раздзяляе кнопкі па бурбалках.</string>
+    <string name="CP_OldChannelBottomBar">Старая ніжняя панэль у каналах</string>
+    <string name="CP_OldChannelBottomBar_Desc">Кнопка \"Далучыцца\" / \"Выкл. гук\" замест меню Навін. \"Дадаць у Навіны\" і \"Прыбраць з Навін\" будуць у меню ⋮ у чаце</string>
     <string name="CP_HideMuteUnmuteButton">Схаваць ніжнюю кнопку ў каналах</string>
     <string name="CP_HideKbdOnScroll">Схаваць клавіятуру пры прагортцы</string>
     <string name="CP_HideSendAsChannel">Схаваць \"Адправіць як канал\"</string>
     <string name="CP_HideSendAsChannelDesc">Вы можаце трапіць у гэта меню праз доўгі націск кнопкі Эмодзі/Стыкераў/Анімацый</string>
+    <string name="CP_GeminiAI_API_Key">API-ключ Gemini</string>
+    <string name="CP_GeminiAI_API_Key_Desc">Наведайце <![CDATA[<a href="https://aistudio.google.com/apikey">https://aistudio.google.com</a>]]>, каб атрымаць API-ключ.</string>
+    <string name="CP_GeminiAI_Model">Код мадэлі Gemini</string>
+    <string name="CP_GeminiAI_Model_Desc">Наведайце <![CDATA[<a href="https://ai.google.dev/gemini-api/docs/models/gemini#model-variations">https://ai.google.dev/gemini-api/docs/models/gemini</a>]]>, каб атрымаць спіс даступных мадэляў.</string>
+    <string name="CP_GeminiAI_Model_Selector">Спіс мадэляў Gemini</string>
+    <string name="CP_GeminiAI_Model_Selector_Desc">Калі ў вас ёсць сапраўдны API-ключ, націсніце сюды, каб выбраць мадэль і запоўніць поле аўтаматычна.</string>
+    <string name="CP_GeminiAI_Sample">Напрыклад:</string>
+    <string name="CP_GeminiAI_Instruction">Каб скарыстацца Gemini, неабходна запоўніць усе значэнні на гэтым экране.\n\nПасля гэтага перайдзіце ў любы чат, увядзіце паведамленне і ўтрымлівайце кнопку адпраўкі.\n\nТаксама можна адказаць на паведамленне з дапамогай AI. Для гэтага націсніце на любое тэкставае паведамленне ў чаце.</string>
+    <string name="CP_GeminiAI_System_Prompt">Сістэмны промпт</string>
+    <string name="CP_GeminiAI_System_Prompt_Desc">Сістэмны промпт задае стыль і паводзіны мадэлі Gemini. Вы можаце змяніць тэкст і кіраваць фарматам адказаў.</string>
+    <string name="CP_GeminiAI_Temperature">Тэмпература</string>
+    <string name="CP_GeminiAI_Temperature_Desc">Кіруйце крэатыўнасцю тэксту. Нізкія значэнні робяць тэкст больш прадказальным і сфакусаваным, высокія - больш выпадковым і арыгінальным.</string>
+    <string name="CP_GeminiAI_ExtractText">Атрымаць тэкст (OCR)</string>
+    <string name="CP_GeminiAI_Summarize">Кароткі змест</string>
+    <string name="CP_GeminiAI_VoiceTranscriptionProvider">Пастаўшчык транскрыпцыі</string>
+    <string name="CP_GeminiAI_Proxy_Mode">Рэжым проксі</string>
+    <string name="CP_GeminiAI_Proxy_Telegram">Проксі Telegram</string>
+    <string name="CP_GeminiAI_Proxy_Custom">Свой проксі</string>
+    <string name="CP_GeminiAI_Proxy_Type">Тып проксі</string>
+    <string name="CP_GeminiAI_Proxy_Desc">Прымяняецца да ўсіх запытаў Gemini. Проксі Telegram выкарыстоўваецца, толькі калі ён уключаны і гэта SOCKS5. MTProto-проксі для гэтых запытаў не падыходзяць.</string>
+    <string name="CP_GeminiAI_Base_URL">Базавы URL</string>
+    <string name="CP_GeminiAI_Base_URL_Desc">Адрас люстэрка або reverse-proxy замест generativelanguage.googleapis.com. Пакіньце пустым, каб выкарыстоўваць афіцыйны.</string>
     <string name="CP_Header_Record">Медыя</string>
+    <string name="CP_Messages_Size">Памер бурбалкі паведамленняў</string>
+    <string name="CP_MessageBubbles">Знешні выгляд паведамленняў</string>
+    <string name="CP_BubbleTail">Хвосцік бурбалкі</string>
+    <string name="CP_BubbleStroke">Абводка</string>
+    <string name="CP_BubbleStroke_Desc">Маляваць абводку вакол бурбалак паведамленняў</string>
+    <string name="CP_BubbleStroke_Info">У рэжыме \"Аўта\" колер абводкі падладжваецца пад колер бурбалак бягучай тэмы.</string>
+    <string name="CP_BubbleStrokeColorIn">Колер абводкі ўваходных</string>
+    <string name="CP_BubbleStrokeColorOut">Колер абводкі выходных</string>
+    <string name="CP_Message_Filtering">Фільтрацыя паведамленняў</string>
+    <string name="CP_Message_Filtering_Filter">Уключыць фільтр</string>
+    <string name="CP_Message_Filtering_Filter_Desc">Пры ўключаным фільтры выбраныя словы ва ўваходных паведамленнях будуць аўтаматычна хавацца пад спойлерам, і іх нельга будзе прачытаць да раскрыцця.</string>
+    <string name="CP_Message_Filtering_Field">Увядзіце словы для фільтрацыі</string>
+    <string name="CP_Message_Filtering_Field_Desc">Раздзяляйце словы коскай, прабелам або новым радком. Выкарыстоўвайце дужкі, каб аб\'ядноўваць некалькі слоў у словазлучэнне. Рэгістр не мае значэння.\nПрыклад: слова, іншае, (некалькі слоў разам).</string>
+    <string name="CP_Message_Filtering_Translit">Распазнаванне трансліту</string>
+    <string name="CP_Message_Filtering_Translit_Desc">Калі ўключана, фільтр будзе ўлічваць словы, напісаныя транслітам (напрыклад, \"test\" будзе распазнана як \"тест\"). Гэта дазваляе знаходзіць і хаваць паведамленні пад спойлер нават пры замене кірылічных літар на лацінскія. Можа крыху павялічыць нагрузку на працэсар прылады.</string>
+    <string name="CP_Message_Filtering_Exact_Words">Дакладнае супадзенне слоў</string>
+    <string name="CP_Message_Filtering_Exact_Words_Desc">Калі ўключана, будуць хавацца толькі тыя словы, якія цалкам супадаюць з указанымі ў спісе фільтрацыі. Калі слова сустракаецца ў іншай форме (з прыстаўкамі, канчаткамі або ўнутры іншых слоў), яно не будзе схавана.</string>
+    <string name="CP_Message_Filtering_Exclusions">Выключэнні</string>
+    <string name="CP_Message_Filtering_Exclude_Destination">для дадання ў спіс выключэнняў</string>
+    <string name="CP_Message_Filtering_Exclude_Sure">будзе выключаны</string>
+    <string name="CP_Message_Filtering_Exclusions_Users">Выключыць карыстальнікаў</string>
+    <string name="CP_Message_Filtering_Exclusions_Bots">Выключыць ботаў</string>
+    <string name="CP_Message_Filtering_Exclusions_Groups">Выключыць групы</string>
+    <string name="CP_Message_Filtering_Exclusions_Channels">Выключыць каналы</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">Cherrygram **не будзе фільтраваць** паведамленні ў выбраных чатах.</string>
+    <string name="CP_Message_Filtering_Entities">Фільтр па спасылках</string>
+    <string name="CP_Message_Filtering_EntitiesDesc">Калі ўключана, фільтрацыя распаўсюджваецца і на спасылкі (entities) у паведамленнях. Адрасы URL правяраюцца на наяўнасць зададзеных ключавых слоў. Калі супадзенне знойдзена ў спасылцы, пад спойлер будзе схавана ўсё паведамленне, нават калі самога слова няма ў тэксце.\n\nГэта дапамагае абараніцца ад замаскаванай рэкламы, схаваных спам-спасылак і фішынгавых даменаў, якія маглі б абысці звычайны фільтр па тэксце.</string>
+    <string name="CP_Message_Filtering_FilterBlocked">Фільтраваць паведамленні ад заблакіраваных карыстальнікаў</string>
+    <string name="CP_Message_Filtering_FilterBlockedDesc">Калі ўключана, усе паведамленні і перасланыя паведамленні ад заблакіраваных карыстальнікаў будуць аўтаматычна фільтравацца.</string>
+    <string name="CP_Message_Filtering_Shadowban">Ценявы бан</string>
+    <string name="CP_Message_Filtering_Shadowban_Add">У ценявы бан</string>
+    <string name="CP_Message_Filtering_Shadowban_Remove">Прыбраць з ценявога бана</string>
+    <string name="CP_Message_Filtering_Shadowban_Added">**%1$s** дададзены ў ценявы бан</string>
+    <string name="CP_Message_Filtering_Shadowban_Removed">**%1$s** прыбраны з ценявога бана</string>
+    <string name="CP_Message_Filtering_FullyHide">Хаваць паведамленні</string>
+    <string name="CP_Message_Filtering_FullyHide_Desc">Цалкам хаваць адфільтраваныя паведамленні замест таго, каб хаваць тэкст пад спойлерам.</string>
+    <string name="CP_Message_Filtering_HideAll">Спойлер на ўсё паведамленне</string>
+    <string name="CP_Message_Filtering_HideAllDesc">Хавае ўвесь тэкст і медыя паведамлення пад спойлерам, калі ў ім ёсць слова з фільтра.</string>
+    <string name="CP_Message_Filtering_Collapse">Згортваць паведамленні</string>
+    <string name="CP_Message_Filtering_Collapse_Desc">Паведамленні будуць згортвацца аўтаматычна. Разгарнуць паведамленне можна, націснуўшы на яго.</string>
+    <string name="CP_Message_Filtering_Transparent">Празрыстасць паведамлення</string>
+    <string name="CP_Message_Filtering_Transparent_Desc">Адфільтраваныя паведамленні становяцца празрыстымі, каб іх было прасцей адрозніць ад звычайных.</string>
+    <string name="CP_LargeVoiceMessages">Адаптыўная даўжыня аўдыяпаведамленняў</string>
+    <string name="CP_LargeVoiceMessages_Desc">Даўжыня бурбалкі аўдыяпаведамлення будзе залежаць ад працягласці запісу і аўтаматычна падладжвацца пад шырыню экрана.</string>
+    <string name="CP_RecordMultiMic">Запіс з некалькіх мікрафонаў</string>
+    <string name="CP_RecordMultiMic_Desc">Запісвае гук адначасова з усіх мікрафонаў прылады для больш аб\'ёмнага і дэталёвага запісу голасу</string>
+    <string name="CP_RecordInStereo">Стэрэазапіс</string>
+    <string name="CP_MuteSystemSounds">Адключэнне сістэмных гукаў</string>
+    <string name="CP_MuteSystemSounds_Desc">Адключэнне гукаў апавяшчэнняў і мелодый выкліку падчас запісу</string>
+    <string name="CP_RecordInStereo_Desc">Перадае голас у фармаце стэрэа. \n\n**Важна:** калі суразмоўца слухае вас у адным навушніку або праз гучную сувязь, ён можа чуць вас ціха або з правалами</string>
+    <string name="CP_VoiceMessagesAutoPlay">Аўтапрайграванне галасавых паведамленняў</string>
     <string name="CP_PlayVideo">Прайграванне відэа пры націску кнопкі гучнасці</string>
     <string name="CP_PlayVideo_Desc">Пры націску на кнопку гучнасці будзе ўлучана відэа на экране ў дыялогу</string>
     <string name="CP_AutoPauseVideo">Запыніць відэа</string>
     <string name="CP_AutoPauseVideo_Desc">Пры блакаванні экрана ці згортванні дадатку</string>
+    <string name="CP_MaxVideoQuality">Максімальная якасць відэа</string>
+    <string name="CP_MaxVideoQuality_Desc">Заўсёды прайграваць відэа ў самай высокай даступнай якасці замест \"Аўта\"</string>
     <string name="CP_DisableVibration">Адключыць вібрацыю</string>
+    <string name="CP_OpenLinksInIV">Адкрываць спасылкі ў Instant View</string>
     <string name="CP_VideoSeekDuration">Naciśnicie dvojčy, kab znajści videa (dva razy)</string>
     <string name="CP_VibrateInChats">Вібрацыя чату</string>
     <string name="CP_VibrateInChats_Desc">Выдаваць кароткую вібрацыю пры атрыманні паведамлення ў чатах</string>
@@ -196,8 +433,30 @@
     <string name="CP_CameraUW_Desc">Запісваць відэапаведамленні з ультрашырокай камеры (калі API вашай прылады падтрымлівае)</string>
     <string name="CP_CameraDualCamera">Двайная камера</string>
     <string name="CP_CameraDualCamera_Desc">Запісвае відэа на абодзьвух камерах для хутчэйшага пераключэння. Выкарыстоўвае больш зараду.</string>
+    <string name="CP_CategoryEnhancements">Паляпшэнні</string>
+    <string name="CP_EnhancementsNote">Некаторыя паляпшэнні камеры могуць павысіць якасць здымкі, але адначасовае ўключэнне некалькіх функцый не заўсёды дае лепшы вынік. Паспрабуйце розныя камбінацыі і выберыце аптымальную для вашай прылады.</string>
+    <string name="CP_OpticalStabilisation">Аптычная стабілізацыя (OIS)</string>
+    <string name="CP_VideoStabilisation">Відэастабілізацыя (EIS)</string>
+    <string name="CP_ContinuousAutofocus">Бесперапынны аўтафокус</string>
+    <string name="CP_NoiseReduction">Шумапрыглушэнне</string>
+    <string name="CP_FaceDetection">Распазнаванне твараў</string>
+    <string name="CP_BokehEffect">Эфект бокэ</string>
     <string name="CP_CameraQuality">Якасць камеры</string>
+    <string name="CP_CameraInfo">Магчымасці камеры</string>
+    <string name="CP_CameraInfo_Desc">Тое, што тэлефон сам паведамляе пра свае камеры. Гэта не гарантыя, што любая камбінацыя зможа запісвацца.</string>
+    <string name="CP_CameraInfo_Back">Задняя камера</string>
+    <string name="CP_CameraInfo_Front">Франтальная камера</string>
+    <string name="CP_CameraInfo_External">Знешняя камера</string>
+    <string name="CP_CameraInfo_Flash">Успышка</string>
+    <string name="CP_CameraInfo_Zoom">Зум</string>
+    <string name="CP_CameraInfo_FocalLength">Фокусная адлегласць</string>
+    <string name="CP_CameraInfo_Lenses">Фізічных аб\'ектываў</string>
+    <string name="CP_CameraInfo_Sizes">Раздзяляльнасці і макс. FPS</string>
+    <string name="CP_CameraInfo_DeclaredFps">Заяўлены FPS</string>
+    <string name="CP_CameraInfo_FpsNote">Макс. FPS - гэта хуткасць самога патоку. * азначае, што яна вышэйшая за заяўлены FPS. Некаторыя тэлефоны здымаюць у 60 FPS, нават не заяўляючы пра гэта, так што варта паспрабаваць.</string>
     <string name="CP_CameraAspectRatio">Суадносіны бакоў камеры</string>
+    <string name="CP_CenterCameraControlButtons">Цэнтраваць кнопкі кіравання</string>
+    <string name="CP_CenterCameraControlButtons_Desc">Цэнтраванне кнопак змены камеры і ліхтарыка.</string>
     <string name="CP_RearCam">Выкарыстоўваць заднюю камеру</string>
     <string name="CP_RearCam_Desc">Заміж франтальнай камеры пры запісе відэапаведамленняў</string>
     <string name="CP_DisableCam">Адключыць камеру ў меню выбару фота</string>
@@ -208,13 +467,19 @@
     <string name="CP_ZoomSliderPosition_Right">Справа</string>
     <string name="CP_ZoomSliderPosition_Left">Злева</string>
     <string name="CP_Exposure">Экспазіцыя</string>
+    <string name="CP_Brightness">Яркасць</string>
+    <string name="CP_Flash_Hint">Утрымлівайце кнопку ўспышкі, каб змяніць колер і яркасць успышкі.</string>
+    <string name="CP_Flash_Hint_Rear">Утрымлівайце кнопку ўспышкі, каб змяніць яе яркасць.</string>
+    <string name="CP_Zoom_Hint">Вядзіце пальцам па шкале ў бакі, каб разгарнуць поўны паўзунок зуму.</string>
     <!--Camera Preferences-->
     <!--Experimental Preferences-->
     <string name="EP_Category_Experimental">Эксперыментальны</string>
     <string name="EP_NavigationAnimation">Навігацыйная анімацыя</string>
     <string name="EP_NavigationAnimationCrossfading">Эфект плаўнага згасання</string>
+    <string name="CG_PredictiveBackAnimation">Навігацыя Predictive Back</string>
     <string name="EP_CustomChat">Карыстацкі чат для Захаванага</string>
     <string name="EP_CustomChat_Desc">Усталюйце ID іншага чату/групы/канала, каб перасылаць туды паведамленні (праз кнопку ў панэлі дзеянняў, у меню паведамлення ці пры падвойным націску)</string>
+    <string name="EP_CustomChat_Selected_Title">замест</string>
     <string name="EP_Network">Сетка</string>
     <string name="EP_DownloadSpeedBoost">Павышэнне хуткасці загрузкі</string>
     <string name="EP_DownloadSpeedBoostExtreme">Экстра</string>
@@ -224,11 +489,25 @@
     <!--Security Preferences-->
     <string name="SP_Header_Privacy">Прыватнасць</string>
     <string name="SP_GoogleAnalytics_Desc">Уключыўшы гэта, усе збоі дадаткаў (вылеты) і статыстыка будуць адпраўлены ў \"console.firebase.google.com\" для далейшага вывучэння распрацоўнікам.</string>
+    <string name="SP_AskBioToOpenChats">Запыт біяметрыі для адкрыцця чатаў</string>
+    <string name="SP_AskBioToOpenChats_Desc">Для доступу да выбраных тыпаў чатаў спатрэбіцца сістэмны пароль (адбітак пальца, распазнаванне твару, PIN або графічны ключ).</string>
+    <string name="SP_LockedChats">Заблакіраваныя чаты</string>
+    <string name="SP_LockedChats_Lock_Destination">для дадання ў спіс заблакіраваных</string>
+    <string name="SP_LockedChats_Lock_Destination_Sure">будзе заблакіраваны</string>
+    <string name="SP_HideArchive">Схаваць архіў са спісу чатаў</string>
+    <string name="SP_HideArchive_Desc">Архіў будзе замаскіраваны пад канал Cherrygram. \nВы зможаце адкрыць архіў з бакавога меню або доўгім націсканнем на кнопку пошуку.</string>
+    <string name="CG_AccSwipeForArchive">Пацягніце ўніз, каб адкрыць канал</string>
+    <string name="CG_AccReleaseForArchive">Адпусціце, каб адкрыць канал</string>
+    <string name="SP_AskPin">Запытваць пароль</string>
+    <string name="SP_DoNotAskPin">Не запытваць пароль</string>
     <string name="SP_AskPinBeforeDelete">Пацвярждаць выдаленне біяметрыкай.</string>
     <string name="SP_AskPinBeforeDelete_Desc">Калі вы захаціце выдаліць чат ці гісторыю, будзе патрабавацца пацверджане біяметрыяй. Код і біяметрыка ў сістэме павінны быць уключаны.</string>
     <string name="SP_AllowUseSystemPasscode">Выкарыстоўваць сістэмны Код/Узор</string>
     <string name="SP_AllowUseSystemPasscode_Desc">Кнопка \"Скасаваць\" пры праверцы адбітка, будзе заменена на \"Код/Узор\" і дасць магчымасць разблакіраваць Cherrygram.</string>
     <string name="SP_TestFingerprint">Тэст адбітка</string>
+    <string name="SP_TestFingerprint_Desc">Калі аўтэнтыфікацыя па адбітку пальца ўжо ўключана, але вы не бачыце адпаведныя функцыі, паспрабуйце націснуць кнопку \"Праверыць адбітак\", каб вырашыць праблему.</string>
+    <string name="SP_BiometricUnavailable_Test_Fixed">Адбітак паспяхова выяўлены!</string>
+    <string name="SP_BiometricUnavailable_Test_Wrong_Desc">Паспрабуйце перазапусціць прыладу або праверце сістэмныя налады.</string>
     <string name="SP_DeleteAccount">Выдаліць Telegram акаўнт</string>
     <!--Security Preferences-->
     <!--Updates Preferences-->
@@ -244,9 +523,48 @@
     <string name="UP_UpdateAvailable">Даступна абнаўленне!</string>
     <string name="UP_Version">Версія</string>
     <string name="UP_Download">Спампаваць</string>
+    <string name="DP_EnjoyingUs">Падабаецца Cherrygram?</string>
     <!--Updates Preferences-->
     <!--Donations-->
     <string name="DP_RateUs">Ацаніць Cherrygram</string>
+    <string name="DP_DonatesMoreInfo">Хочаце дапамагчы развіццю Cherrygram? Зазірніце ў чат **Cherrygram Support**.</string>
+    <string name="DP_DonatesThanks">Дзякуй за падтрымку! Вішанька шчаслівая дзякуючы вам ❤️</string>
+    <string name="DP_DonateBadge">Падтрымайце праект і атрымайце бонусы</string>
+    <string name="DP_Donate_Desc">Пры падтрымцы ад 3$ вы таксама атрымаеце невялікія бонусы:</string>
+    <string name="DP_Donate_Badge_desc">1. **Значок Cherrygram** побач з вашым імем.</string>
+    <string name="DP_Donate_MsgMenuCompactView_Desc">2. Кампактны выгляд элементаў **меню паведамлення**.</string>
+    <string name="DP_Donate_FoldersAtBottom_Desc">3. **Панэль папак** унізе экрана.</string>
+    <string name="DP_Donate_EpicBadge_desc">1. **Эпічны значок Cherrygram** побач з вашым імем.</string>
+    <string name="DP_Donate_GiftMarket_Desc">2. Кнопка \"**Маркетплэйс падарункаў**\" у бакавым меню.</string>
+    <string name="DP_Donate_MessageFilter_Desc">3. Функцыя \"**Фільтр паведамленняў**\".</string>
+    <string name="DP_Donate_MessageMenu_Desc">4. Меню паведамлення \"**у стылі iOS**\". Не падтрымліваецца на планшэтах.</string>
+    <string name="DP_Donate_Cheque">Адпраўце пацвярджэнне плацяжу **@arsLan**, каб атрымаць бонусы.</string>
+    <string name="DP_Donate_Terms">Перад данатам азнаёмцеся, калі ласка, з **Умовамі данатаў**. Усе данаты добраахвотныя і зварот не прадугледжаны.</string>
+    <string name="DP_Donate_Counter_one">**%1$d** чалавек ужо падтрымаў праект і атрымаў бонусы</string>
+    <string name="DP_Donate_Counter_few">**%1$d** чалавек ужо падтрымалі праект і атрымалі бонусы</string>
+    <string name="DP_Donate_Counter_many">**%1$d** чалавек ужо падтрымалі праект і атрымалі бонусы</string>
+    <string name="DP_Donate_Counter_other">**%1$d** чалавек ужо падтрымалі праект і атрымалі бонусы</string>
+    <string name="DP_Donate_Bulletin">**%s** падтрымаў(-ла) распрацоўку **Cherrygram**!</string>
+    <string name="DP_Support">Падабаецца Cherrygram? Падтрымайце!</string>
+    <string name="DP_SupportOptions">Варыянты падтрымкі</string>
+    <string name="DP_CameraCutoutHeader">Фірмовыя скрыншоты</string>
+    <string name="DP_CameraCutout">Паказваць лагатып Cherrygram</string>
+    <string name="DP_CameraCutoutDesc">Лагатып Cherrygram можна паказваць пад камерай - ён будзе бачны на скрыншотах.\nКалі лагатып **адлюстроўваецца карэктна і застаецца ў межах вобласці камеры**, калі ласка, пакіньце гэту функцыю ўключанай.\nГэта дапаможа прасоўваць праграму і падтрымаць праект - мне будзе вельмі прыемна! ❤️</string>
+    <string name="DP_Donate_Method_Int">Міжнародныя плацежныя сістэмы</string>
+    <string name="DP_Donate_Method_Rus">Для рэзідэнтаў РФ</string>
+    <string name="DP_Donate_Method_Rus_Hint">Для адпраўкі выкарыстоўвайце пераводы ва Узбекістан у праграме вашага банка. Калі ў вас Сбер - спачатку напішыце **@arsLan**.</string>
+    <string name="DP_Donate_Method_Uzb">Для рэзідэнтаў Узбекістана</string>
+    <string name="DP_Donate_Method_Surname">Калі ласка, звяжыцеся з **@arsLan**, калі плацежная сістэма патрабуе персанальныя даныя атрымальніка.</string>
+    <string name="DP_Donate_Exclusive">Эксклюзіў для тых, хто падтрымаў</string>
+    <string name="DP_Donate_ExclusiveDesc">Падтрымайце праект і адкрыйце доступ да ўсіх магчымасцей.</string>
+    <string name="AS_Header">Альтэрнатыўная падтрымка</string>
+    <string name="AS_ZeroCost">Падтрымка без укладанняў</string>
+    <string name="AS_UsefulServices">Карысныя сэрвісы</string>
+    <string name="AS_DigitalGoods">Лічбавыя тавары</string>
+    <string name="CG_AccRestricted_Title">Акаўнт заблакіраваны</string>
+    <string name="CG_AccRestricted_Text">Доступ да Cherrygram для гэтага акаўнта абмежаваны за парушэнне **ўмоў выкарыстання**.</string>
+    <string name="CG_AccRestricted_Appeal">Калі лічыце, што гэта памылка, напішыце распрацоўшчыку з іншага кліента Telegram (афіцыйны Telegram, Telegram X і г. д.) і пазначце ID акаўнта.</string>
+    <string name="CG_AccRestricted_Hint">Адкрыецца іншы кліент Telegram. ID будзе скапіяваны аўтаматычна.</string>
     <!--Donations-->
     <!--Cherrygram screens-->
 </resources>

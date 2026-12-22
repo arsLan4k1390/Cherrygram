@@ -75,6 +75,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.microedition.khronos.opengles.GL10;
 
+import org.telegram.utils.recorder.round.RoundVideoFrameOverlay;
+import org.telegram.utils.settings.SharedSettings;
+
+
 public class TextureRenderer {
 
     private FloatBuffer verticesBuffer;
@@ -308,6 +312,7 @@ public class TextureRenderer {
     ) {
         isPhoto = photo;
         collageParts = params.collageParts;
+        convertedRoundVideo = params.isRound && cropState != null;
 
         float[] texData = {
                 0.f, 0.f,
@@ -747,6 +752,9 @@ public class TextureRenderer {
                 drawEntity(mediaEntities.get(a), mediaEntities.get(a).color, time);
             }
         }
+        if (roundVideoFrame != null) {
+            roundVideoFrame.draw(time);
+        }
         GLES20.glFinish();
     }
 
@@ -1028,6 +1036,14 @@ public class TextureRenderer {
 
     @SuppressLint("WrongConstant")
     public void surfaceCreated() {
+        if (convertedRoundVideo && SharedSettings.roundVideoComposition.get()) {
+            try {
+                roundVideoFrame = new RoundVideoFrameOverlay(transformedWidth);
+            } catch (Exception e) {
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+                FileLog.e(e);
+            }
+        }
         for (int a = 0; a < mProgram.length; a++) {
             String fragSshader = null;
             String vertexShader = VERTEX_SHADER;
@@ -1907,6 +1923,10 @@ public class TextureRenderer {
     }
 
     public void release() {
+        if (roundVideoFrame != null) {
+            roundVideoFrame.release();
+            roundVideoFrame = null;
+        }
         if (mediaEntities != null) {
             for (int a = 0, N = mediaEntities.size(); a < N; a++) {
                 VideoEditedInfo.MediaEntity entity = mediaEntities.get(a);
@@ -1958,4 +1978,10 @@ public class TextureRenderer {
             }
         }
     }
+
+    /** Cherrygram start */
+    private final boolean convertedRoundVideo;
+    private RoundVideoFrameOverlay roundVideoFrame;
+    /** Cherrygram finish */
+
 }

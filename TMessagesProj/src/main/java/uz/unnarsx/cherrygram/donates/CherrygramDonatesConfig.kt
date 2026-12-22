@@ -42,6 +42,7 @@ object CherrygramDonatesConfig {
     const val MIR = "mir"
     const val TBANK = "tbank"
     const val YOOMONEY = "yoomoney"
+    const val BOOSTY = "boosty"
 
     const val HUMO = "humo"
     const val UZCARD = "uzcard"
@@ -77,18 +78,19 @@ object CherrygramDonatesConfig {
     private val defaults = mapOf(
         VISA_USD to Entry("4278310028377794", true),
         MASTERCARD to Entry("5397170005511325", true),
-        DONATIONALERTS to Entry("https://dalink.to/cherrygram", true),
+        DONATIONALERTS to Entry("https://dalink.to/cherrygram", false),
 
         ALFABANK to Entry("4278310028377794", true),
         VTB to Entry("9860100128256904", true),
         SBER to Entry("2204120134366927", true),
-        MIR to Entry("2204120134366927", true),
+        MIR to Entry("2204120134366927", false),
         TBANK to Entry("9860100128256904", true),
-        YOOMONEY to Entry("4100116983696293", true),
+        YOOMONEY to Entry("4100116983696293", false),
+        BOOSTY to Entry("https://boosty.to/cherrygram/donate", true),
 
-        HUMO to Entry("9860100128256904", true),
+        HUMO to Entry("9860601101907777", true),
         UZCARD to Entry("5614683588301333", true),
-        UZCARD_MIR to Entry("5614683516520707", true),
+        UZCARD_MIR to Entry("5614683516520707", false),
 
         TONKEEPER_TON to Entry("UQBG--q68OfxTQNE_-wcWIWTWxSSL1GxYGUW75CyrTrTUUCT", true),
         TONKEEPER_USDT to Entry("UQBG--q68OfxTQNE_-wcWIWTWxSSL1GxYGUW75CyrTrTUUCT", true),

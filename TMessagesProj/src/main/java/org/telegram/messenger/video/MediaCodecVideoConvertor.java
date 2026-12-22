@@ -30,6 +30,8 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 
+import uz.unnarsx.cherrygram.camera.roundvideo.RoundVideoBitrateLimiter;
+
 public class MediaCodecVideoConvertor {
 
     private Muxer muxer;
@@ -528,7 +530,7 @@ public class MediaCodecVideoConvertor {
                                         hdrFragmentShader(originalWidth, originalHeight, resultWidth, resultHeight, false, hdrInfo, 8, rotationValue == 90 || rotationValue == 270),
                                         false
                                 );
-                            } else if (!isRound && Math.max(resultHeight, resultHeight) / (float) Math.max(originalHeight, originalWidth) < 0.9f) {
+                            } else if ((!isRound || cropState != null) && Math.max(resultHeight, resultHeight) / (float) Math.max(originalHeight, originalWidth) < 0.9f) {
                                 outputSurface.changeFragmentShader(
                                         createFragmentShader(originalWidth, originalHeight, resultWidth, resultHeight, true, 8, rotationValue == 90 || rotationValue == 270),
                                         createFragmentShader(originalWidth, originalHeight, resultWidth, resultHeight, false, 8, rotationValue == 90 || rotationValue == 270),
@@ -564,6 +566,9 @@ public class MediaCodecVideoConvertor {
 
                                 if (audioFormat.getString(MediaFormat.KEY_MIME).equals("audio/unknown")) {
                                     audioIndex = -1;
+                                }
+                                if (audioIndex >= 0 && isRound && cropState != null && RoundVideoBitrateLimiter.needEncodeAudio(audioFormat)) {
+                                    copyAudioBuffer = false;
                                 }
 
                                 if (audioIndex >= 0) {
@@ -602,7 +607,7 @@ public class MediaCodecVideoConvertor {
                                         audioTrackIndex = muxer.addTrack(audioRecoder.format, true);
                                     }
                                 }
-                            } else if (!convertVideoParams.soundInfos.isEmpty()) {
+                            } else if (!convertVideoParams.soundInfos.isEmpty() || isRound && cropState != null) {
                                 copyAudioBuffer = false;
                                 ArrayList<AudioInput> audioInputs = new ArrayList<>();
                                 BlankAudioInput mainInput = new BlankAudioInput(duration);
@@ -614,6 +619,10 @@ public class MediaCodecVideoConvertor {
                             }
 
                             boolean audioEncoderDone = audioRecoder == null;
+
+                            RoundVideoBitrateLimiter roundVideoLimiter = isRound && cropState != null
+                                    ? new RoundVideoBitrateLimiter(bitrate, duration, audioRecoder != null ? audioRecoder.format : audioIndex >= 0 ? extractor.getTrackFormat(audioIndex) : null)
+                                    : null;
 
                             boolean firstEncode = true;
 
@@ -738,6 +747,9 @@ public class MediaCodecVideoConvertor {
                                                 if (firstEncode && (info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0) {
                                                     cutOfNalData(outputMimeType, encodedData, info);
                                                     firstEncode = false;
+                                                }
+                                                if (roundVideoLimiter != null) {
+                                                    roundVideoLimiter.onFrameEncoded(encoder, info.size, info.presentationTimeUs);
                                                 }
                                                 synchronized (muxer) {
                                                     long availableSize = muxer.writeSampleData(videoTrackIndex, encodedData, info, true);

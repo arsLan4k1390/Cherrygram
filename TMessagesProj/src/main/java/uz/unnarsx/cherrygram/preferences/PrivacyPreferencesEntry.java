@@ -178,12 +178,7 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == hideArchivedStoriesRow) {
-            CherrygramPrivacyConfig.INSTANCE.setHideArchivedStories(!CherrygramPrivacyConfig.INSTANCE.getHideArchivedStories());
-            SettingsHelper.updateCheckState(view, CherrygramPrivacyConfig.INSTANCE.getHideArchivedStories());
-
-            showRestartBulletin();
-        } else if (item.id == hideArchiveFromChatsListRow) {
+        if (item.id == hideArchiveFromChatsListRow) {
             CherrygramPrivacyConfig.INSTANCE.setHideArchiveFromChatsList(!CherrygramPrivacyConfig.INSTANCE.getHideArchiveFromChatsList());
             SettingsHelper.updateCheckState(view, CherrygramPrivacyConfig.INSTANCE.getHideArchiveFromChatsList());
 
@@ -238,6 +233,11 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
             } else {
                 DeleteAccountDialog.showDeleteAccountDialog(this);
             }
+        } else if (item.id == hideArchivedStoriesRow) {
+            CherrygramPrivacyConfig.INSTANCE.setHideArchivedStories(!CherrygramPrivacyConfig.INSTANCE.getHideArchivedStories());
+            SettingsHelper.updateCheckState(view, CherrygramPrivacyConfig.INSTANCE.getHideArchivedStories());
+
+            showRestartBulletin();
         }
     }
 

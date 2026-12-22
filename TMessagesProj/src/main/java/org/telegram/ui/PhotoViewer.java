@@ -340,6 +340,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
+import uz.unnarsx.cherrygram.camera.roundvideo.RoundVideoCropDialog;
+import uz.unnarsx.cherrygram.camera.roundvideo.RoundVideoSendHelper;
 import uz.unnarsx.cherrygram.chats.gemini.GeminiButtonsLayout;
 import uz.unnarsx.cherrygram.chats.gemini.GeminiResultsBottomSheet;
 import uz.unnarsx.cherrygram.chats.gemini.GeminiSDKImplementation;
@@ -7757,7 +7759,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             final boolean showWithoutSound = !(canEdit && canReplace) && !userIsSelf;
             final boolean multipleSelected = placeProvider != null && placeProvider.getSelectedCount() > 1;
 
+            final boolean showSendAsRoundVideo = !canEdit && !canReplace && !hasTtl && !multipleSelected && canSendAsRoundVideo();
+
             final ItemOptions options = ItemOptions.makeOptions(containerView, new DarkThemeResourceProvider(), view)
+                .addIf(showSendAsRoundVideo, R.drawable.input_video, getString(R.string.CG_SendAsRoundVideo), this::sendAsRoundVideo)
+                .addGapIf(showSendAsRoundVideo && (showSendAsFile || showSchedule || showWithoutSound))
                 .addIf(showSendAsFile, R.drawable.msg_sendfile, getString(multipleSelected ? R.string.SendAsFiles : R.string.SendAsFile), () -> sendPressed(true, 0, 0, false, true, false))
                 .addIf(canReplace, R.drawable.msg_send, getString(R.string.SendAsNewPhoto), () -> sendPressed(true, 0, 0))
                 .addIf(canReplace, R.drawable.msg_replace, getString(R.string.ReplacePhoto), this::replacePressed)
@@ -8397,7 +8403,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     MessagesController.getNotificationsSettings(currentAccount).edit().putBoolean("silent_" + parentChatActivity.getDialogId(), !notify).apply();
                 }
             }
-            VideoEditedInfo videoEditedInfo = getCurrentVideoEditedInfo();
+            VideoEditedInfo videoEditedInfo = roundVideoInfo != null ? roundVideoInfo : getCurrentVideoEditedInfo();
             if (!imagesArrLocals.isEmpty() && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
                 Object entry = imagesArrLocals.get(currentIndex);
                 if (entry instanceof MediaController.MediaEditState) {
@@ -18453,6 +18459,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public void closePhoto(boolean animated, boolean fromEditMode) {
+        restoreRoundVideoEntry();
         if (stickerMakerView != null) {
             stickerMakerView.isThanosInProgress = false;
             if (cutOutBtn.isCancelState()) {
@@ -22078,6 +22085,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 final boolean hasAudio = params[AnimatedFileInfo.PARAM_NUM_HAS_AUDIO] != 0;
                 videoConvertSupported = params[AnimatedFileInfo.PARAM_NUM_SUPPORTED_VIDEO_CODEC] != 0 &&  (!hasAudio || params[AnimatedFileInfo.PARAM_NUM_SUPPORTED_AUDIO_CODEC] != 0);
                 originalBitrate = bitrate = videoBitrate == -1 ? params[AnimatedFileInfo.PARAM_NUM_BITRATE] : videoBitrate;
+                if (!videoConvertSupported) {
+                    RoundVideoSendHelper.checkConvertible(videoPath);
+                }
 
                 if (videoConvertSupported) {
                     resultWidth = originalWidth = params[AnimatedFileInfo.PARAM_NUM_WIDTH];
@@ -24548,6 +24558,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     /** Cherrygram start */
+    private VideoEditedInfo roundVideoInfo;
+    private MediaController.PhotoEntry roundVideoEntry;
+    private VideoEditedInfo roundVideoEntryInfo;
+
     private PhotoViewerHelper photoViewerHelper;
 
     private ActionBarPopupWindow.GapView geminiGap;
@@ -24584,6 +24598,57 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     private static boolean isGifAsVideo(MessageObject messageObject) {
         return CherrygramDebugConfig.INSTANCE.getPlayGIFsAsVideos() && messageObject != null && messageObject.isGif();
+    }
+
+    private boolean canSendAsRoundVideo() {
+        if (!isCurrentVideo || compressionsCount < 0 || compressionsCount > 0 && (originalWidth <= 0 || originalHeight <= 0)
+                || currentIndex < 0 || currentIndex >= imagesArrLocals.size()
+                || captionEdit.hasTimer() || placeProvider == null || placeProvider.isEditingMessage()
+                || placeProvider.getSelectedCount() > 0 && !placeProvider.isPhotoChecked(currentIndex)) {
+            return false;
+        }
+        Object entry = imagesArrLocals.get(currentIndex);
+        return RoundVideoSendHelper.canSend(parentChatActivity, entry)
+                && (compressionsCount > 0 || Boolean.TRUE.equals(RoundVideoSendHelper.isConvertible(((MediaController.PhotoEntry) entry).path)));
+    }
+
+    private void sendAsRoundVideo() {
+        if (isCaptionOpen()) {
+            closeCaptionEnter(true);
+        }
+        if (videoPlayer != null && videoPlayer.isPlaying()) {
+            videoPlayer.pause();
+        }
+        MediaController.PhotoEntry entry = (MediaController.PhotoEntry) imagesArrLocals.get(currentIndex);
+        if (compressionsCount > 0) {
+            showRoundVideoCrop(entry, getCurrentVideoEditedInfo());
+        } else {
+            RoundVideoSendHelper.loadInfo(entry, info -> showRoundVideoCrop(entry, info));
+        }
+    }
+
+    private void showRoundVideoCrop(MediaController.PhotoEntry entry, VideoEditedInfo info) {
+        if (info == null || parentActivity == null || !isVisible() || !canSendAsRoundVideo() || imagesArrLocals.get(currentIndex) != entry) {
+            return;
+        }
+        new RoundVideoCropDialog(parentActivity, info, entry, resourcesProvider, result -> {
+            if (!canSendAsRoundVideo() || imagesArrLocals.get(currentIndex) != entry) {
+                return;
+            }
+            roundVideoEntry = entry;
+            roundVideoEntryInfo = getCurrentVideoEditedInfo();
+            roundVideoInfo = result;
+            sendPressed(true, 0, 0);
+            roundVideoInfo = null;
+        }).show();
+    }
+
+    private void restoreRoundVideoEntry() {
+        if (roundVideoEntry != null && roundVideoEntry.editedInfo != null && roundVideoEntry.editedInfo.roundVideo) {
+            roundVideoEntry.editedInfo = roundVideoEntryInfo;
+        }
+        roundVideoEntry = null;
+        roundVideoEntryInfo = null;
     }
     /** Cherrygram finish */
 

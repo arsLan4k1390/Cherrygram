@@ -158,10 +158,15 @@ class QuickShareAvatarCell implements ValueAnimator.AnimatorUpdateListener {
     }
 
     private void drawAvatarImpl(Canvas c, float cx, float cy, float radius, float alpha) {
+        final float avatarAlpha = (0.75f + 0.25f * alphaFactor) * alpha;
+        if (avatarAlpha <= 0f) return;
         c.save();
         c.translate(cx - radius, cy - radius);
         c.scale(radius / dp(QuickShareSelectorDrawable.Sizes.AVATAR_RADIUS), radius / dp(QuickShareSelectorDrawable.Sizes.AVATAR_RADIUS));
-        imageReceiver.setAlpha((0.75f + 0.25f * alphaFactor) * alpha);
+        if (avatarAlpha < 1f) {
+            c.saveLayerAlpha(0, 0, dp(QuickShareSelectorDrawable.Sizes.AVATAR), dp(QuickShareSelectorDrawable.Sizes.AVATAR), (int) (avatarAlpha * 255));
+        }
+        imageReceiver.setAlpha(1f);
         imageReceiver.draw(c);
         c.restore();
     }

@@ -29,8 +29,10 @@ import org.telegram.messenger.UserConfig
 import org.telegram.messenger.browser.Browser
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.ActionBarMenuItem
+import org.telegram.ui.ActionBar.ActionBarPopupWindow
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.INavigationLayout
+import org.telegram.ui.ActionBar.SimpleActionBar
 import org.telegram.ui.ActionIntroActivity
 import org.telegram.ui.CallLogActivity
 import org.telegram.ui.CameraScanActivity
@@ -38,6 +40,7 @@ import org.telegram.ui.ChannelCreateActivity
 import org.telegram.ui.ChatActivity
 import org.telegram.ui.ContactsActivity
 import org.telegram.ui.Components.ItemOptions
+import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.DialogsActivity
 import org.telegram.ui.Gifts.GiftSheet
 import org.telegram.ui.LaunchActivity
@@ -295,17 +298,54 @@ object CGChatMenuInjector {
         }
     }
 
+    fun isWaltAvailable(fragment: BaseFragment): Boolean {
+        val wallet = GramWallet.getInstance(fragment.currentAccount)
+        return wallet != null && wallet.hasWaltBalance()
+    }
+
     fun injectWalt(io: ItemOptions, fragment: BaseFragment) {
         val wallet = GramWallet.getInstance(fragment.currentAccount)
-        val waltAvailable = wallet != null && wallet.hasWaltBalance()
         io.addIf(
-            waltAvailable,
+            isWaltAvailable(fragment),
             R.drawable.wallet_money_solar,
             "Walt (ex. Wallet)"
         ) {
             Browser.openUrl(fragment.context, wallet.waltUrl)
         }
-        io.addGapIf(waltAvailable)
+    }
+
+    fun showQrMenu(fragment: BaseFragment, anchor: View, translateX: Int, translateY: Int, myQr: Runnable, bar: SimpleActionBar? = null) {
+        if (bar != null && showQrMenuInBar(fragment, bar, myQr)) return
+
+        val io = ItemOptions.makeOptions(fragment, anchor)
+        io.setLongPressSelectionEnabled(false)
+        io.setGravity(android.view.Gravity.LEFT)
+        io.add(R.drawable.msg_qrcode, getString(R.string.AuthAnotherClient)) { scanQR(fragment) }
+        io.add(R.drawable.msg_qrcode, getString(R.string.CG_CreateQR)) { createQR(fragment) }
+        io.addGap()
+        io.add(R.drawable.msg_qrcode, getString(R.string.WalletShowMyQR)) { myQr.run() }
+        if (translateY != 0) {
+            io.forceBottom(true)
+            io.translate(translateX.toFloat(), translateY.toFloat())
+        }
+        io.show()
+    }
+
+    private fun showQrMenuInBar(fragment: BaseFragment, bar: SimpleActionBar, myQr: Runnable): Boolean {
+        val context = fragment.context ?: return false
+        val rp = fragment.resourceProvider
+        val layout = ActionBarPopupWindow.ActionBarPopupWindowLayout(context, R.drawable.popup_fixed_alert4, rp, ActionBarPopupWindow.ActionBarPopupWindowLayout.FLAG_USE_SWIPEBACK)
+        fun row(first: Boolean, last: Boolean, text: String, action: Runnable) {
+            ActionBarMenuItem.addItem(first, last, layout, R.drawable.msg_qrcode, text, false, rp).setOnClickListener {
+                bar.closeMenuOverlay(true)
+                action.run()
+            }
+        }
+        row(first = true, last = false, text = getString(R.string.AuthAnotherClient)) { scanQR(fragment) }
+        row(first = false, last = false, text = getString(R.string.CG_CreateQR)) { createQR(fragment) }
+        layout.addView(ActionBarPopupWindow.GapView(context, rp), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8))
+        row(first = false, last = true, text = getString(R.string.WalletShowMyQR)) { myQr.run() }
+        return bar.openBackButtonMenu(layout)
     }
 
     fun injectGifts(io: ItemOptions, currentAccount: Int, context: Context) {
@@ -325,43 +365,33 @@ object CGChatMenuInjector {
         }
     }
 
-    fun injectScanQR(io: ItemOptions, fragment: BaseFragment?) {
-        io.add(
-            R.drawable.msg_qrcode,
-            getString(R.string.AuthAnotherClient)
-        ) {
-            val activity = fragment?.parentActivity
+    fun scanQR(fragment: BaseFragment?) {
+        val activity = fragment?.parentActivity
 
-            if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                try {
-                    activity.requestPermissions(
-                        arrayOf(Manifest.permission.CAMERA),
-                        ActionIntroActivity.CAMERA_PERMISSION_REQUEST_CODE
-                    )
-                    return@add
-                } catch (e: Exception) {
-                    CherrygramLogger.e(e)
-                }
+        if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            try {
+                activity.requestPermissions(
+                    arrayOf(Manifest.permission.CAMERA),
+                    ActionIntroActivity.CAMERA_PERMISSION_REQUEST_CODE
+                )
+                return
+            } catch (e: Exception) {
+                CherrygramLogger.e(e)
             }
+        }
 
-            if (activity is LaunchActivity) {
-                openCameraScanActivity(fragment)
+        if (activity is LaunchActivity) {
+            openCameraScanActivity(fragment)
 
-                if (AndroidUtilities.isTablet() && activity.actionBarLayout != null && activity.rightActionBarLayout != null) {
-                    activity.actionBarLayout.rebuildFragments(INavigationLayout.REBUILD_FLAG_REBUILD_LAST)
-                    activity.rightActionBarLayout.rebuildFragments(INavigationLayout.REBUILD_FLAG_REBUILD_LAST)
-                }
+            if (AndroidUtilities.isTablet() && activity.actionBarLayout != null && activity.rightActionBarLayout != null) {
+                activity.actionBarLayout.rebuildFragments(INavigationLayout.REBUILD_FLAG_REBUILD_LAST)
+                activity.rightActionBarLayout.rebuildFragments(INavigationLayout.REBUILD_FLAG_REBUILD_LAST)
             }
         }
     }
 
-    fun injectCreateQR(io: ItemOptions, fragment: BaseFragment?) {
-        io.add(
-            R.drawable.msg_qrcode,
-            getString(R.string.CG_CreateQR)
-        ) {
-            CreateQRSheet(fragment?.context, fragment, fragment?.resourceProvider).show()
-        }
+    fun createQR(fragment: BaseFragment?) {
+        CreateQRSheet(fragment?.context, fragment, fragment?.resourceProvider).show()
     }
 
     fun injectProxySettings(io: ItemOptions, fragment: BaseFragment) {

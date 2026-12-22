@@ -17,7 +17,6 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.content.Context;
 import android.widget.LinearLayout;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -25,146 +24,12 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.HeaderCell;
-import org.telegram.ui.Cells.TextCheckCell;
-import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Components.LayoutHelper;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 import uz.unnarsx.cherrygram.preferences.cells.StickerSliderCell;
 
 public class AlertDialogSwitchers {
-
-    public static void showMessageSize(BaseFragment fragment) {
-        if (fragment.getContext() == null) {
-            return;
-        }
-        Context context = fragment.getContext();
-        AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        builder.setTitle(getString(R.string.CP_Messages_Size));
-
-        LinearLayout linearLayout = new LinearLayout(context);
-        linearLayout.setOrientation(LinearLayout.VERTICAL);
-
-        TextCheckCell largerVoiceMessagesLayout = new TextCheckCell(context, 23, false, fragment.getResourceProvider());
-        largerVoiceMessagesLayout.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, fragment.getResourceProvider()), 100, 0));
-        largerVoiceMessagesLayout.setTextAndValueAndCheck(getString(R.string.CP_LargeVoiceMessages), getString(R.string.CP_LargeVoiceMessages_Desc), CherrygramMessagesConfig.INSTANCE.getLargerVoiceMessagesLayout(), true, true);
-        largerVoiceMessagesLayout.setOnClickListener(v -> {
-            CherrygramMessagesConfig.INSTANCE.setLargerVoiceMessagesLayout(!CherrygramMessagesConfig.INSTANCE.getLargerVoiceMessagesLayout());
-            largerVoiceMessagesLayout.setChecked(!largerVoiceMessagesLayout.isChecked());
-        });
-        linearLayout.addView(largerVoiceMessagesLayout);
-
-        LinearLayout linearLayoutInviteContainer = new LinearLayout(context);
-        linearLayoutInviteContainer.setOrientation(LinearLayout.VERTICAL);
-        linearLayout.addView(linearLayoutInviteContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        int count = 3;
-        for (int a = 0; a < count; a++) {
-            HeaderCell headerCell = new HeaderCell(context, fragment.getResourceProvider());
-            TextInfoPrivacyCell textInfoPrivacyCell = new TextInfoPrivacyCell(context);
-            StickerSliderCell stickerSliderCell = new StickerSliderCell(context, fragment.getResourceProvider());
-            StickerSliderCell.TGSLContract contract;
-            switch (a) {
-                case 0: {
-                    headerCell.setText(getString(R.string.CP_Slider_MediaAmplifier), false);
-                    contract = new StickerSliderCell.TGSLContract() {
-                        @Override
-                        public void setValue(int value) {
-                            CherrygramMessagesConfig.INSTANCE.setSlider_mediaAmplifier(value);
-                        }
-
-                        @Override
-                        public int getPreferenceValue() {
-                            return CherrygramMessagesConfig.INSTANCE.getSlider_mediaAmplifier();
-                        }
-
-                        @Override
-                        public int getMin() {
-                            return 50;
-                        }
-
-                        @Override
-                        public int getMax() {
-                            return 100;
-                        }
-                    };
-                    contract.setValue(CherrygramMessagesConfig.INSTANCE.getSlider_mediaAmplifier());
-                    textInfoPrivacyCell.setText(getString(R.string.CP_Slider_MediaAmplifier_Hint));
-                    stickerSliderCell.setContract(contract);
-
-                    textInfoPrivacyCell.setTag(a);
-                    textInfoPrivacyCell.setPadding(0, AndroidUtilities.dp(25), 0, 0);
-                    stickerSliderCell.addView(textInfoPrivacyCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-                    break;
-                }
-                case 1: {
-                    headerCell.setText(getString(R.string.AccDescrStickers), false);
-                    contract = new StickerSliderCell.TGSLContract() {
-                        @Override
-                        public void setValue(int value) {
-                            CherrygramMessagesConfig.INSTANCE.setSlider_stickerAmplifier(value);
-                        }
-
-                        @Override
-                        public int getPreferenceValue() {
-                            return CherrygramMessagesConfig.INSTANCE.getSlider_stickerAmplifier();
-                        }
-
-                        @Override
-                        public int getMin() {
-                            return 50;
-                        }
-
-                        @Override
-                        public int getMax() {
-                            return 100;
-                        }
-                    };
-                    contract.setValue(CherrygramMessagesConfig.INSTANCE.getSlider_stickerAmplifier());
-                    stickerSliderCell.setContract(contract);
-                    break;
-                }
-                case 2: {
-                    headerCell.setText(getString(R.string.AccDescrGIFs), false);
-                    contract = new StickerSliderCell.TGSLContract() {
-                        @Override
-                        public void setValue(int value) {
-                            CherrygramMessagesConfig.INSTANCE.setSlider_gifsAmplifier(value);
-                        }
-
-                        @Override
-                        public int getPreferenceValue() {
-                            return CherrygramMessagesConfig.INSTANCE.getSlider_gifsAmplifier();
-                        }
-
-                        @Override
-                        public int getMin() {
-                            return 50;
-                        }
-
-                        @Override
-                        public int getMax() {
-                            return 100;
-                        }
-                    };
-                    contract.setValue(CherrygramMessagesConfig.INSTANCE.getSlider_gifsAmplifier());
-                    stickerSliderCell.setContract(contract);
-                    break;
-                }
-            }
-            headerCell.setTag(a);
-            headerCell.setTextSize(16);
-            linearLayoutInviteContainer.addView(headerCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-            stickerSliderCell.setTag(a);
-            stickerSliderCell.setBackground(Theme.getSelectorDrawable(false));
-            linearLayoutInviteContainer.addView(stickerSliderCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        }
-        builder.setPositiveButton(getString(R.string.OK), null);
-        builder.setView(linearLayout);
-        fragment.showDialog(builder.create());
-    }
 
     public static void showRecentEmojisAndStickers(BaseFragment fragment) {
         if (fragment.getContext() == null) {

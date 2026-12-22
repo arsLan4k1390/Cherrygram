@@ -47,6 +47,7 @@ import org.telegram.messenger.BaseController;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesStorage;
@@ -55,12 +56,12 @@ import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.browser.Browser;
+import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.AccountFrozenAlert;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.ChannelAdminLogActivity;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.ChatReactionsEditActivity;
@@ -97,7 +98,6 @@ import uz.unnarsx.cherrygram.core.CherrygramLogger;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
-import uz.unnarsx.cherrygram.core.firebase.crashlytics.FirebaseCrashlyticsHelper;
 import uz.unnarsx.cherrygram.core.configs.backup.BackupHelper;
 import uz.unnarsx.cherrygram.helpers.network.StickersManager;
 import uz.unnarsx.cherrygram.misc.Constants;
@@ -364,33 +364,29 @@ public class ChatActivityHelper extends BaseController {
                     chatActivity.getParentActivity().requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 4);
                     return;
                 }
-                ChatMessageCell messageCell = null;
-                int count = chatActivity.getChatListView().getChildCount();
-                for (int a = 0; a < count; a++) {
-                    View child = chatActivity.getChatListView().getChildAt(a);
-                    if (child instanceof ChatMessageCell cell) {
-                        if (cell.getMessageObject() == selectedObject) {
-                            messageCell = cell;
-                            break;
+                final MessageObject clearedObject = selectedObject;
+                final ArrayList<TLObject> attaches = getCacheAttaches(clearedObject);
+                final ArrayList<String> names = new ArrayList<>();
+                final ArrayList<File> files = new ArrayList<>();
+                for (TLObject attach : attaches) {
+                    final String name = FileLoader.getAttachFileName(attach);
+                    if (!TextUtils.isEmpty(name)) {
+                        names.add(name);
+                    }
+                    for (int i = 0; i < 2; i++) {
+                        final File file = getFileLoader().getPathToAttach(attach, i == 1);
+                        if (file != null && !file.toString().isEmpty() && !files.contains(file)) {
+                            files.add(file);
                         }
                     }
                 }
-                String path = selectedObject.messageOwner.attachPath;
-                if (path != null && !path.isEmpty()) {
-                    File temp = new File(path);
-                    if (!temp.exists()) {
-                        path = null;
-                    }
-                }
-                if (path == null || path.isEmpty()) {
-                    path = getFileLoader().getPathToMessage(selectedObject.messageOwner).toString();
-                }
-                File file = new File(path);
-                try {
-                    file.delete();
-                    selectedObject.mediaExists = false;
-                    if (messageCell != null) {
-                        messageCell.updateButtonState(false, true, false);
+                getFileLoader().cancelLoadFiles(names);
+                clearedObject.loadingCancelled = true;
+                getFileLoader().deleteFiles(files, 2);
+                getFileLoader().getFileLoaderQueue().postRunnable(() -> AndroidUtilities.runOnUIThread(() -> {
+                    clearedObject.checkMediaExistance();
+                    if (chatActivity.chatAdapter != null) {
+                        chatActivity.chatAdapter.updateRowWithMessageObject(clearedObject, false, false);
                     }
                     chatActivity.createUndoView();
                     if (chatActivity.getUndoView() == null) {
@@ -398,13 +394,7 @@ public class ChatActivityHelper extends BaseController {
                     }
                     chatActivity.getUndoView().setInfoText(LocaleController.formatString(R.string.CG_ClearedFromCache));
                     chatActivity.getUndoView().showWithAction(0, UndoView.ACTION_CACHE_WAS_CLEARED, null, null);
-                } catch (Exception ignore) {
-                    Toast.makeText(chatActivity.getParentActivity(), "Looks like something went wrong.", Toast.LENGTH_SHORT).show();
-                    file.deleteOnExit();
-                }
-                if (messageCell != null) {
-                    messageCell.updateButtonState(false, true, false);
-                }
+                }));
                 break;
             }
             case OPTION_REPLY_GEMINI: {
@@ -729,6 +719,46 @@ public class ChatActivityHelper extends BaseController {
                 chatActivity.processSelectedOption(ChatActivity.OPTION_EDIT);
                 break;
         }
+    }
+
+    private static ArrayList<TLObject> getCacheAttaches(MessageObject messageObject) {
+        final ArrayList<TLObject> attaches = new ArrayList<>();
+        if (messageObject == null || messageObject.messageOwner == null) {
+            return attaches;
+        }
+        final TLRPC.Photo photo = MessageObject.getPhoto(messageObject.messageOwner);
+        final TLRPC.Document document = MessageObject.getDocument(messageObject.messageOwner);
+        if (photo != null) {
+            attaches.addAll(photo.sizes);
+        } else if (document != null) {
+            attaches.add(document);
+            attaches.addAll(document.thumbs);
+        }
+        return attaches;
+    }
+
+    public static boolean hasCachedMedia(MessageObject messageObject) {
+        if (messageObject == null || messageObject.messageOwner == null) {
+            return false;
+        }
+        final TLRPC.Photo photo = MessageObject.getPhoto(messageObject.messageOwner);
+        final TLObject main = photo != null
+                ? FileLoader.getClosestPhotoSizeWithSize(photo.sizes, AndroidUtilities.getPhotoSize())
+                : MessageObject.getDocument(messageObject.messageOwner);
+        if (main == null) {
+            return false;
+        }
+        final FileLoader fileLoader = FileLoader.getInstance(messageObject.currentAccount);
+        for (int i = 0; i < 2; i++) {
+            final File file = fileLoader.getPathToAttach(main, i == 1);
+            if (file == null || file.toString().isEmpty()) {
+                continue;
+            }
+            if (file.exists() || new File(file.getAbsolutePath() + ".enc").exists()) {
+                return true;
+            }
+        }
+        return false;
     }
     /** Cherrygram chat functions finish */
 

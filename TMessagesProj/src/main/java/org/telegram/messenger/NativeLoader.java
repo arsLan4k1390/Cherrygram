@@ -86,10 +86,12 @@ public class NativeLoader {
                 nativeLoaded = true;
             } catch (Error e) {
                 FileLog.e(e);
+                log.append("zip load: ").append(e).append("\n");
             }
             return true;
         } catch (Exception e) {
             FileLog.e(e);
+            log.append("zip: ").append(e).append("\n");
         } finally {
             if (stream != null) {
                 try {

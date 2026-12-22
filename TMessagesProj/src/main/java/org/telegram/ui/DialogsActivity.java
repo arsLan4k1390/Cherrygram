@@ -216,6 +216,7 @@ import org.telegram.ui.Stars.StarsController;
 import org.telegram.ui.Stars.StarsIntroActivity;
 import org.telegram.ui.Stories.StealthModeAlert;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
+import org.telegram.ui.Wallet.GramWallet;
 import org.telegram.ui.Wallet.WalletActivity;
 import org.telegram.ui.bots.BotWebViewSheet;
 import org.telegram.ui.Components.Bulletin;
@@ -2792,6 +2793,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters() && CherrygramMessagesConfig.INSTANCE.getMsgFiltersHideFromBlocked()) {
             getMessagesController().getBlockedPeers(false);
+        }
+
+        if (getMessagesController().config.walletAvailable.get()) {
+            GramWallet.getInstance(currentAccount);
         }
 
         if (arguments != null) {
@@ -13934,12 +13939,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });*/
         CGChatMenuInjector.INSTANCE.injectCalls(io, this);
         io.addGap();
-        io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
+        /*io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
             Bundle args = new Bundle();
             presentFragment(new GroupCreateActivity(args));
         });
 
-        CGChatMenuInjector.INSTANCE.injectCreateChannel(io, this);
+        CGChatMenuInjector.INSTANCE.injectCreateChannel(io, this);*/
         CGChatMenuInjector.INSTANCE.injectArchived(io, this);
         CGChatMenuInjector.INSTANCE.injectNews(io, this);
 //        CGChatMenuInjector.INSTANCE.injectSaved(io, this);
@@ -13982,12 +13987,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
         }
-        io.addSpaceGap();
+        final boolean cgShowSettingsItem = !MainTabsManager.INSTANCE.hasTab(MainTabsManager.TabType.SETTINGS) || !CherrygramAppearanceConfig.INSTANCE.getShowMainTabs();
+        final boolean cgWaltAvailable = CGChatMenuInjector.INSTANCE.isWaltAvailable(this);
+        if (cgShowSettingsItem || cgWaltAvailable) io.addSpaceGap();
         CGChatMenuInjector.INSTANCE.injectWalt(io, this);
-        CGChatMenuInjector.INSTANCE.injectScanQR(io, this);
-        CGChatMenuInjector.INSTANCE.injectCreateQR(io, this);
+        if (cgWaltAvailable && cgShowSettingsItem) io.addGap();
 
-        if (!MainTabsManager.INSTANCE.hasTab(MainTabsManager.TabType.SETTINGS) || !CherrygramAppearanceConfig.INSTANCE.getShowMainTabs()) {
+        if (cgShowSettingsItem) {
             io.add(R.drawable.msg_settings_old, getString(R.string.Settings), () -> {
                 presentFragment(new SettingsActivity());
             });

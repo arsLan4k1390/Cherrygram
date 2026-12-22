@@ -4440,13 +4440,36 @@ public class ChatActivityEnterView extends FrameLayout implements
                     if (bounce != null) {
                         float scale = bounce.getScale(0.1f);
                         canvas.save();
-                        canvas.translate(-AndroidUtilities.dpf2(0.6f), 0);
-                        canvas.scale(scale, scale, getWidth() / 2f, getHeight() / 2f);
+                        final float cx = bubbleCenterX(), cy = bubbleCenterY();
+                        canvas.scale(scale, scale, cx, cy);
+                        canvas.translate(cx - glyphCenterX(), cy - glyphCenterY());
                         super.onDraw(canvas);
                         canvas.restore();
                     } else {
                         super.onDraw(canvas);
                     }
+                }
+
+                private float bubbleCenterX() {
+                    return getParent() instanceof View ? ((View) getParent()).getWidth() / 2f - getLeft() : getWidth() / 2f;
+                }
+
+                private float bubbleCenterY() {
+                    return getParent() instanceof View ? ((View) getParent()).getHeight() / 2f - getTop() : getHeight() / 2f;
+                }
+
+                private float glyphCenterX() {
+                    final Drawable d = getDrawable();
+                    if (d == null || d.getIntrinsicWidth() <= 0) return getWidth() / 2f;
+                    final int vw = getWidth() - getPaddingLeft() - getPaddingRight(), dw = d.getIntrinsicWidth();
+                    return getPaddingLeft() + Math.round((vw - dw) * .5f) + dw / 2f;
+                }
+
+                private float glyphCenterY() {
+                    final Drawable d = getDrawable();
+                    if (d == null || d.getIntrinsicHeight() <= 0) return getHeight() / 2f;
+                    final int vh = getHeight() - getPaddingTop() - getPaddingBottom(), dh = d.getIntrinsicHeight();
+                    return getPaddingTop() + Math.round((vh - dh) * .5f) + dh / 2f;
                 }
                 /** Cherrygram finish */
             };
@@ -5125,26 +5148,22 @@ public class ChatActivityEnterView extends FrameLayout implements
             private final Rect tmpRectF = new Rect();
             @Override
             public void draw(@NonNull Canvas canvas) {
-                final boolean iosShift = iOSMessageInputFieldAvailable();
-                if (iosShift) {
-                    canvas.save();
-                    canvas.translate(AndroidUtilities.dpf2(0.6f), 0);
-                }
                 drawIcon(canvas);
-                if (iosShift) {
-                    canvas.restore();
-                }
             }
 
             private void drawIcon(@NonNull Canvas canvas) {
                 if (dictHold()) { // [DICT-HOLD] the dictation button's own glyph (round video, where allowed: the camera)
                     if (dictHoldIcon == null) {
                         dictHoldIcon = getResources().getDrawable(iOSMessageInputFieldAvailable() ? R.drawable.msg_voicechat : R.drawable.input_dictation).mutate();
-                        dictHoldIcon.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
                     }
-                    final int cx = getMeasuredWidth() / 2, cy = getMeasuredHeight() / 2, h = dp(12);
-                    dictHoldIcon.setBounds(cx - h, cy - h, cx + h, cy + h);
+                    final ColorFilter cf = getColorFilter();
+                    dictHoldIcon.setColorFilter(cf != null ? cf : new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
+                    final int h = dp(12);
+                    canvas.save();
+                    canvas.translate(getMeasuredWidth() / 2f - h, getMeasuredHeight() / 2f - h);
+                    dictHoldIcon.setBounds(0, 0, h * 2, h * 2);
                     dictHoldIcon.draw(canvas);
+                    canvas.restore();
                 } else if (audioVideoButtonContainerForbidden) {
                     tmpRectF.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
                     float size = iOSMessageInputFieldAvailable() ? 10f : 7.5f;
@@ -20152,6 +20171,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
+        if (changed && iOSMessageInputFieldAvailable()) checkBubbles();
         if (botCommandLastPosition != -1 && botCommandsMenuContainer != null) {
             LinearLayoutManager layoutManager = (LinearLayoutManager) botCommandsMenuContainer.listView.getLayoutManager();
             if (layoutManager != null) {
@@ -21704,10 +21724,14 @@ public class ChatActivityEnterView extends FrameLayout implements
         int additionalPadding = dp(7);
 
         int left = (int) (attachBubble.getLeft() + attachBubble.getTranslationX() - chatInputViewsContainer.getLeft()) + additionalPadding + leftInset;
+        final float attachX = xInBubbleContainer(attachBubble);
+        if (!Float.isNaN(attachX)) left = Math.round(attachX);
         int right = left + attachBubble.getWidth();
         chatInputViewsContainer.setLeftBubbleBounds(left, right);
 
         int sContainerLeft = (int) (sendButtonContainer.getLeft() + sendButtonContainer.getTranslationX() - chatInputViewsContainer.getLeft()) + additionalPadding + leftInset;
+        final float sendX = xInBubbleContainer(sendButtonContainer);
+        if (!Float.isNaN(sendX)) sContainerLeft = Math.round(sendX);
         int sContainerRight = sContainerLeft + sendButtonContainer.getWidth();
         int sLeft = sContainerRight - effectiveSendWidth;
         chatInputViewsContainer.setRightBubbleBounds(sLeft, sContainerRight);
@@ -21843,6 +21867,19 @@ public class ChatActivityEnterView extends FrameLayout implements
         } else {
             audioVideoSendButton.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
         }
+    }
+
+    private float xInBubbleContainer(View v) {
+        if (chatInputViewsContainer == null || v == null) return Float.NaN;
+        float x = 0;
+        View c = v;
+        while (c != null && c != chatInputViewsContainer) {
+            x += c.getLeft() + c.getTranslationX();
+            final android.view.ViewParent p = c.getParent();
+            c = p instanceof View ? (View) p : null;
+            if (c != null) x -= c.getScrollX();
+        }
+        return c == chatInputViewsContainer ? x : Float.NaN;
     }
 
     private boolean isPausedForTrim() {

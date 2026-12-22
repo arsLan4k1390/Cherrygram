@@ -33,7 +33,6 @@ import android.graphics.drawable.Drawable;
 import android.os.Parcelable;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -42,10 +41,8 @@ import android.widget.ImageView;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
-import androidx.core.math.MathUtils;
 import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AndroidUtilities;
@@ -54,43 +51,38 @@ import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.ui.ActionBar.ActionBar;
-import org.telegram.ui.ActionBar.BackDrawable;
 import org.telegram.ui.ActionBar.EdgeToEdgeSupportMode;
 import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeDescription;
-import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.Cells.ProfileChannelCell;
 import org.telegram.ui.Cells.TextDetailCell;
-import org.telegram.ui.Cells.ThemePreviewMessagesCell;
 import org.telegram.ui.Components.AnimatedColor;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AnimatedFloat;
 import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.CubicBezierInterpolator;
-import org.telegram.ui.Components.FilledTabsView;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.ProfileBackdrop;
 import org.telegram.ui.Components.ProfileActionsView;
-import org.telegram.ui.Components.Premium.PremiumGradient;
 import org.telegram.ui.Components.SimpleThemeDescription;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalRecyclerView;
-import org.telegram.ui.Components.ViewPagerFixed;
 import org.telegram.ui.ProfileActivity;
+import org.telegram.ui.Stars.ProfileGiftsView;
 import org.telegram.ui.Stars.StarGiftPatterns;
 import org.telegram.ui.Stories.StoriesUtilities;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.UserInfoActivity;
+import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -102,51 +94,39 @@ import java.util.Locale;
 import java.util.List;
 import java.util.Set;
 
-import uz.unnarsx.cherrygram.Extra;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
+import uz.unnarsx.cherrygram.helpers.UserHelper;
 import uz.unnarsx.cherrygram.misc.Constants;
+import uz.unnarsx.cherrygram.profile.CGProfileGiftsView;
 import uz.unnarsx.cherrygram.core.ui.sharedMediaTabs.SharedMediaTabsManager;
 import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
 import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
 import uz.unnarsx.cherrygram.preferences.tabs.SharedMediaTabsPreviewCell;
 
-public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry {
+public class ProfilesPreferencesEntry extends BaseCGPreferencesEntry {
 
-    private static final int PAGE_MESSAGE = 0;
-    private static final int PAGE_PROFILE = 1;
+    private final int premiumStatusSwitchRow = 1;
+    private final int channelPreviewRow = 2;
+    private final int roundActionsSwitchRow = 3;
 
-    // Message page
-    private final int showForwardDateSwitchRow = 1;
-    private final int pencilIconSwitchRow = 2;
-    private final int timeWithSecondsSwitchRow = 3;
-
-    private final int premiumStatusSwitchRow = 4;
-    private final int replyBackgroundSwitchRow = 5;
-    private final int replyColorSwitchRow = 6;
-    private final int replyEmojiSwitchRow = 7;
-
-    // Profile page
-    private final int channelPreviewRow = 8;
-    private final int roundActionsSwitchRow = 9;
-
-    private final int profilePreviewsSectionRow = 10;
+    private final int profilePreviewsSectionRow = 4;
     private boolean expandedProfilePreviewsSection = false;
-    private final int hidePhoneSwitchRow = 11;
-    private final int channelPreviewSwitchRow = 12;
-    private final int showDcIdSwitchRow = 13;
-    private final int birthdayPreviewSwitchRow = 14;
-    private final int businessPreviewSwitchRow = 15;
+    private final int hidePhoneSwitchRow = 5;
+    private final int channelPreviewSwitchRow = 6;
+    private final int showDcIdSwitchRow = 7;
+    private final int birthdayPreviewSwitchRow = 8;
+    private final int businessPreviewSwitchRow = 9;
 
-    private final int premiumSectionRow = 16;
+    private final int premiumSectionRow = 10;
     private boolean expandedPremiumSection = false;
-    private final int profileBackgroundSwitchRow = 17;
-    private final int newProfileDesignSwitchRow = 18;
-    private final int profileEmojiSwitchRow = 19;
+    private final int profileBackgroundSwitchRow = 11;
+    private final int newProfileDesignSwitchRow = 12;
+    private final int profileEmojiSwitchRow = 13;
 
-    private final int sharedMediaTabsResetRow = 20;
+    private final int sharedMediaTabsResetRow = 14;
 
     private static final Set<String> PREMIUM_SECTION_SLUG = Set.of(
             "disablePremiumStatuses",
@@ -167,28 +147,20 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
 
     private float actionsRowHeight = ProfileActionsView.getRowHeight();
     private ValueAnimator actionsRowAnimator;
-    private ViewPagerFixed viewPager;
-    private ImageView backButton;
-    private FilledTabsView tabsView;
 
-    public Page messagePage;
     public Page profilePage;
 
-    private boolean startAtProfile;
-    public MessagesAndProfilesPreferencesEntry startOnProfile() {
-        this.startAtProfile = true;
-        return this;
-    }
+    private final ProfileBackdrop backdrop = new ProfileBackdrop();
 
     @Override
     protected CharSequence getTitle() {
         FirebaseAnalyticsHelper.INSTANCE.trackEventWithEmptyBundle("msgs_and_profiles_prefs");
-        return getString(R.string.CP_ProfileReplyBackground);
+        return getString(R.string.UserColorTabProfile);
     }
 
     @Override
     protected String getKey() {
-        return DeeplinkHelper.DeepLinksRepo.CG_Messages_And_Profiles;
+        return DeeplinkHelper.DeepLinksRepo.CG_Profiles;
     }
 
     @Override
@@ -219,16 +191,15 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
 
     @Override
     public View createView(Context context) {
-        simpleActionBar.setVisibility(View.GONE);
-
         contentView = new FrameLayout(context) {
             @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                if (actionBarContainer != null) {
-                    actionBarContainer.getLayoutParams().height = ActionBar.getCurrentActionBarHeight();
-                    ((MarginLayoutParams) actionBarContainer.getLayoutParams()).topMargin = AndroidUtilities.statusBarHeight;
+            protected void dispatchDraw(@NonNull Canvas canvas) {
+                if (profilePage != null && profilePage.isTelegramDesign()) {
+                    backdrop.update(getWidth(), getHeight(), colorBar.color2, colorBar.color1, Theme.isCurrentThemeDark());
+                    backdrop.draw(canvas, 1f);
                 }
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+                super.dispatchDraw(canvas);
+                glassEngine.invalidate();
             }
         };
 
@@ -241,103 +212,36 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             @Override
             protected void onUpdateColor() {
                 updateLightStatusBar();
-                updateActionBarButtonsColor();
-                updateTabColors();
+                updateActionBarColors();
                 if (profilePage != null) {
                     profilePage.invalidate();
-                }
-            }
-
-            private int lastBtnColor = 0;
-            public void updateActionBarButtonsColor() {
-                final int btnColor = getActionBarButtonColor();
-                if (lastBtnColor != btnColor) {
-                    if (backButton != null) {
-                        lastBtnColor = btnColor;
-                        backButton.setColorFilter(new PorterDuffColorFilter(btnColor, PorterDuff.Mode.SRC_IN));
-                    }
                 }
             }
         };
         colorBar.newMode = false;
         contentView.addView(colorBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL));
 
-        messagePage = new Page(context, PAGE_MESSAGE);
-        profilePage = new Page(context, PAGE_PROFILE);
+        profilePage = new Page(context);
         colorBar.setColor(profilePage.getSelectedProfilePeerColor(), false);
+        contentView.addView(profilePage, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
+        updateDesignViews();
 
-        viewPager = new ViewPagerFixed(context) {
-            @Override
-            public void onTabAnimationUpdate(boolean manual) {
-                final float position = viewPager.getPositionAnimated();
-                tabsView.setSelected(position);
-                colorBar.setProgressToGradient(getTabProgressFromPageProgress(position));
-                updateTabColors();
+        final BaseFragmentSimpleGlass simpleGlass = getBaseSimpleGlass();
+        simpleGlass.setViews(contentView, simpleActionBar, getResourceProvider());
+        simpleGlass.setCapture((canvas, position) -> {
+            canvas.save();
+            canvas.clipRect(position);
+            if (profilePage.isTelegramDesign()) {
+                backdrop.draw(canvas, 1f);
+            } else {
+                colorBar.draw(canvas);
             }
-        };
-        viewPager.setAdapter(new ViewPagerFixed.Adapter() {
-            @Override
-            public int getItemCount() {
-                return 2;
-            }
-
-            @Override
-            public View createView(int viewType) {
-                if (viewType == PAGE_MESSAGE) return messagePage;
-                if (viewType == PAGE_PROFILE) return profilePage;
-                return null;
-            }
-
-            @Override
-            public int getItemViewType(int position) {
-                return position;
-            }
-
-            @Override
-            public void bindView(View view, int position, int viewType) {
-
-            }
+            profilePage.profilePreview.draw(canvas);
+            canvas.restore();
         });
-        contentView.addView(viewPager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
-
-        actionBarContainer = new FrameLayout(context);
-        contentView.addView(actionBarContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL));
-
-        tabsView = new FilledTabsView(context);
-        tabsView.setTabs(
-                getString(R.string.Message),
-                getString(R.string.UserColorTabProfile)
-        );
-        tabsView.onTabSelected(tab -> {
-            if (viewPager != null) {
-                viewPager.scrollToPosition(tab);
-            }
-        });
-        updateTabColors();
-        actionBarContainer.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.CENTER));
-
-        if (startAtProfile) {
-            viewPager.setPosition(PAGE_PROFILE);
-            tabsView.setSelected(PAGE_PROFILE);
-            colorBar.setProgressToGradient(1f);
-            updateLightStatusBar();
-        }
-
-        backButton = new ImageView(context);
-        backButton.setScaleType(ImageView.ScaleType.CENTER);
-        backButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_actionBarWhiteSelector), Theme.RIPPLE_MASK_CIRCLE_20DP));
-        BackDrawable backDrawable = new BackDrawable(false);
-        backDrawable.setShowStick(!CherrygramAppearanceConfig.INSTANCE.getCenterTitle());
-        backButton.setImageDrawable(backDrawable);
-        backButton.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
-        backButton.setOnClickListener(v -> {
-            if (onBackPressed(true)) {
-                finishFragment();
-            }
-        });
-        actionBarContainer.addView(backButton, LayoutHelper.createFrame(54, 54, Gravity.LEFT | Gravity.CENTER_VERTICAL));
 
         colorBar.updateColors();
+        colorBar.setProgressToGradient(1f);
 
         fragmentView = contentView;
         ViewCompat.setOnApplyWindowInsetsListener(fragmentView, this::onInsetsInternal);
@@ -347,51 +251,12 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == showForwardDateSwitchRow) {
-            CherrygramAppearanceConfig.INSTANCE.setMsgForwardDate(!CherrygramAppearanceConfig.INSTANCE.getMsgForwardDate());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getMsgForwardDate());
-
-            messagePage.messagesCellPreview = messagePage.createMessagesPreview(getContext());
-            messagePage.listView.adapter.update(false);
-        } else if (item.id == pencilIconSwitchRow) {
-            CherrygramAppearanceConfig.INSTANCE.setShowPencilIcon(!CherrygramAppearanceConfig.INSTANCE.getShowPencilIcon());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getShowPencilIcon());
-
-            messagePage.messagesCellPreview = messagePage.createMessagesPreview(getContext());
-            messagePage.listView.adapter.update(false);
-        } else if (item.id == timeWithSecondsSwitchRow) {
-            CherrygramAppearanceConfig.INSTANCE.setShowSeconds(!CherrygramAppearanceConfig.INSTANCE.getShowSeconds());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getShowSeconds());
-
-            LocaleController.getInstance().recreateFormatters();
-            messagePage.messagesCellPreview = messagePage.createMessagesPreview(getContext());
-            messagePage.listView.adapter.update(false);
-        } else if (item.id == premiumStatusSwitchRow) {
+        if (item.id == premiumStatusSwitchRow) {
             CherrygramAppearanceConfig.INSTANCE.setDisablePremiumStatuses(!CherrygramAppearanceConfig.INSTANCE.getDisablePremiumStatuses());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getDisablePremiumStatuses());
 
             profilePage.profilePreview.setPremiumStatusVisible(!CherrygramAppearanceConfig.INSTANCE.getDisablePremiumStatuses());
-            messagePage.updateMessages();
-            updateRows(true);
-        } else if (item.id == replyBackgroundSwitchRow) {
-            CherrygramAppearanceConfig.INSTANCE.setReplyBackground(!CherrygramAppearanceConfig.INSTANCE.getReplyBackground());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getReplyBackground());
-
-            messagePage.updateMessages();
-            updateRows(true);
-        } else if (item.id == replyColorSwitchRow) {
-            CherrygramAppearanceConfig.INSTANCE.setReplyCustomColors(!CherrygramAppearanceConfig.INSTANCE.getReplyCustomColors());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getReplyCustomColors());
-
-            messagePage.setupValues();
-            messagePage.updateMessages();
-            updateRows(true);
-        } else if (item.id == replyEmojiSwitchRow) {
-            CherrygramAppearanceConfig.INSTANCE.setReplyBackgroundEmoji(!CherrygramAppearanceConfig.INSTANCE.getReplyBackgroundEmoji());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getReplyBackgroundEmoji());
-
-            messagePage.setupValues();
-            messagePage.updateMessages();
+            profilePage.profilePreview.giftsView.update();
             updateRows(true);
         } else if (item.id == channelPreviewRow) {
             Browser.openUrl(getParentActivity(), Constants.CG_CHANNEL_URL);
@@ -431,13 +296,6 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getProfileBusinessPreview());
 
             updateRows(true);
-        } else if (item.id == sharedMediaTabsResetRow) {
-            SharedMediaTabsManager.reset();
-            if (profilePage != null && profilePage.sharedMediaTabsView != null) {
-                profilePage.sharedMediaTabs.clear();
-                profilePage.sharedMediaTabs.addAll(SharedMediaTabsManager.getAllTabs());
-                profilePage.sharedMediaTabsView.setTabs(profilePage.sharedMediaTabs);
-            }
         } else if (item.id == premiumSectionRow) {
             expandedPremiumSection = !expandedPremiumSection;
             item.collapsed = !item.collapsed;
@@ -448,17 +306,13 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundColor());
 
             profilePage.setupValues();
-            messagePage.updateMessages();
             colorBar.setColor(profilePage.getSelectedProfilePeerColor(), true);
             profilePage.updateProfilePreviewColor(true);
-            profilePage.profilePreview.overrideAvatarColor(messagePage.selectedColor);
+            final TLRPC.User me = getUserConfig().getCurrentUser();
+            profilePage.profilePreview.overrideAvatarColor(!CherrygramAppearanceConfig.INSTANCE.getReplyCustomColors() ? -1
+                    : me.premium && UserObject.getColorId(me) != -1 ? UserObject.getColorId(me) : Constants.REPLY_BACKGROUND_COLOR_ID);
 
-            if (CherrygramAppearanceConfig.INSTANCE.getProfileDesign() == CherrygramAppearanceConfig.PROFILE_DESIGN_CHERRYGRAM) {
-                profilePage.updatePalette();
-                messagePage.listView.adapter.update(true);
-            } else {
-                updateRows(true);
-            }
+            profilePage.updatePalette();
         } else if (item.id == newProfileDesignSwitchRow) {
             ArrayList<String> designs = new ArrayList<>();
             designs.add(getString(R.string.MenuProxyDisabled));
@@ -481,15 +335,20 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundEmoji());
 
             profilePage.setupValues();
-            messagePage.updateMessages();
             profilePage.updateProfilePreviewEmoji(true);
             updateRows(true);
+        } else if (item.id == sharedMediaTabsResetRow) {
+            SharedMediaTabsManager.reset();
+            if (profilePage != null && profilePage.sharedMediaTabsView != null) {
+                profilePage.sharedMediaTabs.clear();
+                profilePage.sharedMediaTabs.addAll(SharedMediaTabsManager.getAllTabs());
+                profilePage.sharedMediaTabsView.setTabs(profilePage.sharedMediaTabs);
+            }
         }
     }
 
     @Override
     protected void updateRows(boolean animated) {
-        if (messagePage != null) messagePage.listView.adapter.update(animated);
         if (profilePage != null) profilePage.listView.adapter.update(animated);
     }
 
@@ -503,26 +362,18 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             expandedPremiumSection = true;
             updateRows(false);
         }
-        for (Page page : new Page[] { messagePage, profilePage }) {
-            if (page == null) continue;
-            final int position = page.listView.findPositionByItemSlug(slug);
-            if (position == -1) continue;
-
-            if (viewPager.getCurrentPosition() != page.type) {
-                viewPager.scrollToPosition(page.type);
-            }
-            page.listView.highlightRow(() -> {
-                ((LinearLayoutManager) page.listView.getLayoutManager()).scrollToPositionWithOffset(position, AndroidUtilities.displaySize.y / 2);
-                return position;
-            });
+        final int position = profilePage != null ? profilePage.listView.findPositionByItemSlug(slug) : -1;
+        if (position == -1) {
+            if (unknown != null) unknown.run();
             return;
         }
-        if (unknown != null) unknown.run();
+        profilePage.listView.highlightRow(() -> {
+            ((LinearLayoutManager) profilePage.listView.getLayoutManager()).scrollToPositionWithOffset(position, AndroidUtilities.displaySize.y / 2);
+            return position;
+        });
     }
 
     private class Page extends FrameLayout {
-
-        private final int type;
 
         private UniversalRecyclerView listView;
         private ProfilePreview profilePreview;
@@ -535,45 +386,40 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
         private TLRPC.TL_emojiStatusCollectible selectedEmojiCollectible;
         private TLRPC.TL_peerColorCollectible selectedPeerCollectible;
 
-        private ThemePreviewMessagesCell messagesCellPreview;
         private ProfileChannelCell channelCell;
         private TextDetailCell phoneCell, idDcCell, birthdayCell, businessHoursCell, businessLocationCell;
 
         private int actionBarHeight;
-        private float headerCollapse;
 
         private Theme.ResourcesProvider pageResourcesProvider;
 
-        public Page(Context context, int type) {
+        public Page(Context context) {
             super(context);
-            this.type = type;
             setupValues();
 
             pageResourcesProvider = createPageResourcesProvider();
-            if (type == PAGE_MESSAGE) {
-                messagesCellPreview = createMessagesPreview(context);
-            } else {
-                createProfileCells(context);
-            }
+            createProfileCells(context);
 
             listView = createListView(context);
             addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
-            if (type == PAGE_PROFILE) {
-                profilePreview = new ProfilePreview(context, currentAccount, getResourceProvider());
-                if (selectedEmojiCollectible != null) {
-                    profilePreview.setStatusEmoji(selectedEmojiCollectible.document_id, true, true);
-                }
-                updateProfilePreviewEmoji(false);
-                updateProfilePreviewColor(false);
-                addView(profilePreview, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL));
+            profilePreview = new ProfilePreview(context, currentAccount, getResourceProvider());
+            profilePreview.setClickable(true);
+            if (selectedEmojiCollectible != null) {
+                profilePreview.setStatusEmoji(selectedEmojiCollectible.document_id, true, true);
             }
+            updateProfilePreviewEmoji(false);
+            updateProfilePreviewColor(false);
+            addView(profilePreview, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL));
 
             updateColors();
             setWillNotDraw(false);
         }
 
         private Theme.ResourcesProvider createPageResourcesProvider() {
+            if (isTelegramDesign()) {
+                return createLightContentResourcesProvider();
+            }
             final MessagesController.PeerColor tintColor = CherrygramAppearanceConfig.INSTANCE.getProfileDesign() == CherrygramAppearanceConfig.PROFILE_DESIGN_CHERRYGRAM ? getSelectedProfilePeerColor() : null;
             if (tintColor == null) {
                 return getResourceProvider();
@@ -621,6 +467,55 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             };
         }
 
+        private Theme.ResourcesProvider createLightContentResourcesProvider() {
+            final Theme.ResourcesProvider base = getResourceProvider();
+            final MessagesController.PeerColor peerColor = getSelectedProfilePeerColor();
+            final boolean isDark = isPeerColorDark(base);
+            final int middle = ColorUtils.blendARGB(peerColor.getBgColor1(isDark), peerColor.getBgColor2(isDark), 0.5f);
+            final boolean light = AndroidUtilities.computePerceivedBrightness(middle) < 0.78f;
+            return new Theme.ResourcesProvider() {
+                @Override
+                public int getColor(int key) {
+                    if (key == Theme.key_windowBackgroundWhite) {
+                        return light ? 0x12FFFFFF : 0x12000000;
+                    } else if (key == Theme.key_windowBackgroundGray) {
+                        return 0x1A000000;
+                    }
+                    final int color = Theme.getColor(key, base);
+                    return light ? getLightContentColor(key, color) : color;
+                }
+
+                @Override
+                public Drawable getDrawable(String drawableKey) {
+                    return base != null ? base.getDrawable(drawableKey) : null;
+                }
+
+                @Override
+                public Paint getPaint(String paintKey) {
+                    return base != null ? base.getPaint(paintKey) : Theme.getThemePaint(paintKey);
+                }
+
+                @Override
+                public boolean hasGradientService() {
+                    return base != null && base.hasGradientService();
+                }
+
+                @Override
+                public void applyServiceShaderMatrix(int w, int h, float translationX, float translationY) {
+                    if (base != null) {
+                        base.applyServiceShaderMatrix(w, h, translationX, translationY);
+                    } else {
+                        Theme.applyServiceShaderMatrix(w, h, translationX, translationY);
+                    }
+                }
+
+                @Override
+                public boolean isDark() {
+                    return base != null ? base.isDark() : Theme.isCurrentThemeDark();
+                }
+            };
+        }
+
         private boolean isSwitchColorKey(int key) {
             return key == Theme.key_switchTrack || key == Theme.key_switchTrackChecked
                     || key == Theme.key_switch2Track || key == Theme.key_switch2TrackChecked
@@ -631,11 +526,15 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
         }
 
         private boolean isPeerTinted() {
-            return pageResourcesProvider != getResourceProvider();
+            return pageResourcesProvider != getResourceProvider() && !isTelegramDesign();
+        }
+
+        private boolean isTelegramDesign() {
+            return CherrygramAppearanceConfig.INSTANCE.getProfileDesign() == CherrygramAppearanceConfig.PROFILE_DESIGN_TELEGRAM && getSelectedProfilePeerColor() != null;
         }
 
         private void createProfileCells(Context context) {
-            channelCell = new ProfileChannelCell(context, MessagesAndProfilesPreferencesEntry.this, false, true, pageResourcesProvider);
+            channelCell = new ProfileChannelCell(context, ProfilesPreferencesEntry.this, false, true, pageResourcesProvider);
             phoneCell = createDetailCell(context);
             idDcCell = createDetailCell(context);
             birthdayCell = createDetailCell(context);
@@ -645,18 +544,18 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
 
         private UniversalRecyclerView createListView(Context context) {
             final UniversalRecyclerView listView;
-            if (!isPeerTinted()) {
+            if (pageResourcesProvider == getResourceProvider()) {
                 listView = new UniversalRecyclerView(
-                        MessagesAndProfilesPreferencesEntry.this,
-                        this::fillPageItems,
-                        MessagesAndProfilesPreferencesEntry.this::onClick,
+                        ProfilesPreferencesEntry.this,
+                        this::fillProfileItems,
+                        ProfilesPreferencesEntry.this::onClick,
                         (item, view, position, x, y) -> handleItemLongClick(this.listView, item, view, position, x, y)
                 );
             } else {
                 listView = new UniversalRecyclerView(
                         context, currentAccount, getClassGuid(),
-                        this::fillPageItems,
-                        MessagesAndProfilesPreferencesEntry.this::onClick,
+                        this::fillProfileItems,
+                        ProfilesPreferencesEntry.this::onClick,
                         (item, view, position, x, y) -> handleItemLongClick(this.listView, item, view, position, x, y),
                         pageResourcesProvider
                 );
@@ -664,22 +563,14 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             listView.adapter.setApplyBackground(false);
             listView.setClipToPadding(false);
             listView.setSections();
-            if (type == PAGE_PROFILE) {
-                listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-                    @Override
-                    public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                        updateHeaderCollapse();
-                    }
-                });
-                listView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateHeaderCollapse());
+            if (isTelegramDesign()) {
+                listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
+                        backdrop.drawSection(canvas, rect, topRadius, bottomRadius, alpha, getX() + listView.getX(), getY() + listView.getY()));
             }
             return listView;
         }
 
         public void updatePalette() {
-            if (type != PAGE_PROFILE) {
-                return;
-            }
             final Bitmap snapshot = takeSnapshot();
 
             final UniversalRecyclerView oldListView = listView;
@@ -697,12 +588,13 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             addView(listView, index, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
             updateColors();
             invalidate();
+            updateDesignViews();
 
             fadeOutSnapshot(snapshot);
         }
 
         public void updateActionsStyle() {
-            if (type != PAGE_PROFILE || profilePreview == null) {
+            if (profilePreview == null) {
                 return;
             }
             profilePreview.updateActionsStyle();
@@ -757,9 +649,9 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
             super.onDraw(canvas);
-            if (type == PAGE_PROFILE && isPeerTinted() && colorBar != null && colorBar.backgroundGradient != null && viewPager != null) {
-                final float dx = colorBar.getLeft() - viewPager.getLeft() - getLeft();
-                final float dy = colorBar.getY() - viewPager.getTop() - getTop();
+            if (isPeerTinted() && colorBar != null && colorBar.backgroundGradient != null) {
+                final float dx = colorBar.getLeft() - getLeft();
+                final float dy = colorBar.getY() - getTop();
                 canvas.save();
                 canvas.translate(dx, dy);
                 if (colorBar.progressToGradient < 1 && !colorBar.newMode) {
@@ -771,35 +663,11 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             }
         }
 
-        private ThemePreviewMessagesCell createMessagesPreview(Context context) {
-            final TLRPC.User user = getUserConfig().getCurrentUser();
-            ThemePreviewMessagesCell cell = new ThemePreviewMessagesCell(
-                    context, parentLayout, user.premium && UserObject.getEmojiId(user) != 0
-                            ? ThemePreviewMessagesCell.TYPE_PEER_COLOR : ThemePreviewMessagesCell.TYPE_PEER_COLOR_CHERRY
-            );
-            cell.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            cell.fragment = MessagesAndProfilesPreferencesEntry.this;
-            for (ChatMessageCell messageCell : cell.getCells()) {
-                final MessageObject msg = messageCell.getMessageObject();
-                if (msg == null) continue;
-                msg.messageOwner.flags |= TLRPC.MESSAGE_FLAG_EDITED;
-                msg.messageOwner.edit_date = msg.messageOwner.date;
-
-                msg.messageOwner.flags |= TLRPC.MESSAGE_FLAG_FWD;
-                msg.messageOwner.fwd_from = new TLRPC.TL_messageFwdHeader();
-                msg.messageOwner.fwd_from.flags |= 1;
-                msg.messageOwner.fwd_from.from_id = new TLRPC.TL_peerUser();
-                msg.messageOwner.fwd_from.from_id.user_id = getUserConfig().getClientUserId();
-                msg.messageOwner.fwd_from.date = msg.messageOwner.date - 60 * 60 * 24;
-                msg.forceUpdate = true;
-                messageCell.setMessageObject(msg, null, false, false, false);
-            }
-            return cell;
-        }
-
         private TextDetailCell createDetailCell(Context context) {
             TextDetailCell cell = new TextDetailCell(context, pageResourcesProvider, true, true);
-            cell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, pageResourcesProvider));
+            if (!isTelegramDesign()) {
+                cell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, pageResourcesProvider));
+            }
             cell.setContentDescriptionValueFirst(true);
             return cell;
         }
@@ -807,38 +675,21 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
         private void setupValues() {
             final TLRPC.User user = getUserConfig().getCurrentUser();
 
-            if (type == PAGE_PROFILE) {
-                selectedEmojiCollectible = user != null && user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible
-                        ? (TLRPC.TL_emojiStatusCollectible) user.emoji_status : null;
-                selectedPeerCollectible = user != null && user.color instanceof TLRPC.TL_peerColorCollectible
-                        ? (TLRPC.TL_peerColorCollectible) user.color : null;
+            selectedEmojiCollectible = user != null && user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible
+                    ? (TLRPC.TL_emojiStatusCollectible) user.emoji_status : null;
+            selectedPeerCollectible = user != null && user.color instanceof TLRPC.TL_peerColorCollectible
+                    ? (TLRPC.TL_peerColorCollectible) user.color : null;
 
-                if (user.premium && UserObject.getProfileColorId(user) != -1) {
-                    selectedColor = CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundColor() ? UserObject.getProfileColorId(user) : -1;
-                } else {
-                    selectedColor = CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundColor() ? Constants.PROFILE_BACKGROUND_COLOR_ID_RED : -1;
-                }
-
-                if (user.premium && UserObject.getProfileEmojiId(user) != 0) {
-                    selectedEmoji = CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundEmoji() ? UserObject.getProfileEmojiId(user) : 0;
-                } else {
-                    selectedEmoji = CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundEmoji() ? Constants.CHERRY_EMOJI_ID : 0;
-                }
+            if (user.premium && UserObject.getProfileColorId(user) != -1) {
+                selectedColor = CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundColor() ? UserObject.getProfileColorId(user) : -1;
             } else {
-                selectedEmojiCollectible = null;
-                selectedPeerCollectible = null;
+                selectedColor = CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundColor() ? Constants.PROFILE_BACKGROUND_COLOR_ID_RED : -1;
+            }
 
-                if (user.premium && UserObject.getColorId(user) != -1) {
-                    selectedColor = CherrygramAppearanceConfig.INSTANCE.getReplyCustomColors() ? UserObject.getColorId(user) : -1;
-                } else {
-                    selectedColor = CherrygramAppearanceConfig.INSTANCE.getReplyCustomColors() ? Constants.REPLY_BACKGROUND_COLOR_ID : -1;
-                }
-
-                if (user.premium && UserObject.getEmojiId(user) != 0) {
-                    selectedEmoji = CherrygramAppearanceConfig.INSTANCE.getReplyBackgroundEmoji() ? UserObject.getEmojiId(user) : 0;
-                } else {
-                    selectedEmoji = CherrygramAppearanceConfig.INSTANCE.getReplyBackgroundEmoji() ? Constants.CHERRY_EMOJI_ID : 0;
-                }
+            if (user.premium && UserObject.getProfileEmojiId(user) != 0) {
+                selectedEmoji = CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundEmoji() ? UserObject.getProfileEmojiId(user) : 0;
+            } else {
+                selectedEmoji = CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundEmoji() ? Constants.CHERRY_EMOJI_ID : 0;
             }
             if (selectedEmojiCollectible != null || selectedPeerCollectible != null) {
                 selectedColor = -1;
@@ -846,53 +697,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             }
         }
 
-        private void fillPageItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-            if (type == PAGE_MESSAGE) {
-                fillMessageItems(items);
-            } else {
-                fillProfileItems(items);
-            }
-        }
-
-        private void fillMessageItems(ArrayList<UItem> items) {
-            items.add(SettingsHelper.asCustomWithBackground(messagesCellPreview));
-            items.add(UItem.asShadow(null));
-
-            items.add(UItem.asHeader(getString(R.string.CP_CustomizeMessage)));
-            items.add(SettingsHelper.asSwitchCG(showForwardDateSwitchRow, getString(R.string.CP_ForwardMsgDate))
-                    .setChecked(CherrygramAppearanceConfig.INSTANCE.getMsgForwardDate())
-                    .slug("showForwardDate")
-            );
-            items.add(SettingsHelper.asSwitchCG(pencilIconSwitchRow, getString(R.string.AP_ShowPencilIcon))
-                    .setChecked(CherrygramAppearanceConfig.INSTANCE.getShowPencilIcon())
-                    .slug("showPencilIcon")
-            );
-            items.add(SettingsHelper.asSwitchCG(timeWithSecondsSwitchRow, getString(R.string.CP_ShowSeconds), getString(R.string.CP_ShowSeconds_Desc))
-                    .setChecked(CherrygramAppearanceConfig.INSTANCE.getShowSeconds())
-                    .slug("showSeconds")
-            );
-            items.add(UItem.asShadow(null));
-
-            items.add(SettingsHelper.asSwitchCG(premiumStatusSwitchRow, getString(R.string.CP_DisablePremiumStatuses), getString(R.string.CP_DisablePremiumStatuses_Desc))
-                    .setChecked(CherrygramAppearanceConfig.INSTANCE.getDisablePremiumStatuses())
-                    .slug("disablePremiumStatuses")
-            );
-            items.add(SettingsHelper.asSwitchCG(replyBackgroundSwitchRow, getString(R.string.CP_ReplyBackground))
-                    .setChecked(CherrygramAppearanceConfig.INSTANCE.getReplyBackground())
-                    .slug("replyBackground")
-            );
-            items.add(SettingsHelper.asSwitchCG(replyColorSwitchRow, getString(R.string.CP_ReplyCustomColors))
-                    .setChecked(CherrygramAppearanceConfig.INSTANCE.getReplyCustomColors())
-                    .slug("replyColors")
-            );
-            items.add(SettingsHelper.asSwitchCG(replyEmojiSwitchRow, getString(R.string.CP_ReplyBackgroundEmoji))
-                    .setChecked(CherrygramAppearanceConfig.INSTANCE.getReplyBackgroundEmoji())
-                    .slug("replyEmoji")
-            );
-            items.add(UItem.asShadow(null));
-        }
-
-        private void fillProfileItems(ArrayList<UItem> items) {
+        private void fillProfileItems(ArrayList<UItem> items, UniversalAdapter adapter) {
             final TLRPC.User me = getUserConfig().getCurrentUser();
 
             items.add(UItem.asShadow(null));
@@ -917,7 +722,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
                         : formattedPhone;
                 phoneCell.setTextAndValue(
                         text,
-                        isFragmentPhoneNumber ? getString(R.string.AnonymousNumber) : getString(R.string.PhoneMobile) + Extra.INSTANCE.getCountryByPhone(MessagesAndProfilesPreferencesEntry.this, me),
+                        isFragmentPhoneNumber ? getString(R.string.AnonymousNumber) : getString(R.string.PhoneMobile) + UserHelper.getCountryByPhone(ProfilesPreferencesEntry.this, me),
                         false
                 );
             }
@@ -941,7 +746,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
                 setTintedImage(idDcCell, R.drawable.msg_calendar2);
                 idDcCell.setImageClickListener(v -> showCreationDateHint(
                         idDcCell.getImageView(),
-                        Extra.INSTANCE.getRegistrationDate(MessagesAndProfilesPreferencesEntry.this, getUserConfig().getClientUserId(), 0)
+                        UserHelper.getRegistrationDate(ProfilesPreferencesEntry.this, getUserConfig().getClientUserId(), 0)
                 ));
                 items.add(SettingsHelper.asCustomWithBackground(idDcCell));
             }
@@ -959,7 +764,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
                 birthdayCell.textView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, pageResourcesProvider));
 
                 setTintedImage(birthdayCell, R.drawable.input_calendar_add_solar);
-                birthdayCell.setImageClickListener(v -> Extra.INSTANCE.addBirthdayToCalendar(getParentActivity(), getUserConfig().getCurrentUser().id));
+                birthdayCell.setImageClickListener(v -> UserHelper.addBirthdayToCalendar(getParentActivity(), getUserConfig().getCurrentUser().id));
                 items.add(SettingsHelper.asCustomWithBackground(birthdayCell));
             }
 
@@ -978,7 +783,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             items.add(
                     SettingsHelper.asSwitchCG(
                             roundActionsSwitchRow,
-                            applyNewSpan(getString(R.string.CP_RoundProfileActions)),
+                            getString(R.string.CP_RoundProfileActions),
                             getString(R.string.CP_RoundProfileActions_Desc)
                     )
                     .setChecked(CherrygramAppearanceConfig.INSTANCE.getRoundProfileActions())
@@ -1082,24 +887,19 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            if (type == PAGE_MESSAGE) {
-                actionBarHeight = ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight;
-                ((MarginLayoutParams) listView.getLayoutParams()).topMargin = actionBarHeight;
-            } else {
-                actionBarHeight = getProfileHeaderHeight() + AndroidUtilities.statusBarHeight;
-                profilePreview.getLayoutParams().height = actionBarHeight;
-                if (listView.getPaddingTop() != actionBarHeight) {
-                    listView.setPadding(listView.getPaddingLeft(), actionBarHeight, listView.getPaddingRight(), listView.getPaddingBottom());
-                }
+            actionBarHeight = getProfileHeaderHeight() + AndroidUtilities.statusBarHeight;
+            profilePreview.getLayoutParams().height = actionBarHeight;
+            if (listView.getPaddingTop() != actionBarHeight) {
+                listView.setPadding(listView.getPaddingLeft(), actionBarHeight, listView.getPaddingRight(), listView.getPaddingBottom());
             }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         }
 
         @Override
         protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
-            if (child == listView && type == PAGE_PROFILE) {
+            if (child == listView) {
                 canvas.save();
-                canvas.clipRect(0, actionBarHeight - headerCollapse, getWidth(), getHeight());
+                canvas.clipRect(0, actionBarHeight, getWidth(), getHeight());
                 final boolean result = super.drawChild(canvas, child, drawingTime);
                 canvas.restore();
                 return result;
@@ -1107,40 +907,8 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             return super.drawChild(canvas, child, drawingTime);
         }
 
-        @Override
-        public boolean dispatchTouchEvent(MotionEvent ev) {
-            if (type == PAGE_PROFILE && ev.getAction() == MotionEvent.ACTION_DOWN
-                    && headerCollapse > 0 && headerCollapse >= getHeaderCollapseRange()
-                    && ev.getY() < actionBarHeight - headerCollapse) {
-                return true;
-            }
-            return super.dispatchTouchEvent(ev);
-        }
-
-        private int getHeaderCollapseRange() {
-            return actionBarHeight - ActionBar.getCurrentActionBarHeight() - AndroidUtilities.statusBarHeight;
-        }
-
-        private void updateHeaderCollapse() {
-            final int range = getHeaderCollapseRange();
-            if (range <= 0 || profilePreview == null) return;
-
-            final View first = listView.layoutManager.findViewByPosition(0);
-            final int offset = first != null ? listView.getPaddingTop() - listView.layoutManager.getDecoratedTop(first) : range;
-            final float collapse = MathUtils.clamp(offset, 0, range);
-            if (collapse == headerCollapse) return;
-
-            headerCollapse = collapse;
-            profilePreview.setTranslationY(-collapse);
-            profilePreview.setAlpha(1f - collapse / range);
-            if (colorBar != null) {
-                colorBar.setTranslationY(-collapse);
-            }
-            invalidate();
-        }
-
         private MessagesController.PeerColor getSelectedProfilePeerColor() {
-            if (type != PAGE_PROFILE || !CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundColor()) {
+            if (!CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundColor()) {
                 return null;
             }
             if (selectedPeerCollectible != null) {
@@ -1178,52 +946,13 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             }
         }
 
-        private void updateMessages() {
-            if (messagesCellPreview == null) {
-                return;
-            }
-            final TLRPC.TL_peerColorCollectible previewPeerCollectible = profilePage != null && CherrygramAppearanceConfig.INSTANCE.getProfileBackgroundColor()
-                    ? profilePage.selectedPeerCollectible : null;
-
-            for (ChatMessageCell cell : messagesCellPreview.getCells()) {
-                if (cell == null) continue;
-                MessageObject msg = cell.getMessageObject();
-                if (msg == null) continue;
-
-                msg.overrideLinkEmoji = selectedEmoji;
-                msg.overrideLinkPeerColor = previewPeerCollectible;
-                cell.setAvatar(msg);
-
-                if (cell.currentNameStatusDrawable == null) {
-                    cell.currentNameStatusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(this, dp(26));
-                }
-                if (!CherrygramAppearanceConfig.INSTANCE.getDisablePremiumStatuses()) {
-                    Long emojiStatusId = UserObject.getEmojiStatusDocumentId(getUserConfig().getCurrentUser().emoji_status);
-                    if (emojiStatusId != null) {
-                        cell.currentNameStatusDrawable.set(emojiStatusId, false);
-                        cell.currentNameStatusDrawable.play();
-                    } else {
-                        cell.currentNameStatusDrawable.set(PremiumGradient.getInstance().premiumStarDrawableMini, false);
-                    }
-                } else {
-                    cell.currentNameStatusDrawable.set((Drawable) null, false);
-                }
-                cell.invalidate();
-            }
-        }
-
         private void updateColors() {
-            listView.setBackgroundColor(isPeerTinted() ? 0 : Theme.getColor(Theme.key_windowBackgroundGray, pageResourcesProvider));
-            if (messagesCellPreview != null) {
-                messagesCellPreview.invalidate();
+            listView.setBackgroundColor(isPeerTinted() || isTelegramDesign() ? 0 : Theme.getColor(Theme.key_windowBackgroundGray, pageResourcesProvider));
+            if (colorBar != null) {
+                colorBar.setColor(getSelectedProfilePeerColor(), true);
             }
-            if (type == PAGE_PROFILE) {
-                if (colorBar != null) {
-                    colorBar.setColor(getSelectedProfilePeerColor(), true);
-                }
-                updateProfilePreviewColor(false);
-                channelCell.updateColors();
-            }
+            updateProfilePreviewColor(false);
+            channelCell.updateColors();
         }
 
     }
@@ -1249,33 +978,12 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
 
     private void updateColors() {
         contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
-        messagePage.updateColors();
         profilePage.updateColors();
         updateRows(true);
         if (colorBar != null) {
             colorBar.updateColors();
         }
-        updateTabColors();
         setNavigationBarColor(getNavigationBarColor());
-    }
-
-    private void updateTabColors() {
-        if (colorBar == null || tabsView == null) {
-            return;
-        }
-        final int profileBackgroundColor = colorBar.getTabsViewBackgroundColor();
-        final float progressP = viewPager == null ? 0f : viewPager.getPositionAnimated();
-        final float progress = 1 - getTabProgressFromPageProgress(progressP);
-        tabsView.setColors(
-                ColorUtils.blendARGB(profileBackgroundColor, getThemedColor(Theme.key_windowBackgroundWhite), progress),
-                ColorUtils.blendARGB(Color.WHITE, getThemedColor(Theme.key_windowBackgroundGray), progress),
-                ColorUtils.blendARGB(Color.WHITE, getThemedColor(Theme.key_windowBackgroundWhiteGrayText2), progress),
-                ColorUtils.blendARGB(profileBackgroundColor, getThemedColor(Theme.key_windowBackgroundWhiteBlackText), progress)
-        );
-    }
-
-    private float getTabProgressFromPageProgress(float progress) {
-        return MathUtils.clamp((progress - 0.333333f) / 0.333333f, 0 ,1);
     }
 
     private static class ColoredActionBar extends View {
@@ -1378,20 +1086,6 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
         public int getActionBarButtonColor() {
             return ColorUtils.blendARGB(Theme.getColor(Theme.key_actionBarDefaultIcon, resourcesProvider), isDefault ? Theme.getColor(Theme.key_actionBarDefaultIcon, resourcesProvider) : Color.WHITE, progressToGradient);
         }
-
-        public int getTabsViewBackgroundColor() {
-            return (
-                ColorUtils.blendARGB(
-                    AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_actionBarDefault, resourcesProvider)) > .721f ?
-                        Theme.getColor(Theme.key_actionBarDefaultIcon, resourcesProvider) :
-                        Theme.adaptHSV(Theme.getColor(Theme.key_actionBarDefault, resourcesProvider), +.08f, -.08f),
-                    AndroidUtilities.computePerceivedBrightness(ColorUtils.blendARGB(color1Animated.get(), color2Animated.get(), .75f)) > .721f ?
-                        Theme.getColor(Theme.key_windowBackgroundWhiteBlueIcon, resourcesProvider) :
-                        Theme.adaptHSV(ColorUtils.blendARGB(color1Animated.get(), color2Animated.get(), .75f), +.08f, -.08f),
-                    progressToGradient
-                )
-            );
-        }
     }
 
     private class ProfilePreview extends FrameLayout {
@@ -1411,10 +1105,20 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
 
         private ProfileActionsView actionsView;
 
+        private ProfileGiftsView giftsView;
+        private View giftsFrontLayer;
+        private final View avatarAnchor;
+        private boolean drawingGifts;
+        private final int currentAccount;
+
         public ProfilePreview(Context context, int currentAccount, Theme.ResourcesProvider resourcesProvider) {
             super(context);
 
             this.resourcesProvider = resourcesProvider;
+            this.currentAccount = currentAccount;
+
+            avatarAnchor = new View(context);
+            addView(avatarAnchor, LayoutHelper.createFrame(86, 86, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
 
             titleView = new SimpleTextView(context) {
                 @Override
@@ -1490,6 +1194,43 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
         protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
             super.onLayout(changed, left, top, right, bottom);
             updateActionsColor();
+            if (giftsView != null) {
+                giftsView.setBounds(0, getWidth(), avatarAnchor.getY() + avatarAnchor.getHeight() / 2f, false, 0);
+                giftsView.setExpandCoords(getHeight());
+            }
+        }
+
+        public void updateGiftsView() {
+            if (giftsView != null) {
+                removeView(giftsView);
+            }
+            if (giftsFrontLayer != null) {
+                removeView(giftsFrontLayer);
+            }
+            final long dialogId = UserConfig.getInstance(currentAccount).getClientUserId();
+            final int design = CherrygramAppearanceConfig.INSTANCE.getProfileDesign();
+            if (design == CherrygramAppearanceConfig.PROFILE_DESIGN_CHERRYGRAM) {
+                giftsView = new CGProfileGiftsView(getContext(), currentAccount, dialogId, avatarAnchor, new ProfileActivity.AvatarImageView(getContext()), resourcesProvider);
+                giftsFrontLayer = null;
+            } else {
+                giftsView = new ProfileGiftsView(getContext(), currentAccount, dialogId, avatarAnchor, null, resourcesProvider);
+                giftsView.setBubbles(design == CherrygramAppearanceConfig.PROFILE_DESIGN_TELEGRAM);
+                giftsFrontLayer = giftsView.getFrontLayer();
+            }
+            giftsView.setCollapseProgress(1f, false);
+            addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            if (giftsFrontLayer != null) {
+                addView(giftsFrontLayer, 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            }
+            requestLayout();
+        }
+
+        @Override
+        protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
+            if (child == giftsView && !drawingGifts) {
+                return false;
+            }
+            return super.drawChild(canvas, child, drawingTime);
         }
 
         private int getActionsOffset() {
@@ -1500,6 +1241,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             ((LayoutParams) titleView.getLayoutParams()).bottomMargin = dp(40.33f) + getActionsOffset();
             ((LayoutParams) subtitleView.getLayoutParams()).bottomMargin = dp(20.66f) + getActionsOffset();
+            ((LayoutParams) avatarAnchor.getLayoutParams()).topMargin = MeasureSpec.getSize(heightMeasureSpec) - getActionsOffset() - dp(82 + 86);
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         }
 
@@ -1728,6 +1470,12 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
                     1.0f
             );
 
+            if (giftsView != null) {
+                drawingGifts = true;
+                drawChild(canvas, giftsView, getDrawingTime());
+                drawingGifts = false;
+            }
+
             imageReceiver.setRoundRadius(dp(54));
             imageReceiver.setImageCoords(rectF);
             imageReceiver.draw(canvas);
@@ -1744,7 +1492,42 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             );
 
             super.dispatchDraw(canvas);
+
+            if (giftsView instanceof CGProfileGiftsView) {
+                ((CGProfileGiftsView) giftsView).drawForeground(canvas, 1f);
+            }
         }
+    }
+
+    private void updateDesignViews() {
+        if (profilePage == null || colorBar == null) return;
+        colorBar.setVisibility(profilePage.isTelegramDesign() ? View.INVISIBLE : View.VISIBLE);
+        profilePage.profilePreview.updateGiftsView();
+        contentView.invalidate();
+    }
+
+    private static int getLightContentColor(int key, int color) {
+        if (key == Theme.key_windowBackgroundWhiteBlackText || key == Theme.key_windowBackgroundWhiteBlueText
+                || key == Theme.key_windowBackgroundWhiteBlueText2 || key == Theme.key_windowBackgroundWhiteBlueText4
+                || key == Theme.key_windowBackgroundWhiteBlueButton || key == Theme.key_windowBackgroundWhiteBlueIcon
+                || key == Theme.key_windowBackgroundWhiteLinkText || key == Theme.key_profile_tabSelectedText) {
+            return 0xFFFFFFFF;
+        } else if (key == Theme.key_windowBackgroundWhiteBlueHeader || key == Theme.key_windowBackgroundWhiteValueText) {
+            return 0xC8FFFFFF;
+        } else if (key == Theme.key_windowBackgroundWhiteGrayText || key == Theme.key_windowBackgroundWhiteGrayText2
+                || key == Theme.key_windowBackgroundWhiteGrayText3 || key == Theme.key_windowBackgroundWhiteGrayText4
+                || key == Theme.key_windowBackgroundWhiteHintText || key == Theme.key_windowBackgroundWhiteGrayIcon) {
+            return 0x9EFFFFFF;
+        } else if (key == Theme.key_profile_tabText) {
+            return 0xB3FFFFFF;
+        } else if (key == Theme.key_listSelector || key == Theme.key_settings_listSelector) {
+            return 0x1FFFFFFF;
+        } else if (key == Theme.key_avatar_nameInMessageGreen) {
+            return 0xFFB8F5B8;
+        } else if (key == Theme.key_text_RedRegular) {
+            return 0xFFFFB8B8;
+        }
+        return color;
     }
 
     private int getProfileHeaderHeight() {
@@ -1770,6 +1553,13 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
             return super.isLightStatusBar();
         }
         return ColorUtils.calculateLuminance(colorBar.getColor()) > 0.7f;
+    }
+
+    private void updateActionBarColors() {
+        if (simpleActionBar == null || colorBar == null) return;
+        final int color = colorBar.getActionBarButtonColor();
+        simpleActionBar.setTitleColor(color);
+        simpleActionBar.setItemsColor(color, false);
     }
 
     public void updateLightStatusBar() {
@@ -1799,8 +1589,7 @@ public class MessagesAndProfilesPreferencesEntry extends BaseCGPreferencesEntry 
 
     @Override
     public void onInsets(int left, int top, int right, int bottom) {
-        if (messagePage == null || profilePage == null) return;
-        messagePage.listView.setPadding(left, messagePage.listView.getPaddingTop(), right, bottom);
+        if (profilePage == null) return;
         profilePage.listView.setPadding(left, profilePage.listView.getPaddingTop(), right, bottom);
     }
 

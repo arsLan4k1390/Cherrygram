@@ -56,25 +56,46 @@ import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
 
 public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
 
-    private final int headerSettingsRow = 1, centerTitleRow = 2, centerTitleAdaptiveWidthRow = 3, unreadBadgeRow = 4, iOSUnreadBadgeRow = 5, chatMenuShortcutsRow = 6;
+    private final int headerSettingsRow = 1;
+    private final int centerTitleRow = 2;
+    private final int centerTitleAdaptiveWidthRow = 3;
+    private final int unreadBadgeRow = 4;
+    private final int iOSUnreadBadgeRow = 5;
+    private final int chatMenuShortcutsRow = 6;
 
-    private final int customBackgroundInChatsRow = 7, snowflakesRow = 8;
+    private final int customBackgroundInChatsRow = 7;
+    private final int snowflakesRow = 8;
 
-    private final int bottomBarSettingsRow = 9, iOSMessageInputField = 10, sendAsChannelButtonRow = 11, oldChannelBottomBarRow = 12, hideBottomBarRow = 13, recentEmojisStickersRow = 14;
+    private final int bottomBarSettingsRow = 9;
+    private final int iOSMessageInputField = 10;
+    private final int sendAsChannelButtonRow = 11;
+    private final int oldChannelBottomBarRow = 12;
+    private final int hideBottomBarRow = 13;
+    private final int recentEmojisStickersRow = 14;
 
     private final int messagesPreferencesRow = 15;
 
     private final int customChatRow = 16;
 
-    private final int autoQuoteRow = 17, disableSwipeToNextRow = 18, disableVibrationRow = 19, openLinksInIVRow = 20;
+    private final int autoQuoteRow = 17;
+    private final int disableSwipeToNextRow = 18;
+    private final int disableVibrationRow = 19;
+    private final int openLinksInIVRow = 20;
 
     private final int hideKbdSliderRow = 21;
 
-    private final int voiceMessagesAutoPlayRow = 22, multiMicRow = 23, recordInStereoRow = 24, muteSystemSounds = 25, playVideoOnVolumeBtnRow = 26, autoPauseVideoRow = 27, maxVideoQualityRow = 28;
+    private final int voiceMessagesAutoPlayRow = 22;
+    private final int multiMicRow = 23;
+    private final int recordInStereoRow = 24;
+    private final int muteSystemSounds = 25;
+    private final int playVideoOnVolumeBtnRow = 26;
+    private final int autoPauseVideoRow = 27;
+    private final int maxVideoQualityRow = 28;
 
     private final int videoSeekSliderRow = 29;
 
-    private final int notificationSoundRow = 30, vibrateInChatsRow = 31;
+    private final int notificationSoundRow = 30;
+    private final int vibrateInChatsRow = 31;
 
     private boolean expandedHeaderSettingsSection = false;
     private boolean expandedBottomBarSettingsSection = false;

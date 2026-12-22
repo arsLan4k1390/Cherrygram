@@ -148,12 +148,14 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import java.util.HashSet;
 
+import uz.unnarsx.cherrygram.chats.CGChatMenuInjector;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.ui.CGBulletinCreator;
 import uz.unnarsx.cherrygram.donates.BadgeHelper;
@@ -286,10 +288,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 if (id == -1) {
                     if (hasMainTabs) {
                         // no back on the main tab: the left button opens the QR code (with the search open, the action bar closes it instead)
-                        final Bundle args = new Bundle();
-                        args.putLong("user_id", getUserConfig().getClientUserId());
-                        args.putBoolean(QrShareActivity.ARG_IMMEDIATE, true);
-                        presentFragment(new QrShareActivity(args));
+                        CGChatMenuInjector.INSTANCE.showQrMenu(SettingsActivity.this, simpleActionBar.getBackButton(), 0, 0, () -> {
+                            final Bundle args = new Bundle();
+                            args.putLong("user_id", getUserConfig().getClientUserId());
+                            args.putBoolean(QrShareActivity.ARG_IMMEDIATE, true);
+                            presentFragment(new QrShareActivity(args));
+                        }, simpleActionBar);
                     } else {
                         finishFragment();
                     }
@@ -382,6 +386,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             accountNumbers.clear();
             accountNumbers.addAll(newOrder);
+            listView.adapter.update(true);
         });
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
@@ -2244,6 +2249,221 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     public TelegramSettingsHelper telegramSettingsHelper;
 
     private boolean hidePhoneNumber = true;
+
+    public static class AccountsActionCell extends LinearLayout implements Theme.Colorable {
+        public static final int TYPE_TOGGLE = 0;
+        public static final int TYPE_ADD = 1;
+
+        private static final int MAX_AVATARS = 5;
+
+        private final Theme.ResourcesProvider resourcesProvider;
+        private final FrameLayout[] avatarRings = new FrameLayout[MAX_AVATARS];
+        private final BackupImageView[] avatarViews = new BackupImageView[MAX_AVATARS];
+        private final AvatarDrawable[] avatarDrawables = new AvatarDrawable[MAX_AVATARS];
+        private final ImageView plusView;
+        private final TextView textView;
+        private final TextView counterView;
+        private final ImageView arrowView;
+
+        private int type = -1;
+        private Boolean expanded;
+        private int[] shownAccounts;
+
+        public AccountsActionCell(Context context, Theme.ResourcesProvider resourcesProvider) {
+            super(context);
+            this.resourcesProvider = resourcesProvider;
+            setOrientation(HORIZONTAL);
+
+            final FrameLayout iconLayout = new FrameLayout(context);
+
+            for (int i = MAX_AVATARS - 1; i >= 0; i--) {
+                avatarDrawables[i] = new AvatarDrawable();
+                avatarViews[i] = new BackupImageView(context);
+                avatarViews[i].setRoundRadius(dp(14));
+                avatarRings[i] = new FrameLayout(context);
+                avatarRings[i].addView(avatarViews[i], LayoutHelper.createFrame(28, 28, Gravity.CENTER));
+                iconLayout.addView(avatarRings[i], LayoutHelper.createFrame(32, 32, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL, LocaleController.isRTL ? 0 : 20 * i, 0, LocaleController.isRTL ? 20 * i : 0, 0));
+            }
+
+            plusView = new ImageView(context);
+            plusView.setScaleType(ImageView.ScaleType.CENTER);
+            plusView.setImageResource(R.drawable.outline_add_account);
+            iconLayout.addView(plusView, LayoutHelper.createFrame(32, 32, Gravity.CENTER));
+
+            textView = new TextView(context);
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            textView.setSingleLine(true);
+            textView.setEllipsize(TextUtils.TruncateAt.END);
+            textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+
+            counterView = new TextView(context);
+            counterView.setPadding(dp(6.66f), 0, dp(6.66f), 0);
+            counterView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            counterView.setTypeface(AndroidUtilities.bold());
+            counterView.setGravity(Gravity.CENTER);
+
+            arrowView = new ImageView(context);
+            arrowView.setScaleType(ImageView.ScaleType.CENTER);
+            arrowView.setImageResource(R.drawable.arrow_more);
+
+            if (LocaleController.isRTL) {
+                addView(arrowView, LayoutHelper.createLinear(24, 24, Gravity.CENTER_VERTICAL, 24, 0, 0, 0));
+                addView(counterView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 20, Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+                addView(textView, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f, Gravity.FILL, 18, 0, 0, 0));
+                addView(iconLayout, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 32, Gravity.CENTER_VERTICAL, 0, 0, 16, 0));
+            } else {
+                addView(iconLayout, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 32, Gravity.CENTER_VERTICAL, 16, 0, 0, 0));
+                addView(textView, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f, Gravity.FILL, 16, 0, 18, 0));
+                addView(counterView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 20, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+                addView(arrowView, LayoutHelper.createLinear(24, 24, Gravity.CENTER_VERTICAL, 0, 0, 24, 0));
+            }
+
+            updateColors();
+        }
+
+        public void set(int type, ArrayList<Integer> accounts, boolean expanded) {
+            final boolean typeChanged = this.type != type;
+            this.type = type;
+            final boolean toggle = type == TYPE_TOGGLE && accounts != null && !accounts.isEmpty();
+
+            plusView.setVisibility(toggle ? View.GONE : View.VISIBLE);
+            arrowView.setVisibility(toggle ? View.VISIBLE : View.GONE);
+
+            final int count = toggle ? Math.min(accounts.size(), MAX_AVATARS) : 0;
+            final boolean animateAvatars = toggle && !typeChanged && shownAccounts != null && isAttachedToWindow();
+            final int[] newAccounts = new int[count];
+            for (int i = 0; i < MAX_AVATARS; i++) {
+                final FrameLayout ring = avatarRings[i];
+                ring.animate().cancel();
+                if (i < count) {
+                    final int account = accounts.get(i);
+                    newAccounts[i] = account;
+                    final TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
+                    avatarDrawables[i].setInfo(account, user);
+                    avatarViews[i].getImageReceiver().setCurrentAccount(account);
+                    avatarViews[i].setForUserOrChat(user, avatarDrawables[i]);
+                    ring.setVisibility(View.VISIBLE);
+
+                    int prevIndex = -1;
+                    if (animateAvatars) {
+                        for (int j = 0; j < shownAccounts.length; j++) {
+                            if (shownAccounts[j] == account) {
+                                prevIndex = j;
+                                break;
+                            }
+                        }
+                    }
+                    if (animateAvatars && prevIndex == -1) {
+                        ring.setTranslationX(0);
+                        ring.setScaleX(0f);
+                        ring.setScaleY(0f);
+                        ring.setAlpha(0f);
+                        ring.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(320).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
+                    } else {
+                        ring.setScaleX(1f);
+                        ring.setScaleY(1f);
+                        ring.setAlpha(1f);
+                        if (animateAvatars && prevIndex != i) {
+                            ring.setTranslationX(dp(20) * (prevIndex - i) * (LocaleController.isRTL ? -1 : 1));
+                            ring.animate().translationX(0).setDuration(320).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
+                        } else {
+                            ring.setTranslationX(0);
+                        }
+                    }
+                } else {
+                    ring.setVisibility(View.GONE);
+                }
+            }
+            shownAccounts = toggle ? newAccounts : null;
+
+            int counter = 0;
+            if (toggle) {
+                for (int account : accounts) {
+                    if (account == UserConfig.selectedAccount) continue;
+                    counter += MessagesStorage.getInstance(account).getMainUnreadCount();
+                }
+            }
+
+            textView.setText(getString(toggle ? R.string.SettingsAccounts : R.string.AddAccount));
+            counterView.setVisibility(counter > 0 ? View.VISIBLE : View.GONE);
+            counterView.setText(LocaleController.formatNumber(counter, ','));
+
+            final float rotation = expanded ? 180f : 0f;
+            arrowView.animate().cancel();
+            if (toggle && !typeChanged && this.expanded != null && this.expanded != expanded && isAttachedToWindow()) {
+                arrowView.animate().rotation(rotation).setDuration(220).setInterpolator(CubicBezierInterpolator.EASE_OUT).start();
+            } else {
+                arrowView.setRotation(rotation);
+            }
+            this.expanded = toggle ? expanded : null;
+            setContentDescription(toggle ? getString(expanded ? R.string.AccDescrHideAccounts : R.string.AccDescrShowAccounts) : null);
+
+            updateColors();
+        }
+
+        @Override
+        public void updateColors() {
+            textView.setTextColor(Theme.getColor(type == TYPE_ADD ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+            plusView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4, resourcesProvider), PorterDuff.Mode.SRC_IN));
+            arrowView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN));
+            counterView.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider));
+            counterView.setBackground(Theme.createRoundRectDrawable(dp(10), Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)));
+            final int ringColor = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+            for (FrameLayout ring : avatarRings) {
+                ring.setBackground(Theme.createCircleDrawable(dp(32), ringColor));
+            }
+        }
+
+        @Override
+        public void addColorKeys(HashSet<Integer> colors) {
+            colors.add(Theme.key_windowBackgroundWhiteBlackText);
+            colors.add(Theme.key_windowBackgroundWhiteBlueText4);
+            colors.add(Theme.key_windowBackgroundWhiteGrayIcon);
+            colors.add(Theme.key_windowBackgroundWhite);
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            super.onMeasure(
+                MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(dp(type == TYPE_TOGGLE ? 50 : 48), MeasureSpec.EXACTLY)
+            );
+        }
+
+        public static class Factory extends UItem.UItemFactory<AccountsActionCell> {
+            static { setup(new Factory()); }
+
+            @Override
+            public AccountsActionCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+                return new AccountsActionCell(context, resourcesProvider);
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter, UniversalRecyclerView listView) {
+                ((AccountsActionCell) view).set(item.intValue, (ArrayList<Integer>) item.object, item.checked);
+            }
+
+            public static UItem of(int id, int type, ArrayList<Integer> accounts, boolean expanded) {
+                final UItem item = UItem.ofFactory(AccountsActionCell.Factory.class);
+                item.id = id;
+                item.intValue = type;
+                item.object = accounts;
+                item.checked = expanded;
+                return item;
+            }
+
+            @Override
+            public boolean equals(UItem a, UItem b) {
+                return a.id == b.id;
+            }
+
+            @Override
+            public boolean contentsEquals(UItem a, UItem b) {
+                return a.id == b.id && a.intValue == b.intValue && a.checked == b.checked && Objects.equals(a.object, b.object);
+            }
+        }
+    }
     /** Cherrygram finish */
 
 }

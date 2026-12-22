@@ -64,10 +64,11 @@ public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
     private final int filterFromBlockedRow = 11;
     private final int detectEntitiesRow = 12;
 
-    private final int fullyHideMessagesRow = 13;
-    private final int hideAllRow = 14;
-    private final int collapseAutomaticallyRow = 15;
-    private final int makeTransparentRow = 16;
+    private final int shadowbanRow = 13;
+    private final int fullyHideMessagesRow = 14;
+    private final int hideAllRow = 15;
+    private final int collapseAutomaticallyRow = 16;
+    private final int makeTransparentRow = 17;
 
     private OutlineEditText outlineEditText;
 
@@ -111,7 +112,7 @@ public class MessageFiltersPreferencesEntry extends BaseCGPreferencesEntry {
         doneButton = simpleActionBar.createDoneButton(done_button, getString(R.string.Done));
 
         final View view = super.createView(context);
-        checkDone(false); // the button starts active: hidden until the words are changed
+        checkDone(false);
         return view;
     }
 

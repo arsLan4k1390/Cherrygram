@@ -948,7 +948,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             telegramLogoView.setTranslationX(titleView.getTranslationX() + dp(1));
             telegramLogoView.setTranslationY(bottomY - barOffset + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
 
-            emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + telegramLogoView.getLayoutParams().width);
+            emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + (hasOverlayText ? titleView.getDrawable().getCurrentWidth() : telegramLogoView.getLayoutParams().width));
             emojiStatusView.setTranslationY(bottomY - barOffset + dp(14 - 11 + FAKE_TOP_PADDING + 4.333f) + translationOffset);
 
             subtitleOverlayContainer.setTranslationX(titleView.getTranslationX());
@@ -1298,6 +1298,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
         boolean hasEllipsizedText = false;
         statusOverlayShown = titleOverlayText != null;
+        if (statusOverlayShown && emojiStatusView != null) {
+            emojiStatusView.setAlpha(0f);
+            emojiStatusView.setVisibility(GONE);
+        }
         if (titleOverlayText != null) {
             hasOverlayText = true;
             if (overlayTextId != textId) {

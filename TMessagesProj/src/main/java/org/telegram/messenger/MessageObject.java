@@ -1523,6 +1523,16 @@ public class MessageObject {
                 maxSizeWidth -= 50;
                 firstSpanAdditionalSize += 50;
             }
+            int cgAlbumShrink = Math.round(maxSizeWidth * (1f - CherrygramMessagesConfig.INSTANCE.getSlider_mediaAmplifier() / 100f));
+            final var cgReplies = messages.get(0).messageOwner.replies;
+            if (cgAlbumShrink > 0 && cgReplies != null && Theme.chat_commentTextPaint != null) {
+                final String comment = cgReplies.replies == 0 ? getString(R.string.LeaveAComment) : formatPluralString("CommentsCount", cgReplies.replies);
+                final float buttonWidth = Theme.chat_commentTextPaint.measureText(comment) + dp(70 + 36 + 28);
+                final int buttonSpans = (int) Math.ceil(buttonWidth * 1000f / Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y));
+                cgAlbumShrink = Math.max(0, Math.min(cgAlbumShrink, maxSizeWidth - buttonSpans));
+            }
+            maxSizeWidth -= cgAlbumShrink;
+            firstSpanAdditionalSize += cgAlbumShrink;
 
             int minHeight = dp(120);
             int minWidth = (int) (dp(120) / (Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y) / (float) maxSizeWidth));

@@ -57,15 +57,18 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
     private final int iconPackRow = 4;
     private final int oneUISwitchesRow = 5;
     private final int disableDividersRow = 6;
-    private final int iconBasedSplashRow = 7;
+    private final int iosSectionsRow = 7;
 
-    private final int foldersRow = 8;
-    private final int bottomTabsRow = 9;
-    private final int messagesAndProfilesRow = 10;
+    private final int appIconRow = 8;
+    private final int iconBasedSplashRow = 9;
 
-    private final int glareEffectsSectionRow = 11;
-    private final int glareEffectsStyleRow = 12;
-    private final int appIconRow = 13;
+    private final int glareEffectsSectionRow = 10;
+    private final int glareEffectsStyleRow = 11;
+
+    private final int profilesRow = 12;
+    private final int foldersRow = 13;
+    private final int bottomTabsRow = 14;
+
     private boolean expandedGlareEffectsSectionRow = false;
 
     private static final Set<String> GLARE_EFFECTS_SECTION_SLUG = Set.of(
@@ -112,10 +115,14 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getDisableDividers())
                 .slug("dividers")
         );
+        items.add(SettingsHelper.asSwitchCG(iosSectionsRow, applyNewSpan(getString(R.string.AP_IOSSections)))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getIosSections())
+                .slug("iosSections")
+        );
         items.add(UItem.asShadow(null));
 
         LauncherIconDrawable appIconDrawable = new LauncherIconDrawable(getContext(), LauncherIconController.getCurrentIcon(), AndroidUtilities.dp(30));
-        items.add(UItem.asButton(appIconRow, applyNewSpan(getString(R.string.AppIcon)))
+        items.add(UItem.asButton(appIconRow, getString(R.string.AppIcon))
                 .onBind(view -> {
                     ImageView valueImageView = ((TextCell) view).getValueImageView();
                     valueImageView.setImageDrawable(appIconDrawable);
@@ -171,6 +178,19 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
         }
 
         items.add(UItem.asHeader(getString(R.string.LocalMiscellaneousCache)));
+        Pair<Integer, Integer> colors = TelegramSettingsHelper.Helper.INSTANCE.getProfileButtonColor(getUserConfig().getCurrentUser(), true);
+        items.add(
+                SettingsActivity.SettingCell.Factory.of(
+                        profilesRow,
+                        Theme.isCurrentThemeDay() ? colors.getSecond() : colors.getFirst(),
+                        Theme.isCurrentThemeDay() ? colors.getFirst() : colors.getSecond(),
+                        R.drawable.settings_customize_filled_solar,
+                        getString(R.string.UserColorTabProfile),
+                        getString(R.string.CGP_MessagesProfiles_Desc),
+                        true
+                )
+                .slug(DeeplinkHelper.DeepLinksRepo.CG_Profiles)
+        );
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
                         foldersRow,
@@ -193,54 +213,17 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
                 )
                 .slug(DeeplinkHelper.DeepLinksRepo.CG_Tabs)
         );
-        Pair<Integer, Integer> colors = TelegramSettingsHelper.Helper.INSTANCE.getProfileButtonColor(getUserConfig().getCurrentUser(), true);
-        items.add(
-                SettingsActivity.SettingCell.Factory.of(
-                        messagesAndProfilesRow,
-                        Theme.isCurrentThemeDay() ? colors.getSecond() : colors.getFirst(),
-                        Theme.isCurrentThemeDay() ? colors.getFirst() : colors.getSecond(),
-                        R.drawable.settings_customize_filled_solar,
-                        getString(R.string.CP_ProfileReplyBackground),
-                        getString(R.string.CGP_MessagesProfiles_Desc),
-                        true
-                )
-                .slug(DeeplinkHelper.DeepLinksRepo.CG_Messages_And_Profiles)
-        );
         items.add(UItem.asShadow(null));
     }
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == glareEffectsSectionRow) {
-            expandedGlareEffectsSectionRow = !expandedGlareEffectsSectionRow;
-            item.collapsed = !item.collapsed;
-
-            updateRows(true);
-        } else if (item.id == glareEffectsStyleRow) {
-            ArrayList<String> configStringKeys = new ArrayList<>();
-            ArrayList<Integer> configValues = new ArrayList<>();
-
-            configStringKeys.add(getString(R.string.Disable));
-            configValues.add(CherrygramAppearanceConfig.GLARE_EFFECTS_DISABLE);
-
-            configStringKeys.add(getString(R.string.Default));
-            configValues.add(CherrygramAppearanceConfig.GLARE_EFFECTS_DEFAULT);
-
-            configStringKeys.add(getString(R.string.AP_StrokeOnViews_Stroke));
-            configValues.add(CherrygramAppearanceConfig.GLARE_EFFECTS_STROKE);
-
-            PopupHelper.show(configStringKeys, getString(R.string.CP_StrokeOnViews), configValues.indexOf(CherrygramAppearanceConfig.INSTANCE.getGlareEffectsType()), getContext(), i -> {
-                CherrygramAppearanceConfig.INSTANCE.setGlareEffectsType(configValues.get(i));
-                SettingsHelper.updateButtonValue(view, getGlareEffectsValueText());
-
-                updateRows(true);
-            });
-        } else if (item.id == centerTitleRow) {
+        if (item.id == centerTitleRow) {
             CherrygramAppearanceConfig.INSTANCE.setCenterTitle(!CherrygramAppearanceConfig.INSTANCE.getCenterTitle());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getCenterTitle());
 
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.cgUpdateCenterTitle);
-        } else  if (item.id == hideSearchBar) {
+        } else if (item.id == hideSearchBar) {
             CherrygramAppearanceConfig.INSTANCE.setHideSearchFiled(!CherrygramAppearanceConfig.INSTANCE.getHideSearchFiled());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getHideSearchFiled());
 
@@ -250,11 +233,6 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getDrawSnowInActionBar());
 
             showRestartBulletin();
-        } else if (item.id == iconBasedSplashRow) {
-            CherrygramAppearanceConfig.INSTANCE.setIconBasedSplash(!CherrygramAppearanceConfig.INSTANCE.getIconBasedSplash());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getIconBasedSplash());
-
-            LauncherIconController.applySplashTheme(getParentActivity(), LauncherIconController.getCurrentIcon());
         } else if (item.id == iconPackRow) {
             ArrayList<String> configStringKeys = new ArrayList<>();
             ArrayList<Integer> configValues = new ArrayList<>();
@@ -287,14 +265,50 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
 
             Theme.applyCommonTheme();
             updateRows(true);
+        } else if (item.id == iosSectionsRow) {
+            CherrygramAppearanceConfig.INSTANCE.setIosSections(!CherrygramAppearanceConfig.INSTANCE.getIosSections());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getIosSections());
+
+            listView.setSections();
+            listView.getLayoutManager().setMeasurementCacheEnabled(false);
+            getParentLayout().rebuildAllFragmentViews(false, false);
         } else if (item.id == appIconRow) {
             CherrygramPreferencesNavigator.INSTANCE.createAppIcons(this);
+        } else if (item.id == iconBasedSplashRow) {
+            CherrygramAppearanceConfig.INSTANCE.setIconBasedSplash(!CherrygramAppearanceConfig.INSTANCE.getIconBasedSplash());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getIconBasedSplash());
+
+            LauncherIconController.applySplashTheme(getParentActivity(), LauncherIconController.getCurrentIcon());
+        } else if (item.id == glareEffectsSectionRow) {
+            expandedGlareEffectsSectionRow = !expandedGlareEffectsSectionRow;
+            item.collapsed = !item.collapsed;
+
+            updateRows(true);
+        } else if (item.id == glareEffectsStyleRow) {
+            ArrayList<String> configStringKeys = new ArrayList<>();
+            ArrayList<Integer> configValues = new ArrayList<>();
+
+            configStringKeys.add(getString(R.string.Disable));
+            configValues.add(CherrygramAppearanceConfig.GLARE_EFFECTS_DISABLE);
+
+            configStringKeys.add(getString(R.string.Default));
+            configValues.add(CherrygramAppearanceConfig.GLARE_EFFECTS_DEFAULT);
+
+            configStringKeys.add(getString(R.string.AP_StrokeOnViews_Stroke));
+            configValues.add(CherrygramAppearanceConfig.GLARE_EFFECTS_STROKE);
+
+            PopupHelper.show(configStringKeys, getString(R.string.CP_StrokeOnViews), configValues.indexOf(CherrygramAppearanceConfig.INSTANCE.getGlareEffectsType()), getContext(), i -> {
+                CherrygramAppearanceConfig.INSTANCE.setGlareEffectsType(configValues.get(i));
+                SettingsHelper.updateButtonValue(view, getGlareEffectsValueText());
+
+                updateRows(true);
+            });
+        } else if (item.id == profilesRow) {
+            CherrygramPreferencesNavigator.INSTANCE.createProfiles(this);
         } else if (item.id == foldersRow) {
             CherrygramPreferencesNavigator.INSTANCE.createFoldersPrefs(this);
         } else if (item.id == bottomTabsRow) {
             CherrygramPreferencesNavigator.INSTANCE.createTabs(this);
-        } else if (item.id == messagesAndProfilesRow) {
-            CherrygramPreferencesNavigator.INSTANCE.createMessagesAndProfiles(this);
         }
     }
 

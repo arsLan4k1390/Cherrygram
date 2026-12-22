@@ -9894,7 +9894,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                                 }
                             }
                         } else {
-                            if (messageObject.videoEditedInfo != null && messageObject.type == MessageObject.TYPE_ROUND_VIDEO && !currentMessageObject.needDrawBluredPreview()) {
+                            if (messageObject.videoEditedInfo != null && messageObject.videoEditedInfo.canAutoPlaySourceVideo() && messageObject.type == MessageObject.TYPE_ROUND_VIDEO && !currentMessageObject.needDrawBluredPreview()) {
                                 photoImage.setImage(ImageLocation.getForPath(messageObject.videoEditedInfo.originalPath), currentPhotoFilter, ImageLocation.getForObject(currentPhotoObjectThumb, photoParentObject), currentPhotoFilterThumb, currentPhotoObjectThumbStripped, 0, null, messageObject, 0);
                                 photoImage.setMediaStartEndTime(currentMessageObject.videoEditedInfo.startTime / 1000, currentMessageObject.videoEditedInfo.endTime / 1000);
                             } else {
@@ -9906,7 +9906,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             }
                         }
                     } else {
-                        if (messageObject.videoEditedInfo != null && messageObject.type == MessageObject.TYPE_ROUND_VIDEO && !currentMessageObject.needDrawBluredPreview()) {
+                        if (messageObject.videoEditedInfo != null && messageObject.videoEditedInfo.canAutoPlaySourceVideo() && messageObject.type == MessageObject.TYPE_ROUND_VIDEO && !currentMessageObject.needDrawBluredPreview()) {
                             photoImage.setImage(ImageLocation.getForPath(messageObject.videoEditedInfo.originalPath), currentPhotoFilter, ImageLocation.getForObject(currentPhotoObjectThumb, photoParentObject), currentPhotoFilterThumb, currentPhotoObjectThumbStripped, 0, null, messageObject, cacheType);
                             photoImage.setMediaStartEndTime(currentMessageObject.videoEditedInfo.startTime / 1000, currentMessageObject.videoEditedInfo.endTime / 1000);
                         } else {
@@ -12153,6 +12153,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             path.addRoundRect(rect, radii, Path.Direction.CW);
                         }
                         path.close();
+                        cgClipSelectorToBubble(path, rect);
                     } else {
                         final float r = selectorDrawableMaskType[num] == 0 ? dp(6) : 0;
                         path.addRoundRect(rect, r, r, Path.Direction.CW);
@@ -12353,6 +12354,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             resultHeight = botDraftHeightController.getOverrideMeasureHeight(currentMessageObject, normHeight);
         }
 
+        resultHeight += cgGetBubbleGap();
         additionalPaddingHeight = Math.max(0, resultHeight - normHeight);
 
         setMeasuredDimension(
@@ -24854,6 +24856,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     /** Cherrygram start */
+    private final RectF cgSelectorRect = new RectF();
+    private final Path cgSelectorPath = new Path();
+    private final Path cgSelectorUpstreamPath = new Path();
+
     private Runnable cgPressStartRunnable, cgLongPressRunnable;
 
     private CharSequence cgTimeString(MessageObject messageObject, boolean edited, CharSequence upstream) {
@@ -25002,6 +25008,38 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return true;
         }
         return false;
+    }
+
+    private void cgClipSelectorToBubble(Path path, RectF rect) {
+        if (currentBackgroundDrawable == null || currentMessageObject == null) {
+            return;
+        }
+        final boolean out = currentMessageObject.isOutOwner();
+        final Rect bubbleBounds = currentBackgroundDrawable.getBounds();
+        final int tailPart = dp(Math.max(6, SharedConfig.bubbleRadius) + 16);
+        final int cornerPart = dp(Math.max(6, SharedConfig.bubbleRadius) + 2);
+        final float split = out
+                ? Math.max(rect.right - tailPart, bubbleBounds.left + cornerPart)
+                : Math.min(rect.left + tailPart, bubbleBounds.right - cornerPart);
+        cgSelectorUpstreamPath.set(path);
+
+        cgSelectorRect.set(out ? rect.left : split, rect.top, out ? split : rect.right, rect.bottom);
+        cgSelectorPath.rewind();
+        cgSelectorPath.addRect(cgSelectorRect, Path.Direction.CW);
+        cgSelectorPath.op(cgSelectorUpstreamPath, Path.Op.INTERSECT);
+
+        cgSelectorRect.set(out ? split : rect.left - dp(8), rect.top, out ? rect.right + dp(8) : split, rect.bottom + dp(4));
+        path.rewind();
+        path.addRect(cgSelectorRect, Path.Direction.CW);
+        path.op(currentBackgroundDrawable.cgMakeFullPath(), Path.Op.INTERSECT);
+        path.op(cgSelectorPath, Path.Op.UNION);
+    }
+
+    private int cgGetBubbleGap() {
+        if (!drawBackground || currentPosition != null && (currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) == 0) {
+            return 0;
+        }
+        return MessageDrawable.cgGetStrokeGap();
     }
     /** Cherrygram finish */
 
