@@ -76,7 +76,6 @@ public:
     void setIpStrategy(uint8_t value);
     void init(uint32_t version, int32_t layer, int32_t apiId, std::string deviceModel, std::string systemVersion, std::string appVersion, std::string langCode, std::string systemLangCode, std::string configPath, std::string logPath, std::string regId, std::string cFingerprint, std::string installerId, std::string packageId, int32_t timezoneOffset, int64_t userId, bool userPremium, bool isPaused, bool enablePushConnection, bool hasNetwork, int32_t networkType, int32_t performanceClass);
     void setProxySettings(std::string address, uint16_t port, std::string username, std::string password, std::string secret);
-    __attribute__((noinline)) void refreshRoutes(std::string address, uint16_t port, std::string username, std::string password, std::string secret);
     void setLangCode(std::string langCode);
     void setRegId(std::string regId);
     void setSystemLangCode(std::string langCode);
@@ -130,7 +129,6 @@ private:
 
     void checkPendingTasks();
     void scheduleTask(std::function<void()> task);
-    __attribute__((noinline)) void refreshRoutesImpl(const std::string &address, uint16_t port, const std::string &username, const std::string &password, const std::string &secret);
     void scheduleEvent(EventObject *eventObject, uint32_t time);
     void removeEvent(EventObject *eventObject);
     void onConnectionClosed(Connection *connection, int reason);

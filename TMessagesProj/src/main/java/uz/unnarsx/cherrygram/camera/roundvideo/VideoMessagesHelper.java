@@ -43,7 +43,6 @@ public class VideoMessagesHelper {
     public static final float CIRCLE_MIN_FIT_SCALE = 0.6f;
 
     public CameraXController cameraXController;
-    private final CameraXController.CameraLifecycle camLifecycle = new CameraXController.CameraLifecycle();
 
     public void prepareCameraSwitch(InstantCameraViewBase view) {
         if (view.zoomControlView != null) {

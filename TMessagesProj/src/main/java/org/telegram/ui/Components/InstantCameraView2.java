@@ -448,6 +448,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setUseCameraX(useCameraX)
                 .build();
         videoMessagesHelper.cameraXController = session.getCameraXController();
+        CameraXController lensController = session.getCameraXController();
+        if (lensController != null) {
+            lensController.addLensSwitchListener(lensSwitchListener);
+        }
         MediaController.getInstance().requestRecordAudioFocus(true);
         session.start();
         if (zoomControlView != null) {
@@ -1634,6 +1638,18 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private float pinchStartZoomProgress;
     private static final float SLIDER_PINCH_ZOOM_SENSITIVITY = 2.5f;
 
+    private final CameraXController.LensSwitchListener lensSwitchListener = new CameraXController.LensSwitchListener() {
+        @Override
+        public void onLensSwitchStarted(boolean ultraWide) {
+            showCameraSwitchPlaceholder();
+        }
+
+        @Override
+        public void onLensSettled() {
+            hideCameraSwitchPlaceholder(true);
+        }
+    };
+
     private void createZoomControl(Context context) {
         zoomControlView = new CherryZoomSliderView(context, resourcesProvider, false);
 
@@ -1653,6 +1669,21 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 28, 0, 28, 56 + 8
         ));
         zoomControlView.hideImmediately();
+        zoomControlView.setOnPresetSelectedListener(zoom -> {
+            CherrygramCameraConfig.INSTANCE.checkVideoMessagesHint();
+            int count = CherrygramCameraConfig.INSTANCE.getZoomHintCount();
+            if (count <= 5 && Random.Default.nextBoolean()) {
+                boolean shouldShow = !isFrontCameraActive() /*&& CameraXUtils.isCurrentCameraCameraX()*/;
+
+                if (!shouldShow) return;
+
+                CharSequence text = getString(R.string.CP_Zoom_Hint);
+                zoomHint.setMaxWidthPx(HintView2.cutInFancyHalf(text, zoomHint.getTextPaint()));
+                zoomHint.setText(text);
+                if (!zoomHint.shown()) zoomHint.show();
+                CherrygramCameraConfig.INSTANCE.setZoomHintCount(count + 1);
+            }
+        });
     }
 
     private boolean isZoomSliderActive() {

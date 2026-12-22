@@ -225,11 +225,6 @@ android {
                 version '3.22.1'
                 arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24', '-DCG_DEV_BUILD=OFF' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 targets 'tmessages.49', 'twidget'
-
-                def vmpCon = getProps("VMPROTECT_CON")
-                if (vmpCon) {
-                    arguments "-DVMPROTECT_CON=${vmpCon}"
-                }
             }
         }
 

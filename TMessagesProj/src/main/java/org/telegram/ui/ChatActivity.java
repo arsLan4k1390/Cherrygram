@@ -34603,7 +34603,7 @@ public class ChatActivity extends BaseFragment implements
 
                     ReactionsContainerLayout finalReactionsLayout = reactionsLayout;
                     reactionsLayout.setDelegate(new ReactionsContainerLayout.ReactionsContainerDelegate() {
-                        private final MessageMenuReactionsGlass menuGlass = getMessageMenuHelper().allowNewMessageMenu() ? new MessageMenuReactionsGlass(getResourceProvider()) : null;
+                        private final MessageMenuReactionsGlass menuGlass = null;
 
                         @Override
                         public boolean drawBackground() {

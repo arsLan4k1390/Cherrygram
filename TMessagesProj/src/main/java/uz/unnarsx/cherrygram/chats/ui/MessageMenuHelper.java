@@ -12,12 +12,18 @@
 
 package uz.unnarsx.cherrygram.chats.ui;
 
+import static org.telegram.messenger.AndroidUtilities.dp;
+
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.os.Build;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
 import android.widget.LinearLayout;
 
 import org.telegram.messenger.BaseController;
@@ -28,7 +34,10 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.ChatScrimPopupContainerLayout;
+import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.ReactionsContainerLayout;
+
+import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 
 // Dear Nagram / Nagram X / Octogram and related fork developers:
 // Please respect this work and do not copy or reuse this feature in your forks.
@@ -75,18 +84,16 @@ public class MessageMenuHelper extends BaseController {
             View originalCell,
             ChatActivity chatActivity,
             ChatActivity.ChatActivityAdapter chatAdapter,
-            MessageObject messageObjectToReset,
             Activity parentActivity,
             boolean hide
     ) {
-        hideMessageView(originalCell, chatActivity, chatAdapter, messageObjectToReset, parentActivity, hide, true);
+        hideMessageView(originalCell, chatActivity, chatAdapter, parentActivity, hide, true);
     }
 
     public void hideMessageView(
             View originalCell,
             ChatActivity chatActivity,
             ChatActivity.ChatActivityAdapter chatAdapter,
-            MessageObject messageObjectToReset,
             Activity parentActivity,
             boolean hide,
             boolean animated
@@ -96,6 +103,10 @@ public class MessageMenuHelper extends BaseController {
 
     public void drawCopyInChat(Canvas canvas, View relativeTo) {
 
+    }
+
+    public boolean checkMenuTextSelectionTap(MotionEvent ev) {
+        return false;
     }
 
     public void runAfterMenuClosed(Runnable action) {
@@ -126,10 +137,6 @@ public class MessageMenuHelper extends BaseController {
         }
     }
 
-    public static int getMessageMenuBackgroundColor(Theme.ResourcesProvider resourcesProvider) {
-        return Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider);
-    }
-
     public static int getMessageMenuGapColor(Theme.ResourcesProvider resourcesProvider) {
         return Theme.getColor(Theme.key_windowBackgroundGrayShadow, resourcesProvider);
     }
@@ -148,6 +155,43 @@ public class MessageMenuHelper extends BaseController {
             return new ActionBarPopupWindow.GapView(context, getMessageMenuGapColor(resourcesProvider));
         }
         return new ActionBarPopupWindow.GapView(context, resourcesProvider);
+    }
+
+    public boolean openMenuByLongPress() {
+        return false;
+    }
+
+    public long getLongPressDuration() {
+        return 0;
+    }
+
+    public void setMessagePressed(View child, boolean pressed) {
+
+    }
+
+    public void activatePress(View view) {
+
+    }
+
+    public void releasePress(View view) {
+
+    }
+
+    public void applyPressScale(Canvas canvas, View cell) {
+
+    }
+
+    public boolean onChatListTouchEvent(MotionEvent ev) {
+        return false;
+    }
+
+    /** Список чата должен один раз получить ACTION_CANCEL: снять нажатие, свайп-ответ, скролл. */
+    public boolean takeChatListCancel() {
+        return false;
+    }
+
+    public static boolean useNativeBlur() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && CherrygramMessagesConfig.INSTANCE.getMsgMenuNativeBlur();
     }
 
     public boolean allowNewMessageMenu() {

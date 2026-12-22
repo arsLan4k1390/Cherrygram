@@ -1692,17 +1692,24 @@ public final class RoundVideoSession {
     /** Cherrygram start */
     @MainThread
     public @Nullable CherryZoomSliderView.ZoomController getCameraXZoomController() {
-        return null;
+        return cameraController instanceof RoundVideoCameraXController
+                ? ((RoundVideoCameraXController) cameraController).getZoomController()
+                : null;
     }
 
     @MainThread
     public @Nullable CameraXController getCameraXController() {
-        return null;
+        return cameraController instanceof RoundVideoCameraXController
+                ? ((RoundVideoCameraXController) cameraController).getCameraXController()
+                : null;
     }
 
     @MainThread
     public void focusCameraX(float x, float y) {
-
+        requireMainThread();
+        if (state == State.RECORDING && !cameraSwitching && cameraController instanceof RoundVideoCameraXController) {
+            ((RoundVideoCameraXController) cameraController).focusToPoint(x, y);
+        }
     }
     /** Cherrygram finish */
 

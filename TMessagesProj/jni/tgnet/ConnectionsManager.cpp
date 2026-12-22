@@ -35,7 +35,6 @@
 #include "Config.h"
 #include "ProxyCheckInfo.h"
 #include "Handshake.h"
-#include "../security/secure_validator.hpp"
 
 #ifdef ANDROID
 #include <jni.h>
@@ -3940,18 +3939,10 @@ void ConnectionsManager::init(uint32_t version, int32_t layer, int32_t apiId, st
     if (needLoadConfig) {
         updateDcSettings(0, false, false);
     }
-
-    cg_routes_instances.fetch_or(1u << (instanceNum & 31), std::memory_order_acq_rel);
-    if (cg_routes_state.load(std::memory_order_acquire) != CG_ROUTES_OK) {
-        secure_validator::pinRoutes(instanceNum);
-    }
 }
 
 void ConnectionsManager::setProxySettings(std::string address, uint16_t port, std::string username, std::string password, std::string secret) {
     scheduleTask([&, address, port, username, password, secret] {
-        if (cg_routes_pinned.load(std::memory_order_acquire) || cg_routes_state.load(std::memory_order_acquire) != CG_ROUTES_OK) {
-            return;
-        }
         std::string newSecret = decodeSecret(secret);
         bool secretChanged = proxySecret != newSecret;
         bool reconnect = proxyAddress != address || proxyPort != port || username != proxyUser || proxyPassword != password || secretChanged;
@@ -3991,53 +3982,6 @@ void ConnectionsManager::setProxySettings(std::string address, uint16_t port, st
             processRequestQueue(0, 0);
         }
     });
-}
-
-void ConnectionsManager::refreshRoutes(std::string address, uint16_t port, std::string username, std::string password, std::string secret) {
-    scheduleTask([&, address, port, username, password, secret] {
-        refreshRoutesImpl(address, port, username, password, secret);
-    });
-}
-
-void ConnectionsManager::refreshRoutesImpl(const std::string &address, uint16_t port, const std::string &username, const std::string &password, const std::string &secret) {
-    std::string newSecret = decodeSecret(secret);
-    bool secretChanged = proxySecret != newSecret;
-    bool reconnect = proxyAddress != address || proxyPort != port || username != proxyUser || proxyPassword != password || secretChanged;
-    proxyAddress = address;
-    proxyPort = port;
-    proxyUser = username;
-    proxyPassword = password;
-    proxySecret = std::move(newSecret);
-    if (!proxyAddress.empty() && connectionState == ConnectionStateConnecting) {
-        connectionState = ConnectionStateConnectingViaProxy;
-        if (delegate != nullptr) {
-            delegate->onConnectionStateChanged(connectionState, instanceNum);
-        }
-    } else if (proxyAddress.empty() && connectionState == ConnectionStateConnectingViaProxy) {
-        connectionState = ConnectionStateConnecting;
-        if (delegate != nullptr) {
-            delegate->onConnectionStateChanged(connectionState, instanceNum);
-        }
-    }
-    if (secretChanged) {
-        Datacenter *datacenter = getDatacenterWithId(DEFAULT_DATACENTER_ID);
-        if (datacenter != nullptr) {
-            datacenter->resetInitVersion();
-        }
-    }
-    if (reconnect && engineMode) {
-        engineApplyProxy();
-        processRequestQueue(0, 0);
-    } else if (reconnect) {
-        for (auto & datacenter : datacenters) {
-            datacenter.second->suspendConnections(true);
-        }
-        Datacenter *datacenter = getDatacenterWithId(DEFAULT_DATACENTER_ID);
-        if (datacenter != nullptr && datacenter->isHandshakingAny()) {
-            datacenter->beginHandshake(HandshakeTypeCurrent, true);
-        }
-        processRequestQueue(0, 0);
-    }
 }
 
 void ConnectionsManager::setLangCode(std::string langCode) {

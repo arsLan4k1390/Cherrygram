@@ -195,6 +195,9 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
         }
 
         items.add(UItem.asShadow(null));
+        items.add(UItem.asButton(cameraXQualityRow, getString(R.string.CP_CameraQuality), getCameraQuality())
+                .slug("cameraQuality")
+        );
         items.add(UItem.asButton(outputResolutionRow, getString(R.string.RoundVideoOutputResolution), SharedSettings.roundVideoOutputResolution.get().getSize() + "p")
                 .slug("outputResolution")
         );
@@ -307,6 +310,26 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
             PopupHelper.show(configStringKeys, getString(R.string.CP_CameraQuality), SharedSettings.roundVideoCameraResolution.get().ordinal(), getContext(), i -> {
                 SharedSettings.roundVideoCameraResolution.set(RoundVideoSession.CameraResolution.values()[i]);
                 SettingsHelper.updateButtonValue(view, getCameraQuality());
+            });
+        } else if (item.id == cameraXQualityRow) {
+            Map<Quality, Size> availableSizes;
+            try {
+                availableSizes = CameraXUtils.getAvailableVideoSizes();
+            } catch (Exception e) {
+                availableSizes = new HashMap<>();
+            }
+            Stream<Integer> tmp = availableSizes.values().stream().sorted(Comparator.comparingInt(Size::getWidth).reversed()).map(Size::getHeight).distinct();
+            ArrayList<Integer> types = tmp.collect(Collectors.toCollection(ArrayList::new));
+            if (types.isEmpty()) {
+                // Sizes are loaded asynchronously at startup; never show an empty list.
+                CameraXUtils.loadCameraXSizes();
+                types.addAll(Arrays.asList(2160, 1080, 720));
+            }
+            ArrayList<String> arrayList = types.stream().map(p -> p + "p").collect(Collectors.toCollection(ArrayList::new));
+
+            PopupHelper.show(arrayList, getString(R.string.CP_CameraQuality), types.indexOf(CherrygramCameraConfig.INSTANCE.getCameraResolution()), getContext(), i -> {
+                CherrygramCameraConfig.INSTANCE.setCameraResolution(types.get(i));
+                SettingsHelper.updateButtonValue(view, CherrygramCameraConfig.INSTANCE.getCameraResolution() + "p");
             });
         } else if (item.id == cameraXFpsRangeRow) {
             ArrayList<String> configStringKeys = new ArrayList<>();

@@ -13,15 +13,13 @@
 package uz.unnarsx.cherrygram.core.firebase.crashlytics
 
 import android.content.Context
-import androidx.annotation.Keep
+import android.content.pm.ApplicationInfo
+import android.os.Build
 import com.google.firebase.crashlytics.FirebaseCrashlytics
-import androidx.core.content.edit
-import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.NativeLoader
 import org.telegram.tgnet.TLRPC
 import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig
-import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig
 import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig
 import java.io.File
 import java.util.zip.ZipEntry
@@ -127,6 +125,10 @@ object FirebaseCrashlyticsHelper {
                     "\nloader log:\n$loaderLog",
             error
         ))
+    }
+
+    private fun clearEventKeys() {
+        crashlytics.setCustomKey("event_type", "")
     }
 
 

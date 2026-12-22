@@ -289,25 +289,6 @@ target_include_directories(${NATIVE_LIB} PUBLIC
 target_link_options(${NATIVE_LIB} PRIVATE "-Wl,-z,max-page-size=16384")
 target_link_options(${NATIVE_LIB} PRIVATE "-Wl,-z,common-page-size=16384")
 target_link_options(${NATIVE_LIB} PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
-target_link_options(${NATIVE_LIB} PRIVATE "-Wl,--pack-dyn-relocs=none")
-
-set(VMP_PROJECT "${CMAKE_CURRENT_SOURCE_DIR}/../vmp/tmessages.vmp")
-set(VMP_CON "${VMPROTECT_CON}")
-if (VMP_CON AND ANDROID_ABI STREQUAL "arm64-v8a")
-    if (EXISTS "${VMP_PROJECT}")
-        set_property(TARGET ${NATIVE_LIB} APPEND PROPERTY LINK_DEPENDS "${VMP_PROJECT}")
-    endif ()
-    add_custom_command(TARGET ${NATIVE_LIB} POST_BUILD
-            COMMAND ${CMAKE_COMMAND}
-                    "-DVMP_CON=${VMP_CON}"
-                    "-DVMP_PROJECT=${VMP_PROJECT}"
-                    "-DVMP_LIB=$<TARGET_FILE:${NATIVE_LIB}>"
-                    -P "${CMAKE_CURRENT_SOURCE_DIR}/vmprotect.cmake"
-            VERBATIM)
-    message(WARNING "VMProtect: step enabled for ${NATIVE_LIB} (${ANDROID_ABI}), runs after each link")
-elseif (ANDROID_ABI STREQUAL "arm64-v8a")
-    message(WARNING "VMProtect: OFF for ${NATIVE_LIB} (${ANDROID_ABI}) - VMPROTECT_CON is not set in local.properties")
-endif ()
 target_link_libraries(${NATIVE_LIB}
         -Wl,--whole-archive rnnoise openh264 voipandroid -Wl,--no-whole-archive
         webrtc_absl
