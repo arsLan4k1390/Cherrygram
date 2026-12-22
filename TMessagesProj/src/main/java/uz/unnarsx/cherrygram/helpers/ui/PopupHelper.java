@@ -190,7 +190,7 @@ public class PopupHelper {
 
     private static final Set<String> TELEGRAM_PACKAGES = Set.of("org.telegram.messenger", "org.telegram.messenger.web", "org.telegram.messenger.beta");
 
-    private static Intent findOfficialTelegram(Context context, String uriString) {
+    public static Intent findOfficialTelegram(Context context, String uriString) {
         Uri uri = Uri.parse(uriString);
         var pm = context.getPackageManager();
 

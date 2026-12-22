@@ -142,6 +142,7 @@
     <string name="CG_CopyPhoto">Скопировать фото</string>
     <string name="CG_CopyPhotoAsSticker">Скопировать фото как стикер</string>
     <string name="CG_SendPhotoAsSticker">Отправить как стикер</string>
+    <string name="CG_SendAsRoundVideo">Отправить как кружок</string>
     <string name="CG_EnableMotionPhotos">Включить Motion-эффект</string>
     <string name="CG_DisableMotionPhotos">Отключить Motion-эффект</string>
     <string name="CG_PhotoCopied">Фото скопировано в буфер обмена.</string>
@@ -200,7 +201,7 @@
     <string name="CGP_Appearance_Desc">Внешний вид приложения и настройка интерфейса</string>
     <string name="CGP_Folders_Desc">Настройки внешнего вида папок, кастомизация и перенос панели папок вниз</string>
     <string name="CGP_BottomTabs_Desc">Настройка, организация и изменение порядка нижних вкладок на главном экране</string>
-    <string name="CGP_MessagesProfiles_Desc">Отображение Premium emoji, ID/DC и дополнительных элементов профилей и сообщений</string>
+    <string name="CGP_MessagesProfiles_Desc">Отображение Premium emoji, ID/DC и дополнительных элементов профиля</string>
     <string name="CGP_Chats_Desc">Настройки интерфейса чатов и сообщений</string>
     <string name="CGP_Messages_Desc">Настройки сообщений, меню действий, отображения и взаимодействия</string>
     <string name="CGP_MessagesFilter_Desc">Фильтрация сообщений и защита от спама</string>
@@ -243,7 +244,7 @@
     <string name="AP_ChangeIcon_Sunset">Закат</string>
     <string name="AP_ChangeIcon_Sunrise">Восход</string>
     <string name="AP_ChangeIcon_Palms">Пальмы</string>
-    <string name="AP_AppIcon_Hint">Нажмите на иконку, чтобы посмотреть превью. Иконка сменится только после нажатия «Применить».</string>
+    <string name="AP_AppIcon_Hint">Нажмите на иконку, чтобы посмотреть превью. Иконка сменится только после нажатия \"Применить\".</string>
     <string name="AP_AppIcon_Current_Desc">Эта иконка уже используется.</string>
     <string name="AP_IconReplacement_Solar">Иконки Solar от @Design480</string>
     <string name="AP_OneUI_Switch_Style">Переключатели в стиле OneUI</string>
@@ -256,11 +257,11 @@
     <string name="AP_CenterTitle_AdaptiveWidth">Адаптивная ширина пузыря</string>
     <string name="AP_HideSearchBar">Скрыть поле поиска в чатах</string>
     <string name="AP_DisableDividers">Отключить разделители</string>
+    <string name="AP_IOSSections">Секции в стиле iOS</string>
     <string name="AP_SystemFonts">Системный шрифт</string>
 
     <string name="CP_Snowflakes_Header">Снежинки</string>
 
-    <string name="CP_ProfileReplyBackground">Сообщения и профили</string>
     <string name="CP_CustomizeProfile">Настроить профиль</string>
     <string name="CP_ProfileHidePhoneNumbers">Скрывать номера телефонов</string>
     <string name="CP_ProfileChannelPreview">Личный канал</string>
@@ -343,9 +344,29 @@
     <string name="CP_MessageMenuCompactLayout">Компактная компоновка меню</string>
     <string name="CP_MessageMenuCompactLayout_Desc">Отображает основные действия сообщения в компактном виде в нижней части меню.</string>
     <string name="CP_MessageMenuCompactLayout_Dot">Точка рядом с кнопкой указывает, что у неё есть действие по зажатию.</string>
+    <!--Message menu: preview, items screen, supporter features-->
+    <string name="CP_MsgMenuPreview_Message">Привет! Так выглядит меню сообщения 👋</string>
+    <string name="CP_MsgMenuPreview_ItemsMessage">Так будет выглядеть ваше меню</string>
+    <string name="CP_MsgMenuPreview_Tap">Нажмите на сообщение, чтобы открыть меню</string>
+    <string name="CP_MsgMenuPreview_Hold">Зажмите сообщение, чтобы открыть меню</string>
+    <string name="CP_MsgMenuPreview_LikeIt">Понравилось?</string>
+    <string name="CP_MsgMenuPro_Banner">Как это работает</string>
+    <string name="CP_MsgMenuPro_BannerDesc">iOS-меню, открытие зажатием, компактный вид</string>
+    <string name="CP_MsgMenuPro_BannerAction">Смотреть</string>
+    <string name="CP_MsgMenuPro_IosDesc">Чат размывается, сообщение поднимается к центру, а реакции появляются над ним - как в Telegram на iOS.</string>
+    <string name="CP_MsgMenuPro_PressTitle">Нажатие или зажатие</string>
+    <string name="CP_MsgMenuPro_PressDesc">Открывайте меню нажатием или зажмите сообщение и ведите к действию, не отпуская палец.</string>
+    <string name="CP_MsgMenuPro_CompactDesc">Основные действия - рядом иконок внизу меню. Зажмите иконку с точкой для второго действия.</string>
+    <string name="CP_MsgMenuPro_SceneMessage">Увидимся вечером? 🍒</string>
+    <string name="CP_MsgMenuPro_Try">Попробовать на сообщении</string>
+    <string name="CP_MsgMenuPro_Support">Поддержать проект</string>
+    <string name="CP_MsgMenuPro_SupportShort">Поддержать</string>
+    <string name="CP_MsgMenuItems_PreviewHint">Изменения сразу видны в превью.</string>
+    <string name="CP_MsgMenuItems_CompactHint">Включено компактное меню: \"Ответить\", \"Копировать\", \"Переслать\" и JSON - иконками внизу меню.</string>
+    <string name="CP_MsgMenuItems_ResetDone">Элементы меню сброшены</string>
 
     <string name="CP_UnreadBadgeOnBackButton">Показать счетчик непрочитанных</string>
-    <string name="CP_UnreadBadgeOnBackButton_Desc">Включить счетчик непрочитанных чатов на кнопке «Назад» в открытом чате</string>
+    <string name="CP_UnreadBadgeOnBackButton_Desc">Включить счетчик непрочитанных чатов на кнопке \"Назад\" в открытом чате</string>
     <string name="CP_UnreadBadgeOnBackButton_IOS">Счетчик в стиле iOS</string>
     <string name="CP_Slider_RecentEmojisAndStickers">Количество недавних эмодзи и стикеров</string>
     <string name="CP_DeleteForAll">Использовать \"Удалить для всех\" по умолчанию</string>
@@ -361,7 +382,7 @@
     <string name="CP_iOSMessageInputField">Панель в стиле iOS</string>
     <string name="CP_iOSMessageInputField_Desc">Переносит иконку вложений влево, а также разделяет кнопки по пузырям.</string>
     <string name="CP_OldChannelBottomBar">Старая нижняя панель в каналах</string>
-    <string name="CP_OldChannelBottomBar_Desc">Кнопка «Вступить» / «Выкл. звук» вместо меню Новостей. «Добавить в Новости» и «Убрать из Новостей» будут в меню ⋮ в чате</string>
+    <string name="CP_OldChannelBottomBar_Desc">Кнопка \"Вступить\" / \"Выкл. звук\" вместо меню Новостей. \"Добавить в Новости\" и \"Убрать из Новостей\" будут в меню ⋮ в чате</string>
     <string name="CP_HideMuteUnmuteButton">Скрыть нижнюю панель в каналах</string>
     <string name="CP_HideKbdOnScroll">Интенсивность скролла для скрытия клавиатуры при прокрутке</string>
     <string name="CP_HideSendAsChannel">Скрыть \"Отправить как канал\"</string>
@@ -396,6 +417,13 @@
 
     <string name="CP_Header_Record">Медиа</string>
     <string name="CP_Messages_Size">Размер пузыря сообщений</string>
+    <string name="CP_MessageBubbles">Внешний вид сообщений</string>
+    <string name="CP_BubbleTail">Хвостик пузыря</string>
+    <string name="CP_BubbleStroke">Обводка</string>
+    <string name="CP_BubbleStroke_Desc">Рисовать обводку вокруг пузырей сообщений</string>
+    <string name="CP_BubbleStroke_Info">В режиме \"Авто\" цвет обводки подстраивается под цвет пузырей текущей темы.</string>
+    <string name="CP_BubbleStrokeColorIn">Цвет обводки входящих</string>
+    <string name="CP_BubbleStrokeColorOut">Цвет обводки исходящих</string>
 
     <string name="CP_Message_Filtering">Фильтрация сообщений</string>
     <string name="CP_Message_Filtering_Filter">Включить фильтр</string>
@@ -432,8 +460,6 @@
     <string name="CP_Message_Filtering_Transparent">Прозрачность сообщения</string>
     <string name="CP_Message_Filtering_Transparent_Desc">Если сообщение попало под фильтр, оно станет прозрачным, чтобы было проще отличить его от обычного.</string>
 
-    <string name="CP_Slider_MediaAmplifier">Фото и видео</string>
-    <string name="CP_Slider_MediaAmplifier_Hint">Не работает с альбомами</string>
     <string name="CP_LargeVoiceMessages">Адаптивная длина аудиосообщений</string>
     <string name="CP_LargeVoiceMessages_Desc">Длина пузыря аудиосообщения будет зависеть от продолжительности записи и автоматически подстраиваться под ширину экрана.</string>
 
@@ -449,7 +475,7 @@
     <string name="CP_AutoPauseVideo">Останавливать видео</string>
     <string name="CP_AutoPauseVideo_Desc">При блокировке экрана или сворачивании приложения</string>
     <string name="CP_MaxVideoQuality">Максимальное качество видео</string>
-    <string name="CP_MaxVideoQuality_Desc">Всегда воспроизводить видео в самом высоком доступном качестве вместо «Авто»</string>
+    <string name="CP_MaxVideoQuality_Desc">Всегда воспроизводить видео в самом высоком доступном качестве вместо \"Авто\"</string>
     <string name="CP_DisableVibration">Отключить вибрацию</string>
     <string name="CP_OpenLinksInIV">Открывать ссылки в Instant View</string>
     <string name="CP_VideoSeekDuration">Дабл-тап для перемотки видео (секунды)</string>
@@ -487,7 +513,7 @@
     <string name="CP_CameraInfo_Lenses">Физических объективов</string>
     <string name="CP_CameraInfo_Sizes">Разрешения и макс. FPS</string>
     <string name="CP_CameraInfo_DeclaredFps">Заявленный FPS</string>
-    <string name="CP_CameraInfo_FpsNote">Макс. FPS — это скорость самого потока. * означает, что она выше заявленного FPS. Некоторые телефоны снимают в 60 FPS, даже не заявляя об этом, так что стоит попробовать.</string>
+    <string name="CP_CameraInfo_FpsNote">Макс. FPS - это скорость самого потока. * означает, что она выше заявленного FPS. Некоторые телефоны снимают в 60 FPS, даже не заявляя об этом, так что стоит попробовать.</string>
 
     <string name="CP_CameraAspectRatio">Соотношение сторон камеры</string>
     <string name="CP_CenterCameraControlButtons">Центрировать кнопки управления</string>
@@ -495,7 +521,7 @@
     <string name="CP_RearCam">Использовать заднюю камеру</string>
     <string name="CP_RearCam_Desc">Вместо фронтальной камеры при записи видеосообщений</string>
     <string name="CP_DisableCam">Кнопка камеры внизу</string>
-    <string name="CP_DisableCam_Desc">Кнопка камеры будет отображаться рядом с кнопкой галереи. \nНажатие откроет камеру Telegram, удержание — системную камеру.</string>
+    <string name="CP_DisableCam_Desc">Кнопка камеры будет отображаться рядом с кнопкой галереи. \nНажатие откроет камеру Telegram, удержание - системную камеру.</string>
 
     <string name="CP_Header_Videomessages">Видеосообщения</string>
     <string name="CP_ExposureSliderPosition">Расположение экспозиции (слайдер)</string>
@@ -602,12 +628,13 @@
 
     <string name="DP_CameraCutoutHeader">Фирменные скриншоты</string>
     <string name="DP_CameraCutout">Показывать логотип Cherrygram</string>
-    <string name="DP_CameraCutoutDesc">Логотип Cherrygram можно показывать под камерой — он будет виден на скриншотах.
+    <string name="DP_CameraCutoutDesc">Логотип Cherrygram можно показывать под камерой - он будет виден на скриншотах.
     \nЕсли логотип **отображается корректно и остается в пределах области камеры**, пожалуйста, оставьте эту функцию включённой.
-    \nЭто поможет продвигать приложение и поддержать проект — мне будет очень приятно! ❤️</string>
+    \nЭто поможет продвигать приложение и поддержать проект - мне будет очень приятно! ❤️</string>
 
     <string name="DP_Donate_Method_Int">Международные платежные системы</string>
     <string name="DP_Donate_Method_Rus">Для резидентов РФ</string>
+    <string name="DP_Donate_Method_Rus_Hint">Для отправки используйте переводы в Узбекистан в приложении вашего банка. Если у вас Сбер - сначала напишите **@arsLan**.</string>
     <string name="DP_Donate_Method_Uzb">Для резидентов Узбекистана</string>
     <string name="DP_Donate_Method_Surname">Пожалуйста, свяжитесь с **@arsLan**, если платежная система требует персональные данные получателя.</string>
 
@@ -622,5 +649,12 @@
     <string name="AS_DigitalGoods">Цифровые товары</string>
     <!--Alternative Support-->
     <!--Cherrygram screens-->
+
+    <!--Account restricted-->
+    <string name="CG_AccRestricted_Title">Аккаунт заблокирован</string>
+    <string name="CG_AccRestricted_Text">Доступ к Cherrygram для этого аккаунта ограничен за нарушение **условий использования**.</string>
+    <string name="CG_AccRestricted_Appeal">Если считаете, что это ошибка, напишите разработчику с другого Telegram-клиента (официальный Telegram, Telegram X и т. п.) и укажите ID аккаунта.</string>
+    <string name="CG_AccRestricted_Hint">Откроется другой Telegram-клиент. ID будет скопирован автоматически.</string>
+    <!--Account restricted-->
 
 </resources>

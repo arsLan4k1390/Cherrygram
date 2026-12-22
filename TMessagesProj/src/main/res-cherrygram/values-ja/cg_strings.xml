@@ -4,6 +4,7 @@
     <string name="CG_FollowChannelTitle">公式チャンネルを購読する</string>
     <string name="CG_FollowChannelInfo">チャンネルに参加して、Cherrygramのニュースや機能の最新情報を入手!</string>
     <string name="CG_DoNotRemindAgain">今後は表示しない</string>
+    <string name="CG_SwitchedToAccount">**%1$s** に切り替えました</string>
     <!--Telegram screens-->
     <string name="CG_JoinedDate">You joined **%1$s** **%2$s**</string>
     <string name="CG_CreatedDate">**%1$s** was created **%2$s**</string>
@@ -12,9 +13,16 @@
     <string name="CG_RegistrationDateOlder">older than %s</string>
     <string name="CG_RegistrationDateApproximately">approximately %s</string>
     <string name="CG_RegistrationDateFailed">登録日の取得に失敗しました。</string>
+    <string name="CG_HiddenGifts">非表示のギフト</string>
+    <string name="CG_PrivacyAccept">**Cherrygram プライバシーポリシー**に同意します</string>
+    <string name="CG_PrivacyNotAccepted">続行するには Cherrygram プライバシーポリシーに同意してください</string>
     <!--Sign in screen-->
     <string name="CG_QRLoginTitle">QRログイン</string>
     <string name="CG_QRLoginMessage">別のデバイスでQRコードをスキャンしてログインします。</string>
+    <string name="CG_OpenOfficialApp">公式アプリを開く</string>
+    <string name="CG_DidNotGetTheCode">別の端末でコードを受け取れない場合や、別の端末で Telegram にログインしていない場合は、公式の Telegram アプリでコードを受け取ってください。\n\nTelegram はサードパーティアプリでの **SMS によるログインを無効化**しました。サードパーティアプリでログインするユーザーは、Telegram 経由でのみログインコードを受け取れます。\n\nこの件についてはサポートできません。ログインに問題がある場合は Telegram サポートにお問い合わせください。</string>
+    <string name="CG_ChangePhoneNumber">Telegram はサードパーティアプリでの**電話番号の変更を無効化**しました。電話番号は Telegram でのみ変更できます。</string>
+    <string name="CG_AddAccountWarning">5 つ以上のアカウントを同時に使用すると、特に低性能な端末で動作が不安定になる場合があります (起動時のクラッシュを含む)。\n\n自己責任で続行してください。アカウントへのアクセスを失っても **Cherrygram は責任を負いません**。</string>
     <!--Sign in screen-->
     <!--Last seen status-->
     <string name="CG_LastSeenNow">最後を確認したのはたった今です。</string>
@@ -37,7 +45,13 @@
     <string name="CG_FoldersTypeIconsTitles">タイトルとアイコン</string>
     <string name="CG_ChooseFolderIcon">アイコンを選択してください</string>
     <string name="CP_NewTabs_NoCounter">タブのカウンターを非表示</string>
+    <string name="CP_IncludeMutedIn_FolderCounters">ミュート中のチャットをカウンターに含める</string>
     <string name="CG_SwipeToUnarchive">左にスワイプでアーカイブを解除</string>
+    <string name="CG_PasskeyLogin">パスキーでログイン</string>
+    <string name="CG_PasskeyInfo2">この機能は、特権アプリの信頼設定を管理できるパスワードマネージャー (**Bitwarden** や **KeePassDX** など) でのみ動作します。</string>
+    <string name="CG_PasskeyUnsupportedTitle">サポートされていないパスワードマネージャー</string>
+    <string name="CG_PasskeyUnsupportedMessage">**Bitwarden** や **KeePassDX** など、ほかのパスワードマネージャーをお試しください。</string>
+    <string name="CG_PasskeyNoCredentialAvailable">使用できる認証情報がありません。</string>
     <!--Telegram Folders Settings-->
     <!--Chats screen-->
     <string name="CG_JumpToBeginning">最初に戻る</string>
@@ -76,6 +90,13 @@
     <string name="CG_SearchFilter_GIFs">GIF</string>
     <string name="CG_SearchFilter_Geolocation">位置情報</string>
     <string name="CG_SearchFilter_MyMentions">自分の返信</string>
+    <string name="CG_Edify_Desc">Reels 向けの自動動画編集</string>
+    <string name="CG_SafeStars_buy">SafeStars で購入</string>
+    <string name="CG_SafeStars_Desc">マルチチェーン &amp; KYC 不要</string>
+    <string name="CG_SafeStars_BuyPremiumButton">ウェブサイトで確認</string>
+    <string name="CG_SafeStars_buy_Telegram">Telegram でスターを購入</string>
+    <string name="CG_Stars_TOS">続行すると、**Telegram 利用規約**と **Cherrygram 利用規約**に自動的に同意したことになります。</string>
+    <string name="CG_SafeSurf_TOS">続行すると、**Cherrygram 利用規約**に自動的に同意したことになります。</string>
     <!--Search filter-->
     <!--Chats screen-->
     <!--Misc-->
@@ -91,9 +112,14 @@
     <string name="CG_CopyReportDetails">レポートの詳細をコピー</string>
     <string name="CG_ReportDetailsCopied">レポートの詳細をクリップボードにコピーしました。</string>
     <string name="CG_TranslationLanguage">翻訳する言語</string>
+    <string name="CG_ReplyDirectly">個人的に返信</string>
+    <string name="CG_ReplyWithTimecode">タイムコード付きで返信</string>
     <string name="CG_CopyPhoto">写真をコピー</string>
     <string name="CG_CopyPhotoAsSticker">写真をステッカーとしてコピー</string>
     <string name="CG_SendPhotoAsSticker">ステッカーとして送信</string>
+    <string name="CG_SendAsRoundVideo">ビデオメッセージとして送信</string>
+    <string name="CG_EnableMotionPhotos">モーションフォトを有効にする</string>
+    <string name="CG_DisableMotionPhotos">モーションフォトを無効にする</string>
     <string name="CG_PhotoCopied">写真をクリップボードにコピーしました。</string>
     <string name="CG_SaveSticker">ステッカーを保存</string>
     <string name="CG_StickerSavedHint">ステッカーを｢downloads｣に保存しました</string>
@@ -101,6 +127,8 @@
     <string name="CG_ExportSettings">設定をエクスポート</string>
     <string name="CG_ImportSettings">設定をインポート</string>
     <string name="CG_ImportSettingsAlert">設定を上書きしますか? 不明なソースから設定をインポートすると、アプリが動作しなくなる可能性があります。</string>
+    <string name="CG_ResetSettings">設定をリセット</string>
+    <string name="CG_ResetSettingsAlert">Cherrygram のすべての設定がデフォルト値にリセットされます。この操作は元に戻せません。</string>
     <string name="CG_OpenStickerPack">タップでステッカーを入手</string>
     <string name="CG_OpenEmojiPack">タップで絵文字を入手</string>
     <string name="CG_ReplyContainsEmojiPack">この返信には **%s** 絵文字が含まれています。</string>
@@ -112,6 +140,15 @@
     <string name="CG_Sleep_Timer">スリープタイマーは **%s** に設定されています</string>
     <string name="CG_Sleep_Disabled">スリープタイマーは無効です</string>
     <string name="CG_Sleep_Permission">スリープタイマーが正しく動作するように、Cherrygramが正確なアラームをスケジュールできるようにしてください。</string>
+    <string name="CG_QR_Hint">これは QR コードのデジタルコピーです。タップでクリップボードにコピー、長押しでギャラリーに保存できます。</string>
+    <string name="CG_WifiConnect">接続</string>
+    <string name="CG_WifiSuccess">Wi-Fi に接続しました。</string>
+    <string name="CG_WifiFailed">Wi-Fi に接続できませんでした。</string>
+    <string name="CG_WifiDisabled">Wi-Fi がオフになっています。</string>
+    <string name="CG_AreYouSureToLogin">別の端末でこのアカウントにログインしますか？</string>
+    <string name="CG_CreateQR">QR コードを作成</string>
+    <string name="CG_LowMemoryWarning">メモリ不足の警告</string>
+    <string name="CG_LowMemoryWarning_Desc">アプリのメモリが不足しています。安定して動作させるために再起動してください。</string>
     <!--Misc-->
     <!--Telegram screens-->
     <!--Cherrygram screens-->
@@ -120,19 +157,48 @@
     <string name="CGP_Header_About">Cherrygramについて</string>
     <string name="CGP_Header_About_Desc">更新とソースコード、その他</string>
     <string name="CGP_ToChannel">公式チャンネル</string>
+    <string name="CGP_ToBetaChannel">ベータ版</string>
     <string name="CGP_ToChat">公式チャット</string>
+    <string name="CGP_ToOfftopicChat">雑談チャット</string>
+    <string name="CGP_About_Project">プロジェクト</string>
+    <string name="CGP_About_Website">ウェブサイト</string>
+    <string name="CGP_About_Credits">Telegram for Android をベースにしています。Cherrygram で使用されているコードのフォーク作者の皆さんに感謝します。</string>
     <string name="CGP_Source">ソースコード</string>
     <string name="CGP_Crowdin">翻訳を手伝う</string>
+    <string name="CGP_General_Desc">特定のセクションに属さない、アプリの基本設定と機能</string>
+    <string name="CGP_Appearance_Desc">アプリの外観とインターフェースのカスタマイズ</string>
+    <string name="CGP_Folders_Desc">フォルダーの外観設定、レイアウトのカスタマイズ、フォルダーバーの下部への移動</string>
+    <string name="CGP_BottomTabs_Desc">メイン画面の下部タブのカスタマイズ、整理、並べ替え</string>
+    <string name="CGP_MessagesProfiles_Desc">Premium 絵文字、ID/DC 情報、追加のプロフィール要素の表示</string>
+    <string name="CGP_Chats_Desc">チャットのインターフェースとメッセージの設定</string>
+    <string name="CGP_Messages_Desc">メッセージの設定、アクションメニュー、表示、操作</string>
+    <string name="CGP_MessagesFilter_Desc">メッセージのフィルタリングとスパム対策</string>
+    <string name="CGP_Camera_Desc">カメラと写真/動画撮影の設定</string>
+    <string name="CGP_Experimental_Desc">試験的、不安定、開発中のアプリ機能</string>
+    <string name="CGP_Privacy_Desc">プライバシー、チャットのロック/非表示、データ保護の設定</string>
+    <string name="CGP_ADS">広告を見る</string>
+    <string name="CGP_ADS_Advertiser">広告主:</string>
+    <string name="CGP_ADS_Click">詳しくは広告をタップしてください</string>
     <!--Cherrygram Preferences-->
     <!--General Preferences-->
     <string name="AP_Header_General">一般</string>
+    <string name="CG_IgnoreMentions">メンションを無視</string>
+    <string name="CG_IgnoreMentionsDesc">選択したチャットでのメンションと返信の通知を無効にし、チャットリストと会話内のメンションバッジを非表示にします。</string>
+    <string name="CG_IgnoreMentionsIgnoredChats">無視するチャット</string>
+    <string name="CG_IgnoreMentionsAutoRead">開いたときに自動で既読</string>
+    <string name="CG_IgnoreMentionsAutoReadDesc">チャットを開いたときにメンションを自動的に既読にします。</string>
+    <string name="CG_IgnoreMentions_Destination_Sure">は無視されます</string>
     <string name="CG_ResidentNotification">Show a resident notification</string>
     <!--General Preferences-->
     <!--Appearance Preferences-->
     <string name="AP_Header_Appearance">外観</string>
+    <string name="AP_Header">ヘッダー</string>
+    <string name="AP_IconBasedSplash">アイコンに合わせたスプラッシュ画面</string>
+    <string name="AP_IconBasedSplash_Desc">スプラッシュ画面が選択したアプリアイコンに合わせて表示されます。変更は次回の起動時に適用されます。Android 13 以降で利用できます。</string>
     <string name="AP_IconReplacements">アイコンの置換</string>
     <string name="AP_Old_Notification_Icon">デフォルトの通知アイコン (Telegram)</string>
     <string name="AP_Tablet_Mode">タブレットモード</string>
+    <string name="AP_ChangeIcon_Cherry_Snowfall">雪景色</string>
     <string name="AP_ChangeIcon_Dark">ダーク</string>
     <string name="AP_ChangeIcon_White">ホワイト</string>
     <string name="AP_ChangeIcon_Laguna">ラグナ</string>
@@ -140,16 +206,25 @@
     <string name="AP_ChangeIcon_Lavanda">ラベンダー</string>
     <string name="AP_ChangeIcon_Sunset">サンセット</string>
     <string name="AP_ChangeIcon_Sunrise">サンライズ</string>
+    <string name="AP_ChangeIcon_Palms">ヤシの木</string>
+    <string name="AP_AppIcon_Hint">アイコンをタップするとプレビューできます。\"適用\" をタップするまでアイコンは変わりません。</string>
+    <string name="AP_AppIcon_Current_Desc">このアイコンはすでに使用中です。</string>
     <string name="AP_IconReplacement_Solar">Solar - @Design480</string>
     <string name="AP_OneUI_Switch_Style">OneUIの切り替えスタイル</string>
     <string name="AP_SystemEmoji">システムの絵文字を使用する</string>
     <string name="AP_ShowPencilIcon">編集されたメッセージの鉛筆アイコン</string>
+    <string name="CP_StrokeOnViews">光沢エフェクト</string>
+    <string name="AP_StrokeOnViews_Type">タイプ</string>
+    <string name="AP_StrokeOnViews_Stroke">単色の枠線</string>
     <string name="AP_CenterTitle">アクションバーのタイトルを中央に表示</string>
+    <string name="AP_CenterTitle_AdaptiveWidth">吹き出しの幅を自動調整</string>
+    <string name="AP_HideSearchBar">チャットの検索バーを非表示</string>
     <string name="AP_DisableDividers">区切り線を無効化</string>
+    <string name="AP_IOSSections">iOS風のセクション</string>
     <string name="AP_SystemFonts">システムフォントを使用する</string>
     <string name="CP_Snowflakes_Header">スノーフレーク</string>
-    <string name="CP_ProfileReplyBackground">メッセージとプロフィール</string>
     <string name="CP_CustomizeProfile">プロフィールをカスタマイズ</string>
+    <string name="CP_ProfileHidePhoneNumbers">電話番号を非表示</string>
     <string name="CP_ProfileChannelPreview">個人チャンネル</string>
     <string name="CP_ProfileBirthDatePreview">生年月日</string>
     <string name="CP_ProfileBusinessPreview">営業時間と場所</string>
@@ -159,6 +234,11 @@
     <string name="CP_ReplyBackground">返信の背景</string>
     <string name="CP_ReplyCustomColors">返信とリンクのプレビューの色を変更</string>
     <string name="CP_ReplyBackgroundEmoji">返信とリンクのプレビューの絵文字</string>
+    <string name="CG_NewProfileDesign">新しいプロフィールデザイン</string>
+    <string name="CG_NewProfileDesign_Desc">プロフィールの色が画面全体に広がり、カード、テキスト、アイコンがその色に合わせて調整されます。</string>
+    <string name="CP_RoundProfileActions">丸いプロフィールボタン</string>
+    <string name="CP_RoundProfileActions_Desc">名前の下のボタンを、iOS のように下にラベルが付いた円形で表示します。</string>
+    <string name="CP_SharedMediaTabs_Header">共有メディアのタブ配置</string>
     <string name="CP_HideStories">ストーリーを隠す (ローカル)</string>
     <string name="CP_HideStories_Desc">チャットの一覧とプロフィールからストーリーを隠します。</string>
     <string name="CP_ArchiveStories">ストーリーをアーカイブ</string>
@@ -176,11 +256,22 @@
     <string name="CP_DisablePremStickAutoPlay">ステッカーの自動再生を無効化</string>
     <string name="CP_DisablePremStickAutoPlay_Desc">プレミアムステッカーの自動再生を無効化します (プレミアムステッカーのタップを無効化している場合は機能が動作しません)。</string>
     <string name="CP_Filters_Header">フォルダ</string>
+    <string name="AP_FoldersAtBottom">フォルダーを下部に表示</string>
     <string name="AP_FolderNameInHeader">フォルダ名を変更</string>
     <string name="AP_FolderNameInHeader_Desc">これにより、アクションバーの「Cherrygram」がフォルダの名前に変更されます (フォルダ名ではなくアイコンのみがある場合に便利です)</string>
     <string name="CP_NewTabs_RemoveAllChats">「すべてのチャット」タブを非表示</string>
     <string name="AP_Tab_Style">タブのスタイル</string>
     <string name="AP_Tab_Style_Stroke">ストロークを追加</string>
+    <string name="CP_MainTabs_Header">下部タブの整理</string>
+    <string name="CP_MainTabs_Layout">タブ</string>
+    <string name="CP_MainTabs_ShowTabs">タブを表示</string>
+    <string name="CP_MainTabs_OpenSettings">スワイプで設定を開く</string>
+    <string name="CP_MainTabs_OpenSettings_Desc">タブを左から右にスワイプすると、タブが無効なときのサイドメニューと同様に設定が開きます。</string>
+    <string name="CP_MainTabs_Layout_Desc">タップで有効/無効を切り替え、長押ししてドラッグで並べ替えます。</string>
+    <string name="CP_MainTabs_DoubleTap_Desc">チャットタブをダブルタップすると \"保存済みメッセージ\" が開きます。プロフィールタブ (非表示の場合は設定) をダブルタップするとアカウントを切り替えます。</string>
+    <string name="CP_MainTabs_ShowTabsTitle">タブ名を表示</string>
+    <string name="CP_MainTabs_ForceOpenChats">常にチャットを検索</string>
+    <string name="CP_MainTabs_ForceOpenChats_Desc">有効にすると、検索ボタンは常にチャット検索を開きます。無効にすると、現在の画面 (設定や連絡先など) の検索を開きます。</string>
     <string name="AP_HideUserPhone_Show">タップで表示</string>
     <string name="AP_HideUserPhone_Copy">長押しでコピー</string>
     <string name="AP_MutualContacts_Description">相互の連絡先です。</string>
@@ -189,6 +280,8 @@
     <!--Chats Preferences-->
     <string name="CP_AutoQuoteReplies">返信を引用</string>
     <string name="CP_AutoQuoteReplies_Desc">通常の返信ではなく、メッセージ全体を引用して送信します。トピックでは機能しません。</string>
+    <string name="CP_WideMessagesLayout">幅の広いメッセージ表示</string>
+    <string name="CP_WideMessagesLayout_Desc">チャンネルのメッセージの吹き出しを広げます。このオプションが有効な間、幅の広いメッセージの横の Direct Share ボタンは非表示になります。</string>
     <string name="CP_TimeOnStick">ステッカーの時間表示を無効化</string>
     <string name="CP_ChatMenuShortcuts">チャットメニューのショートカット</string>
     <string name="CP_AdminActions">管理者のショートカット</string>
@@ -198,8 +291,36 @@
     <string name="CP_BlurMessageMenu_Desc">iOSのTelegramと同様に、メッセージ メニューにぼかしの背景を適用してメッセージの上にリアクションパネルを表示します。</string>
     <string name="CP_MessageMenuNativeBlur">ネイティブなぼかし</string>
     <string name="CP_MessageMenuNativeBlur_Desc">Android\'s built-in blur system will be used for the message menu background: smooth, live, and with minimal impact on performance..</string>
+    <string name="CG_MsgMenuOpenByLongPress">長押しでメニューを開く</string>
+    <string name="CG_MsgMenuOpenByLongPress_Desc">iOS のように、メッセージを長押しするとメニューが開きます</string>
+    <string name="CG_MsgMenuShowWholeAlbum">アルバム全体を表示</string>
+    <string name="CG_MsgMenuShowWholeAlbum_Desc">アルバム内の写真、動画、ファイルを押すと、メニューに 1 件のメッセージではなくアルバム全体が表示されます。</string>
+    <string name="CP_RememberKeyboardState">キーボードの状態を記憶</string>
+    <string name="CP_MessageMenuCompactLayout">コンパクトなメニュー</string>
+    <string name="CP_MessageMenuCompactLayout_Desc">メッセージの主な操作をメニュー下部にコンパクトに表示します。</string>
+    <string name="CP_MessageMenuCompactLayout_Dot">ボタンの横の点は、長押しの操作があることを示します。</string>
+    <string name="CP_MsgMenuPreview_Message">こんにちは！メッセージメニューはこんな感じです 👋</string>
+    <string name="CP_MsgMenuPreview_ItemsMessage">メニューはこのように表示されます</string>
+    <string name="CP_MsgMenuPreview_Tap">メッセージをタップしてメニューを開きます</string>
+    <string name="CP_MsgMenuPreview_Hold">メッセージを長押ししてメニューを開きます</string>
+    <string name="CP_MsgMenuPreview_LikeIt">気に入りましたか？</string>
+    <string name="CP_MsgMenuPro_Banner">使い方</string>
+    <string name="CP_MsgMenuPro_BannerDesc">iOS 風メニュー、長押しで開く、コンパクト表示</string>
+    <string name="CP_MsgMenuPro_BannerAction">見る</string>
+    <string name="CP_MsgMenuPro_IosDesc">チャットがぼかされ、メッセージが中央に浮かび上がり、その上にリアクションが表示されます。iOS 版 Telegram と同じです。</string>
+    <string name="CP_MsgMenuPro_PressTitle">タップまたは長押しで開く</string>
+    <string name="CP_MsgMenuPro_PressDesc">タップでメニューを開くか、メッセージを長押ししたまま指を離さずに操作までスライドします。</string>
+    <string name="CP_MsgMenuPro_CompactDesc">主な操作がメニュー下部のアイコン列になります。点の付いたアイコンを長押しすると 2 つ目の操作ができます。</string>
+    <string name="CP_MsgMenuPro_SceneMessage">今夜会える？ 🍒</string>
+    <string name="CP_MsgMenuPro_Try">メッセージで試す</string>
+    <string name="CP_MsgMenuPro_Support">プロジェクトを支援</string>
+    <string name="CP_MsgMenuPro_SupportShort">支援する</string>
+    <string name="CP_MsgMenuItems_PreviewHint">変更はすぐにプレビューに反映されます。</string>
+    <string name="CP_MsgMenuItems_CompactHint">コンパクトメニューが有効です: \"返信\"、\"コピー\"、\"転送\"、JSON がメニュー下部にアイコンで表示されます。</string>
+    <string name="CP_MsgMenuItems_ResetDone">メニュー項目をリセットしました</string>
     <string name="CP_UnreadBadgeOnBackButton">チャットの未読カウンターを表示</string>
     <string name="CP_UnreadBadgeOnBackButton_Desc">開いているチャット上の戻るボタンで未読のチャットカウンターが有効化します。</string>
+    <string name="CP_UnreadBadgeOnBackButton_IOS">iOS 風カウンター</string>
     <string name="CP_Slider_RecentEmojisAndStickers">最近の絵文字とステッカーのカウンター</string>
     <string name="CP_DeleteForAll">デフォルトで｢すべて削除｣を使用する</string>
     <string name="CP_DeleteForAll_Desc">メッセージの削除時にチェックボックスが自動的に選択されます。</string>
@@ -210,6 +331,11 @@
     <string name="CG_MsgSlideAction">メッセージをスワイプ時のアクション</string>
     <string name="CP_DisableSwipeToNext">次のチャンネルへの遷移を無効化</string>
     <string name="CP_DisableSwipeToNext_Desc">チャンネルをスクロール時に次のチャンネルへの切り替えを無効化します。</string>
+    <string name="CP_BottomBar">下部バー</string>
+    <string name="CP_iOSMessageInputField">iOS 風のメッセージ入力欄</string>
+    <string name="CP_iOSMessageInputField_Desc">添付アイコンを左に移動し、ボタンを個別の吹き出しに分けます。</string>
+    <string name="CP_OldChannelBottomBar">旧チャンネル下部バー</string>
+    <string name="CP_OldChannelBottomBar_Desc">ニュースメニューの代わりに \"参加\" / \"ミュート\" ボタンを表示します。\"ニュースに追加\" と \"ニュースから削除\" はチャットの ⋮ メニューにあります</string>
     <string name="CP_HideMuteUnmuteButton">チャンネルのボトムバーを非表示</string>
     <string name="CP_HideKbdOnScroll">スクロール強度を上げてキーボードを非表示にする</string>
     <string name="CP_HideSendAsChannel">｢チャンネルとして送信｣を非表示</string>
@@ -233,8 +359,22 @@
     <string name="CP_GeminiAI_ExtractText">テキストを抽出 (OCR)</string>
     <string name="CP_GeminiAI_Summarize">要約する</string>
     <string name="CP_GeminiAI_VoiceTranscriptionProvider">Voice transcription provider</string>
+    <string name="CP_GeminiAI_Proxy_Mode">プロキシモード</string>
+    <string name="CP_GeminiAI_Proxy_Telegram">Telegram のプロキシ</string>
+    <string name="CP_GeminiAI_Proxy_Custom">カスタムプロキシ</string>
+    <string name="CP_GeminiAI_Proxy_Type">プロキシの種類</string>
+    <string name="CP_GeminiAI_Proxy_Desc">すべての Gemini リクエストに適用されます。Telegram のプロキシは、有効で SOCKS5 の場合にのみ使用されます。MTProto プロキシではこれらのリクエストを送信できません。</string>
+    <string name="CP_GeminiAI_Base_URL">ベース URL</string>
+    <string name="CP_GeminiAI_Base_URL_Desc">generativelanguage.googleapis.com の代わりに使用するミラーまたはリバースプロキシのアドレス。公式のものを使う場合は空欄のままにしてください。</string>
     <string name="CP_Header_Record">メディア</string>
     <string name="CP_Messages_Size">メッセージバブルのサイズ</string>
+    <string name="CP_MessageBubbles">メッセージの外観</string>
+    <string name="CP_BubbleTail">吹き出しのしっぽ</string>
+    <string name="CP_BubbleStroke">枠線</string>
+    <string name="CP_BubbleStroke_Desc">メッセージの吹き出しの周りに枠線を描きます</string>
+    <string name="CP_BubbleStroke_Info">\"自動\" モードでは、枠線の色が現在のテーマの吹き出しの色に合わせて変わります。</string>
+    <string name="CP_BubbleStrokeColorIn">受信メッセージの枠線の色</string>
+    <string name="CP_BubbleStrokeColorOut">送信メッセージの枠線の色</string>
     <string name="CP_Message_Filtering">メッセージのフィルタリング</string>
     <string name="CP_Message_Filtering_Filter">フィルターを有効化</string>
     <string name="CP_Message_Filtering_Filter_Desc">When the filter is enabled, selected words in incoming messages will automatically be hidden under a spoiler effect, making them unreadable until revealed.</string>
@@ -253,27 +393,48 @@
     <string name="CP_Message_Filtering_Exclusions">Exclusions</string>
     <string name="CP_Message_Filtering_Exclude_Destination">to update exclusions</string>
     <string name="CP_Message_Filtering_Exclude_Sure">will be excluded</string>
+    <string name="CP_Message_Filtering_Exclusions_Users">ユーザーを除外</string>
+    <string name="CP_Message_Filtering_Exclusions_Bots">ボットを除外</string>
+    <string name="CP_Message_Filtering_Exclusions_Groups">グループを除外</string>
+    <string name="CP_Message_Filtering_Exclusions_Channels">チャンネルを除外</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">選択したチャットのメッセージは Cherrygram で**フィルタリングされません**。</string>
     <string name="CP_Message_Filtering_Entities">リンクエンティティフィルター</string>
     <string name="CP_Message_Filtering_EntitiesDesc">When enabled, this option extends filtering to links (entities) contained in messages. The system will scan the URLs for any of your configured filter keywords.
         If a match is found inside the link, the entire message will be automatically hidden under a spoiler, regardless of whether the keyword appears in the visible text or not.
         \n\nThis helps protect against disguised spam, hidden advertising, or phishing domains that could otherwise bypass regular text-based filtering.
     </string>
+    <string name="CP_Message_Filtering_FilterBlocked">ブロックしたユーザーのメッセージをフィルタリング</string>
     <string name="CP_Message_Filtering_FilterBlockedDesc">有効化すると、ブロックされたユーザーからのすべてのメッセージと転送メッセージは、自動的にネタバレの下に非表示になります。</string>
+    <string name="CP_Message_Filtering_Shadowban">シャドウバン</string>
+    <string name="CP_Message_Filtering_Shadowban_Add">シャドウバンする</string>
+    <string name="CP_Message_Filtering_Shadowban_Remove">シャドウバンを解除</string>
+    <string name="CP_Message_Filtering_Shadowban_Added">**%1$s** をシャドウバンしました</string>
+    <string name="CP_Message_Filtering_Shadowban_Removed">**%1$s** のシャドウバンを解除しました</string>
+    <string name="CP_Message_Filtering_FullyHide">メッセージを非表示</string>
+    <string name="CP_Message_Filtering_FullyHide_Desc">テキストをスポイラーで隠す代わりに、フィルタリングされたメッセージを完全に非表示にします。</string>
     <string name="CP_Message_Filtering_HideAll">メッセージ全体のネタバレ</string>
     <string name="CP_Message_Filtering_HideAllDesc">フィルタリングされた単語が含まれている場合、ネタバレの下にメッセージテキストとメディア全体を非表示にします。</string>
     <string name="CP_Message_Filtering_Collapse">メッセージを折りたたむ</string>
     <string name="CP_Message_Filtering_Collapse_Desc">有効化するとメッセージは自動的に折りたたまれます。メッセージをタップで展開できます。</string>
     <string name="CP_Message_Filtering_Transparent">メッセージの透過</string>
     <string name="CP_Message_Filtering_Transparent_Desc">Filtered messages become transparent so you can easily tell them apart.</string>
-    <string name="CP_Slider_MediaAmplifier">写真と動画</string>
-    <string name="CP_Slider_MediaAmplifier_Hint">アルバムでは動作しません (グループされたメディア)</string>
     <string name="CP_LargeVoiceMessages">Adaptive audio message length</string>
     <string name="CP_LargeVoiceMessages_Desc">The audio message bubble length will depend on the recording duration and automatically adjust to the screen width.</string>
+    <string name="CP_RecordMultiMic">マルチマイク録音</string>
+    <string name="CP_RecordMultiMic_Desc">端末のすべてのマイクで同時に録音し、より立体的で細やかな音声を収録します</string>
+    <string name="CP_RecordInStereo">ステレオ録音</string>
+    <string name="CP_MuteSystemSounds">システム音をミュート</string>
+    <string name="CP_MuteSystemSounds_Desc">録音中は通知音と着信音をミュートします</string>
+    <string name="CP_RecordInStereo_Desc">音声をステレオで送信します。 \n\n**注意:** 相手が片耳のイヤホンやスピーカーで聞いている場合、声が小さく聞こえたり途切れたりすることがあります</string>
+    <string name="CP_VoiceMessagesAutoPlay">音声メッセージの自動再生</string>
     <string name="CP_PlayVideo">音量ボタンを押してビデオを再生</string>
     <string name="CP_PlayVideo_Desc">音量ボタンをタップするとチャット内の動画が再生されます。</string>
     <string name="CP_AutoPauseVideo">ビデオを自動で一時停止</string>
     <string name="CP_AutoPauseVideo_Desc">画面をロック、背景に遷移する場合</string>
+    <string name="CP_MaxVideoQuality">最高画質の動画</string>
+    <string name="CP_MaxVideoQuality_Desc">\"自動\" の代わりに、常に利用可能な最高画質で動画を再生します</string>
     <string name="CP_DisableVibration">バイブレーションを無効化</string>
+    <string name="CP_OpenLinksInIV">リンクを Instant View で開く</string>
     <string name="CP_VideoSeekDuration">ダブルタップで動画をシーク (秒単位)</string>
     <string name="CP_VibrateInChats">チャット内のバイブレーション</string>
     <string name="CP_VibrateInChats_Desc">Make a short vibration when you receive a message in chats</string>
@@ -287,7 +448,27 @@
     <string name="CP_CameraUW_Desc">ビデオメッセージの録画を超広角レンズで開始します (使用しているデバイスのAPIがサポートしている場合)。</string>
     <string name="CP_CameraDualCamera">デュアルカメラ</string>
     <string name="CP_CameraDualCamera_Desc">両方のカメラでビデオメッセージをキャプチャして録画時のカメラの切り替えを高速化します。バッテリーの消費が激しくなります。</string>
+    <string name="CP_CategoryEnhancements">画質向上</string>
+    <string name="CP_EnhancementsNote">カメラの一部の機能で画質が向上することがありますが、複数の機能を同時に使うと必ずしも最良の結果になるとは限りません。いろいろ試して、お使いの端末に最適な組み合わせを見つけてください。</string>
+    <string name="CP_OpticalStabilisation">光学式手ぶれ補正 (OIS)</string>
+    <string name="CP_VideoStabilisation">電子式手ぶれ補正 (EIS)</string>
+    <string name="CP_ContinuousAutofocus">連続オートフォーカス</string>
+    <string name="CP_NoiseReduction">ノイズリダクション</string>
+    <string name="CP_FaceDetection">顔検出</string>
+    <string name="CP_BokehEffect">ボケ効果</string>
     <string name="CP_CameraQuality">カメラの画質</string>
+    <string name="CP_CameraInfo">カメラの性能</string>
+    <string name="CP_CameraInfo_Desc">端末がカメラについて報告している情報です。すべての組み合わせで録画できることを保証するものではありません。</string>
+    <string name="CP_CameraInfo_Back">背面カメラ</string>
+    <string name="CP_CameraInfo_Front">前面カメラ</string>
+    <string name="CP_CameraInfo_External">外部カメラ</string>
+    <string name="CP_CameraInfo_Flash">フラッシュ</string>
+    <string name="CP_CameraInfo_Zoom">ズーム</string>
+    <string name="CP_CameraInfo_FocalLength">焦点距離</string>
+    <string name="CP_CameraInfo_Lenses">物理レンズ</string>
+    <string name="CP_CameraInfo_Sizes">解像度と最大 FPS</string>
+    <string name="CP_CameraInfo_DeclaredFps">公称 FPS</string>
+    <string name="CP_CameraInfo_FpsNote">最大 FPS はストリーム自体の速度です。* は公称 FPS より高いことを示します。公称していなくても 60 FPS で録画できる端末もあるので、試してみてください。</string>
     <string name="CP_CameraAspectRatio">カメラのアスペクト比</string>
     <string name="CP_CenterCameraControlButtons">中央のコントロールボタン</string>
     <string name="CP_CenterCameraControlButtons_Desc">中央のボタンをカメラとフラッシュライトに切り替えます。</string>
@@ -301,11 +482,16 @@
     <string name="CP_ZoomSliderPosition_Right">右</string>
     <string name="CP_ZoomSliderPosition_Left">左</string>
     <string name="CP_Exposure">露光</string>
+    <string name="CP_Brightness">明るさ</string>
+    <string name="CP_Flash_Hint">フラッシュボタンを長押しすると、フラッシュの色と明るさを調整できます。</string>
+    <string name="CP_Flash_Hint_Rear">フラッシュボタンを長押しすると、フラッシュの明るさを調整できます。</string>
+    <string name="CP_Zoom_Hint">目盛りに沿って指をスライドすると、ズームスライダー全体が表示されます。</string>
     <!--Camera Preferences-->
     <!--Experimental Preferences-->
     <string name="EP_Category_Experimental">試験的</string>
     <string name="EP_NavigationAnimation">ナビゲーションのアニメーション</string>
     <string name="EP_NavigationAnimationCrossfading">クロスフェード効果</string>
+    <string name="CG_PredictiveBackAnimation">予測型「戻る」ナビゲーション</string>
     <string name="EP_CustomChat">保存されたメッセージのチャット</string>
     <string name="EP_CustomChat_Desc">他のチャット、グループ、チャンネルでIDを設定してメッセージを転送します (アクションバーのボタン、メッセージメニューまたはダブルタップ)。</string>
     <string name="EP_CustomChat_Selected_Title">代わり</string>
@@ -325,6 +511,8 @@
     <string name="SP_LockedChats_Lock_Destination_Sure">ロックされます</string>
     <string name="SP_HideArchive">チャット一覧からアーカイブを非表示</string>
     <string name="SP_HideArchive_Desc">アーカイブはCherrygramチャンネルとしてマスクされます。\nドロワーからまたは検索ボタンを長押しでアーカイブを開くことができます。</string>
+    <string name="CG_AccSwipeForArchive">下にスワイプしてチャンネルを開く</string>
+    <string name="CG_AccReleaseForArchive">指を離してチャンネルを開く</string>
     <string name="SP_AskPin">パスワードを要求</string>
     <string name="SP_DoNotAskPin">パスワードを要求しない</string>
     <string name="SP_AskPinBeforeDelete">チャットを削除時に生体認証を要求</string>
@@ -359,25 +547,41 @@
     <string name="DP_DonateBadge">寄付をしてボーナスを獲得</string>
     <string name="DP_Donate_Desc">When you donate $2 or more, you\'ll also get some bonus gifts:</string>
     <string name="DP_Donate_Badge_desc">**Cherrygram badge** next to your name.</string>
+    <string name="DP_Donate_MsgMenuCompactView_Desc">2. **メッセージメニュー**項目のコンパクト表示。</string>
+    <string name="DP_Donate_FoldersAtBottom_Desc">3. 画面下部の**フォルダーバー**。</string>
     <string name="DP_Donate_EpicBadge_desc">1. An **epic Cherrygram badge** next to your name.</string>
     <string name="DP_Donate_GiftMarket_Desc">2. \"**Gift Market**\" button in the side menu.</string>
     <string name="DP_Donate_MessageFilter_Desc">3. \"**Message filter**\" feature.</string>
     <string name="DP_Donate_MessageMenu_Desc">4. \"**iOS-styled**\" message menu.</string>
     <string name="DP_Donate_Cheque">Send a payment confirmation to **@arsLan** to get bonuses.</string>
+    <string name="DP_Donate_Terms">寄付の前に**寄付規約**をお読みください。寄付はすべて任意であり、返金はできません。</string>
+    <string name="DP_Donate_Counter_one">**%1$d** 人がすでにプロジェクトを支援し、特典を受け取りました</string>
+    <string name="DP_Donate_Counter_few">**%1$d** 人がすでにプロジェクトを支援し、特典を受け取りました</string>
+    <string name="DP_Donate_Counter_many">**%1$d** 人がすでにプロジェクトを支援し、特典を受け取りました</string>
+    <string name="DP_Donate_Counter_other">**%1$d** 人がすでにプロジェクトを支援し、特典を受け取りました</string>
     <string name="DP_Donate_Bulletin">**%s**が**Cherrygram**の開発をサポートしました!</string>
     <string name="DP_Support">Cherrygramを気に入ってますか? ならばご支援を!</string>
     <string name="DP_SupportOptions">サポートオプション</string>
     <string name="DP_CameraCutoutHeader">ブランドスクリーンショット</string>
     <string name="DP_CameraCutout">Cherrygramロゴを表示</string>
-    <string name="DP_CameraCutoutDesc">カメラの下にCherrygramのロゴを表示できます — スクリーンショットに表示されます。
+    <string name="DP_CameraCutoutDesc">カメラの下にCherrygramのロゴを表示できます - スクリーンショットに表示されます。
      \nロゴが**正しく表示とカメラ領域内に収まっている**場合は、このオプションを有効のままにしてください。
-     \nアプリの宣伝やプロジェクトのサポートに役立ちます — ありがとうごさいます! ❤️</string>
+     \nアプリの宣伝やプロジェクトのサポートに役立ちます - ありがとうごさいます! ❤️</string>
     <string name="DP_Donate_Method_Int">国際決済システム</string>
     <string name="DP_Donate_Method_Rus">For residents of the Russian Federation</string>
+    <string name="DP_Donate_Method_Rus_Hint">銀行アプリからウズベキスタンへの送金をご利用ください。Sberbank をお使いの場合は、先に **@arsLan** に連絡してください。</string>
     <string name="DP_Donate_Method_Uzb">ウズベキスタン在住者向け</string>
     <string name="DP_Donate_Method_Surname">決済システムで受取人の個人情報が必要な場合は **@arsLan** までご連絡ください。</string>
     <string name="DP_Donate_Exclusive">サポーター限定</string>
     <string name="DP_Donate_ExclusiveDesc">プロジェクトをサポートしてすべての機能をアンロックしましょう。</string>
+    <string name="AS_Header">そのほかの支援方法</string>
+    <string name="AS_ZeroCost">無料でできる支援</string>
+    <string name="AS_UsefulServices">便利なサービス</string>
+    <string name="AS_DigitalGoods">デジタル商品</string>
+    <string name="CG_AccRestricted_Title">アカウントがブロックされました</string>
+    <string name="CG_AccRestricted_Text">**利用規約**に違反したため、このアカウントでの Cherrygram の利用は制限されています。</string>
+    <string name="CG_AccRestricted_Appeal">誤りだと思われる場合は、別の Telegram アプリ (公式 Telegram、Telegram X など) から開発者に連絡し、アカウント ID を添えてください。</string>
+    <string name="CG_AccRestricted_Hint">別の Telegram アプリが開きます。ID は自動的にコピーされます。</string>
     <!--Donations-->
     <!--Cherrygram screens-->
 </resources>

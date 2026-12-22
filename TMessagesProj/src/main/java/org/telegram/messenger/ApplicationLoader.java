@@ -359,7 +359,7 @@ public class ApplicationLoader extends Application {
         try {
             ConnectionsManager.native_setJava(false);
         } catch (UnsatisfiedLinkError error) {
-            FirebaseCrashlyticsHelper.INSTANCE.logAsNonFatal(error);
+            FirebaseCrashlyticsHelper.INSTANCE.logNativeLoadFailure(this, error);
 //            throw new RuntimeException("can't load native libraries " +  Build.CPU_ABI + " lookup folder " + NativeLoader.getAbiFolder());
         }
         new ForegroundDetector(this) {

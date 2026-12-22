@@ -2541,6 +2541,9 @@ public class ItemOptions {
                         }
                     }
                 });
+                if (blur && fragment != null && fragment.getParentActivity() != null && fragment.getParentActivity().getWindow() != null) {
+                    WindowBlurHelper.hideStatusBar(fragment.getParentActivity().getWindow(), true);
+                }
             }
         }
 

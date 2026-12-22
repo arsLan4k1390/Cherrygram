@@ -378,17 +378,35 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             float to = RecyclerListView.bottom(child);
             final RecyclerView.ViewHolder holder = parent.getChildViewHolder(child);
             if (holder != null && holder.isRemoved() && child.getAlpha() < 1.0f) {
-                if (holder.mOldCompoundPosition >= 0) {
-                    final int nextPosition = (int) Math.ceil(holder.mOldCompoundPosition / 1000.0) + 1;
-                    final View next = parent.findViewByPosition(nextPosition);
-                    if (next != null && to > next.getY() && isSectionItem(next)) {
-                        final RecyclerView.ViewHolder nextHolder = parent.getChildViewHolder(next);
-                        if (nextHolder != null && !nextHolder.isRemoved()) {
-                            from--;
-                            to = next.getY();
-                            if (to < from) continue;
-                        }
+                View next = null;
+                int nextPosition = Integer.MAX_VALUE;
+                int nextOldPosition = Integer.MAX_VALUE;
+                for (int j = 0; j < parent.getChildCount(); j++) {
+                    final View other = parent.getChildAt(j);
+                    final RecyclerView.ViewHolder otherHolder = parent.getChildViewHolder(other);
+                    if (otherHolder == null || otherHolder.isRemoved() || otherHolder.mOldOldPosition <= holder.mOldOldPosition) continue;
+                    final int position = otherHolder.getAdapterPosition();
+                    if (position != RecyclerView.NO_POSITION && position < nextPosition) {
+                        next = other;
+                        nextPosition = position;
+                        nextOldPosition = otherHolder.mOldOldPosition;
                     }
+                }
+                if (next != null && to > next.getY()) {
+                    boolean separated = !isSectionItem(next);
+                    for (int j = 0; j < parent.getChildCount() && !separated; j++) {
+                        final View other = parent.getChildAt(j);
+                        final RecyclerView.ViewHolder otherHolder = parent.getChildViewHolder(other);
+                        separated = otherHolder != null && otherHolder.isRemoved() && !isSectionItem(other)
+                                && otherHolder.mOldOldPosition > holder.mOldOldPosition && otherHolder.mOldOldPosition < nextOldPosition;
+                    }
+                    if (!separated) {
+                        from--;
+                        to = next.getY();
+                    } else {
+                        to = isSectionItem(next) ? next.getY() - ANIMATED_SECTION_CONNECT_TOLERANCE - 1.0f : next.getY();
+                    }
+                    if (to < from) continue;
                 }
             } else if (parent.isInsideForcedSection(parent.getChildAdapterPosition(child))) {
                 continue;
@@ -498,7 +516,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             return;
         }
         drawSectionRect(canvas, backgroundRect, drawAlpha);
-        addAnimatedGroup(drawFrom, drawTo, drawAlpha, drawAlpha);
+        addAnimatedGroup(drawFrom, drawTo, 1.0f, 1.0f);
     }
 
     private void addAnimatedGroup(float from, float to, float topRadiusProgress, float bottomRadiusProgress) {
@@ -733,8 +751,11 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
                     !isSectionItem(child) || parent.isInsideForcedSection(position)) continue;
             final float left = child.getX();
             final float right = left + child.getWidth();
-            if (!isSectionPosition(position - 1) && !RecyclerListView.hasSectionContentAboveTop(child)) drawTopCorners(canvas, left, right, RecyclerListView.top(child), 1.0f);
-            if (!isSectionPosition(position + 1)) drawBottomCorners(canvas, left, right, RecyclerListView.bottom(child), 1.0f);
+            final boolean first = !isSectionPosition(position - 1);
+            final boolean last = !isSectionPosition(position + 1);
+            final float progress = first && last ? Math.min(1.0f, (RecyclerListView.bottom(child) - RecyclerListView.top(child)) / (2.0f * radius)) : 1.0f;
+            if (first && !RecyclerListView.hasSectionContentAboveTop(child)) drawTopCorners(canvas, left, right, RecyclerListView.top(child), progress);
+            if (last) drawBottomCorners(canvas, left, right, RecyclerListView.bottom(child), progress);
         }
     }
 
@@ -747,6 +768,9 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             final float to = animatedGroups[i + 1];
             float topRadiusProgress = animatedGroups[i + 2];
             float bottomRadiusProgress = animatedGroups[i + 3];
+            final float heightProgress = Math.min(1.0f, (to - from) / (2.0f * radius));
+            topRadiusProgress = Math.min(topRadiusProgress, heightProgress);
+            bottomRadiusProgress = Math.min(bottomRadiusProgress, heightProgress);
             if (radiusMergeDistance > 0.0f && i > 0) {
                 final float gap = from - animatedGroups[i - 3];
                 topRadiusProgress = Math.min(topRadiusProgress, Math.max(0.0f, Math.min(1.0f, gap / radiusMergeDistance)));

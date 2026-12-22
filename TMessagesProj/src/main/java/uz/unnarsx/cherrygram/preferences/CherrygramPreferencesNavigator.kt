@@ -15,6 +15,7 @@ package uz.unnarsx.cherrygram.preferences
 import org.telegram.ui.ActionBar.BaseFragment
 import uz.unnarsx.cherrygram.donates.adsgram.AdsScreen
 import uz.unnarsx.cherrygram.preferences.folders.FoldersPreferencesEntry
+import uz.unnarsx.cherrygram.preferences.messagemenu.MessageMenuItemsPreferencesEntry
 import uz.unnarsx.cherrygram.preferences.tabs.MainTabsPreferencesEntry
 
 object CherrygramPreferencesNavigator {
@@ -37,8 +38,8 @@ object CherrygramPreferencesNavigator {
     fun createTabs(fragment: BaseFragment): BaseFragment =
         MainTabsPreferencesEntry().also(fragment::presentFragment)
 
-    fun createMessagesAndProfiles(fragment: BaseFragment): BaseFragment =
-        MessagesAndProfilesPreferencesEntry().also(fragment::presentFragment)
+    fun createProfiles(fragment: BaseFragment): BaseFragment =
+        ProfilesPreferencesEntry().also(fragment::presentFragment)
 
     fun createChats(fragment: BaseFragment): BaseFragment =
         ChatsPreferencesEntry().also(fragment::presentFragment)
@@ -54,6 +55,12 @@ object CherrygramPreferencesNavigator {
 
     fun createMessageMenu(fragment: BaseFragment): BaseFragment =
         MessageMenuPreferencesEntry().also(fragment::presentFragment)
+
+    fun createMessageMenuItems(fragment: BaseFragment): BaseFragment =
+        MessageMenuItemsPreferencesEntry().also(fragment::presentFragment)
+
+    fun createMessageBubbles(fragment: BaseFragment): BaseFragment =
+        MessageBubblesPreferencesEntry().also(fragment::presentFragment)
 
     fun createCamera(fragment: BaseFragment): BaseFragment =
         CameraPreferencesEntry().also(fragment::presentFragment)

@@ -158,7 +158,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     /** A News change came while the pager moved: it is applied at the scroll's end. */
     private boolean optionalTabsPending;
     /** Pages of a kind that is no longer theirs: each is dropped once the pager rests on another page, see {@link #checkReplacedFragments}. */
-    private final boolean[] replaceFragmentAtPosition = new boolean[MainTabsManager.TabType.values().length];
+    private final boolean[] replaceFragmentAtPosition = new boolean[MainTabsManager.TabType.getEntries().size()];
 
     private static final int ANIMATOR_ID_TABS_VISIBLE = 0;
     private final BoolAnimator animatorTabsVisible = new BoolAnimator(ANIMATOR_ID_TABS_VISIBLE,
@@ -229,7 +229,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                         if (pageSource != null) {
                             hash.addF(fragmentPosition.left);
                             hash.addF(fragmentPosition.top);
-                            hash.addF(getAlphaInContentView(fragment.fragmentView)); // Cherrygram
+                            hash.addF(getAlphaInContentView(fragment.fragmentView));
                             hash.add(fragment.getClassGuid());
                         }
                     }

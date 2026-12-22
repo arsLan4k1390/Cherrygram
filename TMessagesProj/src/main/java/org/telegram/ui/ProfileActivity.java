@@ -371,15 +371,16 @@ import uz.unnarsx.cherrygram.core.CGBiometricPrompt;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.profile.CGProfileAvatarEffectsLayout;
 import uz.unnarsx.cherrygram.profile.CGProfileGiftsView;
-import uz.unnarsx.cherrygram.Extra;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper;
 import uz.unnarsx.cherrygram.core.ui.mainTabs.MainTabsManager;
 import uz.unnarsx.cherrygram.helpers.ProfileActivityHelper;
+import uz.unnarsx.cherrygram.helpers.UserHelper;
 import uz.unnarsx.cherrygram.donates.BadgeHelper;
 import uz.unnarsx.cherrygram.misc.Constants;
 import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator;
+import uz.unnarsx.cherrygram.preferences.helpers.CGSettingsSearch;
 
 public class ProfileActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, DialogsActivity.DialogsActivityDelegate, SharedMediaLayout.SharedMediaPreloaderDelegate, ImageUpdater.ImageUpdaterDelegate, SharedMediaLayout.Delegate, MainTabsActivity.TabFragmentDelegate {
     private RecyclerListView listView;
@@ -2955,12 +2956,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             actionBar.backButtonImageView.setContentDescription(getString(R.string.QrCode));
             actionBar.backButtonImageView.setImageResource(R.drawable.outline_header_qr_24);
             actionBar.backButtonImageView.setColorFilter(getThemedColor(Theme.key_actionBarDefaultIcon), PorterDuff.Mode.SRC_IN);
-            actionBar.backButtonImageView.setOnClickListener(v -> {
-                Bundle args = new Bundle();
-                args.putLong("chat_id", chatId);
-                args.putLong("user_id", userId);
-                presentFragment(new QrShareActivity(args));
-            });
+            actionBar.backButtonImageView.setOnClickListener(v -> getProfileActivityHelper().showQrMenu(this, v, 0, 0, chatId, userId, null));
         } else {
             BackDrawable backDrawable = new BackDrawable(false);
             backDrawable.setShowStick(!CherrygramChatsConfig.INSTANCE.getCenterChatTitle());
@@ -4412,10 +4408,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             actionsView.setOnActionClickListener((key, x, y) -> {
                 switch (key) {
                     case ProfileActionsView.KEY_QR_BUTTON:
-                        Bundle args1 = new Bundle();
-                        args1.putLong("chat_id", chatId);
-                        args1.putLong("user_id", userId);
-                        presentFragment(new QrShareActivity(args1));
+                        getProfileActivityHelper().showQrMenu(this, actionsView, (int) x - dp(8), actionsView.getMeasuredHeight() - dp(16), chatId, userId, null);
                         break;
                     case ProfileActionsView.KEY_GIFT:
                         onGiftPermiumClicked();
@@ -8738,10 +8731,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     return;
                 }
                 if (hasMainTabs) {
-                    final Bundle args = new Bundle();
-                    args.putLong("chat_id", chatId);
-                    args.putLong("user_id", userId);
-                    presentFragment(new QrShareActivity(args));
+                    getProfileActivityHelper().showQrMenu(ProfileActivity.this, simpleActionBar.getBackButton(), 0, 0, chatId, userId, simpleActionBar);
                 } else {
                     finishFragment();
                 }
@@ -12882,7 +12872,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             }
 
-            userDcLine = Extra.INSTANCE.getProfileDC(ProfileActivity.this, user, null);
+            userDcLine = UserHelper.getProfileDC(ProfileActivity.this, user, null);
 
             if (userId == UserConfig.getInstance(currentAccount).clientUserId) {
                 if (hasFallbackPhoto) {
@@ -12923,7 +12913,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 flagSecure.invalidate();
             }
 
-            userDcLine = Extra.INSTANCE.getProfileDC(ProfileActivity.this, null, chat);
+            userDcLine = UserHelper.getProfileDC(ProfileActivity.this, null, chat);
 
             final MessagesController.PeerColor wasPeerColor = peerColor;
             peerColor = MessagesController.PeerColor.fromCollectible(chat.emoji_status);
@@ -14748,7 +14738,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         detailCell.setTextAndValue(
                                 text,
-                                isFragmentPhoneNumber ? getString(R.string.AnonymousNumber) : getString(R.string.PhoneMobile) + Extra.INSTANCE.getCountryByPhone(ProfileActivity.this, user, phoneNumber == null),
+                                isFragmentPhoneNumber ? getString(R.string.AnonymousNumber) : getString(R.string.PhoneMobile) + UserHelper.getCountryByPhone(ProfileActivity.this, user, phoneNumber == null),
                                 false
                         );
                     } else if (position == noteRow) {
@@ -15836,6 +15826,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             this.fragment = fragment;
             this.currentAccount = fragment.getCurrentAccount();
             mContext = context;
+            cgSearch = new CGSettingsSearch(fragment);
             searchArray = onCreateSearchArray(fragment);
             updateSearchArray();
         }
@@ -15847,6 +15838,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     continue;
                 }
                 resultHashMap.put(searchArray[a].guid, searchArray[a]);
+            }
+            for (SearchResult r : cgSearch.getIndex()) {
+                resultHashMap.put(r.guid, r);
             }
             Set<String> set = MessagesController.getGlobalMainSettings().getStringSet("settingsSearchRecent2", null);
             if (set != null) {
@@ -16346,7 +16340,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             } else {
                 if (!recentSearches.isEmpty()) {
-                    items.add(UItem.asGraySection(getString(R.string.SettingsRecent)));
+                    items.add(UItem.asGraySection(getString(R.string.SettingsRecent), getString(R.string.ClearButton), v -> {
+                        AlertDialog.Builder builder = new AlertDialog.Builder(fragment.getParentActivity(), fragment.getResourceProvider());
+                        builder.setTitle(getString(R.string.ClearSearchAlertTitle));
+                        builder.setMessage(getString(R.string.ClearSearchAlert));
+                        builder.setPositiveButton(getString(R.string.ClearButton), (dialogInterface, i) -> clearRecent());
+                        builder.setNegativeButton(getString(R.string.Cancel), null);
+                        fragment.showDialog(builder.create());
+                    }));
                     for (Object r : recentSearches) {
                         if (r instanceof SearchResult) {
                             items.add(SettingsSearchCell.Factory.of(((SearchResult) r).searchTitle, (SearchResult) r));
@@ -16523,6 +16524,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                     }
                 }
+                cgSearch.search(text);
+                results.addAll(cgSearch.getResults());
+                names.addAll(cgSearch.getNames());
                 if (faqWebPage != null) {
                     for (int a = 0, N = faqSearchArray.size(); a < N; a++) {
                         MessagesController.FaqSearchResult result = faqSearchArray.get(a);
@@ -16582,6 +16586,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public boolean isSearchWas() {
             return searchWas;
         }
+
+        /** Cherrygram start */
+        private final CGSettingsSearch cgSearch;
+        /** Cherrygram finish */
     }
 
     private void openUrl(String url, Browser.Progress progress) {
@@ -16839,9 +16847,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             showDialog(new GiftSheet(getContext(), currentAccount, userId, null, null));*/
-            Extra.INSTANCE.addBirthdayToCalendar(getParentActivity(), userId);
+            UserHelper.addBirthdayToCalendar(getParentActivity(), userId);
         } else if (parent.getTag() != null && ((int) parent.getTag()) == idDcRow) {
-            showCreationDateHint(view, Extra.INSTANCE.getRegistrationDate(this, userId, chatId));
+            showCreationDateHint(view, UserHelper.getRegistrationDate(this, userId, chatId));
         }
     }
 
@@ -18326,11 +18334,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public void addColorKeys(HashSet<Integer> colors) {
             colors.add(Theme.key_windowBackgroundWhiteBlackText);
         }
-
-        /** Cherrygram start */
-        private final Theme.ResourcesProvider resourcesProvider = peerResourcesProvider;
-        /** Cherrygram finish */
-
     }
 
     @Override

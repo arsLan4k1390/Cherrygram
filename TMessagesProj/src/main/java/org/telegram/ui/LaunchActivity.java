@@ -214,6 +214,7 @@ import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.StickerSetBulletinLayout;
 import org.telegram.ui.Components.StickersAlert;
 import org.telegram.ui.Components.TermsOfServiceView;
+import uz.unnarsx.cherrygram.core.helpers.AccountRestrictedView;
 import org.telegram.ui.Components.ThemeRevealView;
 import org.telegram.ui.Components.TextStyleSpan;
 import org.telegram.ui.Components.ThemeEditorView;
@@ -273,6 +274,7 @@ import uz.unnarsx.cherrygram.core.CGBiometricPrompt;
 import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
 import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper;
+import uz.unnarsx.cherrygram.core.helpers.CommandsListener;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.core.updater.UpdateHelper;
 import uz.unnarsx.cherrygram.misc.CherrygramExtras;
@@ -1171,6 +1173,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     public void checkSystemBarColors(boolean useCurrentFragment, boolean checkStatusBar, boolean checkNavigationBar) {
+        final boolean accountRestricted = accountRestrictedView != null && accountRestrictedView.getVisibility() == View.VISIBLE;
         BaseFragment currentFragment = !mainFragmentsStack.isEmpty() ? mainFragmentsStack.get(mainFragmentsStack.size() - 1) : null;
         if (currentFragment != null && (currentFragment.isRemovingFromStack() || currentFragment.isInPreviewMode())) {
             currentFragment = mainFragmentsStack.size() > 1 ? mainFragmentsStack.get(mainFragmentsStack.size() - 2) : null;
@@ -1199,6 +1202,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 } else {
                     int color = Theme.getColor(Theme.key_actionBarDefault, null, true);
                     enable = ColorUtils.calculateLuminance(color) > 0.7f;
+                }
+                if (accountRestricted) {
+                    enable = ColorUtils.calculateLuminance(Theme.getColor(Theme.key_windowBackgroundWhite)) > 0.7f;
                 }
                 AndroidUtilities.setLightStatusBar(this, enable);
             }
@@ -1229,6 +1235,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 }
                 for (BotWebViewSheet sheet : BotWebViewSheet.activeSheets) {
                     color = sheet.getNavigationBarColor(color);
+                    mode = 0;
+                }
+                if (accountRestricted) {
+                    color = Theme.getColor(Theme.key_windowBackgroundWhite);
                     mode = 0;
                 }
                 setNavigationBarColor(color);
@@ -7402,6 +7412,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onResume() {
         super.onResume();
         instance = this;
+        if (AccountRestrictedView.restrictedUserId != 0) {
+            showAccountRestrictedView(AccountRestrictedView.restrictedUserId);
+        }
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);
@@ -8788,6 +8801,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     public boolean onBackPressed(boolean invoked) {
+        if (accountRestrictedView != null && accountRestrictedView.getVisibility() == View.VISIBLE) {
+            return false;
+        }
         if (FloatingDebugController.onBackPressed(invoked)) {
             return false;
         }
@@ -9726,6 +9742,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     /** Cherrygram start */
+    private AccountRestrictedView accountRestrictedView;
+
     private CGUIResources res = null;
     private AssetManager assetManager = null;
 
@@ -9779,6 +9797,32 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         TLRPC.TL_help_appUpdate update = pendingPasscodeAppUpdate;
         pendingPasscodeAppUpdate = null;
         showUpdaterBottomSheet(getSafeLastFragment(), pendingPasscodeAppUpdateAvailable, update);
+    }
+
+    public static void showAccountRestricted(long userId) {
+        AccountRestrictedView.restrictedUserId = userId;
+        if (instance != null) {
+            instance.showAccountRestrictedView(userId);
+        }
+    }
+
+    private void showAccountRestrictedView(long userId) {
+        if (drawerLayoutContainer == null || isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (accountRestrictedView == null) {
+            accountRestrictedView = new AccountRestrictedView(this);
+            accountRestrictedView.setAlpha(0f);
+            drawerLayoutContainer.addView(accountRestrictedView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        } else if (accountRestrictedView.getVisibility() == View.VISIBLE && accountRestrictedView.getUserId() == userId) {
+            accountRestrictedView.bringToFront();
+            return;
+        }
+        AndroidUtilities.hideKeyboard(getCurrentFocus());
+        accountRestrictedView.bringToFront();
+        accountRestrictedView.show(userId);
+        checkSystemBarColors();
+        accountRestrictedView.animate().alpha(1f).setDuration(220).setInterpolator(AndroidUtilities.decelerateInterpolator).setListener(null).start();
     }
     /** Cherrygram finish */
 

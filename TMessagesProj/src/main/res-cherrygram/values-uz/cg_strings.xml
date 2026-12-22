@@ -142,6 +142,7 @@
     <string name="CG_CopyPhoto">Rasmni nusxalash</string>
     <string name="CG_CopyPhotoAsSticker">Rasmni stiker sifatida nusxalash</string>
     <string name="CG_SendPhotoAsSticker">Stiker sifatida yuborish</string>
+    <string name="CG_SendAsRoundVideo">Video xabar sifatida yuborish</string>
     <string name="CG_EnableMotionPhotos">Motion effektni yoqish</string>
     <string name="CG_DisableMotionPhotos">Motion effektni oʻchirish</string>
     <string name="CG_PhotoCopied">Rasm buferga nusxalandi.</string>
@@ -199,7 +200,7 @@
     <string name="CGP_Appearance_Desc">Ilovaning tashqi koʻrinishi va interfeysni sozlash</string>
     <string name="CGP_Folders_Desc">Jildlarning tashqi koʻrinishi, moslashtirish va jildlar panelini pastga koʻchirish</string>
     <string name="CGP_BottomTabs_Desc">Bosh ekrandagi pastki yorliqlarni sozlash, tartibga solish va oʻrnini almashtirish</string>
-    <string name="CGP_MessagesProfiles_Desc">Premium emoji, ID/DC hamda profil va xabarlarning qoʻshimcha elementlarini koʻrsatish</string>
+    <string name="CGP_MessagesProfiles_Desc">Premium emoji, ID/DC hamda profilning qoʻshimcha elementlarini koʻrsatish</string>
     <string name="CGP_Chats_Desc">Chatlar va xabarlar interfeysi sozlamalari</string>
     <string name="CGP_Messages_Desc">Xabarlar, amallar menyusi, koʻrinish va oʻzaro taʼsir sozlamalari</string>
     <string name="CGP_MessagesFilter_Desc">Xabarlarni filtrlash va spamdan himoya</string>
@@ -242,7 +243,7 @@
     <string name="AP_ChangeIcon_Sunset">Quyosh botishi</string>
     <string name="AP_ChangeIcon_Sunrise">Quyosh chiqishi</string>
     <string name="AP_ChangeIcon_Palms">Palmalar</string>
-    <string name="AP_AppIcon_Hint">Koʻrib chiqish uchun ikonkaga bosing. Ikonka faqat «Qoʻllash» bosilgandan keyin oʻzgaradi.</string>
+    <string name="AP_AppIcon_Hint">Koʻrib chiqish uchun ikonkaga bosing. Ikonka faqat \"Qoʻllash\" bosilgandan keyin oʻzgaradi.</string>
     <string name="AP_AppIcon_Current_Desc">Bu ikonka allaqachon ishlatilmoqda.</string>
     <string name="AP_IconReplacement_Solar">@Design480 dan Solar ikonkalari</string>
     <string name="AP_OneUI_Switch_Style">OneUI uslubidagi almashtirgichlar</string>
@@ -255,11 +256,11 @@
     <string name="AP_CenterTitle_AdaptiveWidth">Moslashuvchan pufak kengligi</string>
     <string name="AP_HideSearchBar">Chatlarda qidiruv maydonini yashirish</string>
     <string name="AP_DisableDividers">Ajratgichlarni oʻchirish</string>
+    <string name="AP_IOSSections">iOS uslubidagi boʻlimlar</string>
     <string name="AP_SystemFonts">Tizim shrifti</string>
 
     <string name="CP_Snowflakes_Header">Qor parchalari</string>
 
-    <string name="CP_ProfileReplyBackground">Xabarlar va profillar</string>
     <string name="CP_CustomizeProfile">Profilni sozlash</string>
     <string name="CP_ProfileHidePhoneNumbers">Telefon raqamlarini yashirish</string>
     <string name="CP_ProfileChannelPreview">Shaxsiy kanal</string>
@@ -342,9 +343,28 @@
     <string name="CP_MessageMenuCompactLayout">Ixcham menyu joylashuvi</string>
     <string name="CP_MessageMenuCompactLayout_Desc">Xabarning asosiy amallarini menyuning pastki qismida ixcham koʻrinishda koʻrsatadi.</string>
     <string name="CP_MessageMenuCompactLayout_Dot">Tugma yonidagi nuqta unda bosib turish amali borligini bildiradi.</string>
+    <string name="CP_MsgMenuPreview_Message">Salom! Xabar menyusi shunday ko\'rinadi 👋</string>
+    <string name="CP_MsgMenuPreview_ItemsMessage">Menyuingiz shunday ko\'rinadi</string>
+    <string name="CP_MsgMenuPreview_Tap">Menyuni ochish uchun xabarga bosing</string>
+    <string name="CP_MsgMenuPreview_Hold">Menyuni ochish uchun xabarni bosib turing</string>
+    <string name="CP_MsgMenuPreview_LikeIt">Yoqdimi?</string>
+    <string name="CP_MsgMenuPro_Banner">Bu qanday ishlaydi</string>
+    <string name="CP_MsgMenuPro_BannerDesc">iOS uslubidagi menyu, bosib turib ochish, ixcham ko\'rinish</string>
+    <string name="CP_MsgMenuPro_BannerAction">Ko\'rish</string>
+    <string name="CP_MsgMenuPro_IosDesc">Chat xiralashadi, xabar markazga ko\'tariladi va reaksiyalar uning ustida paydo bo\'ladi - xuddi iOS\'dagi Telegram kabi.</string>
+    <string name="CP_MsgMenuPro_PressTitle">Bosish yoki bosib turish</string>
+    <string name="CP_MsgMenuPro_PressDesc">Menyuni bosish bilan oching yoki xabarni bosib turib, barmog\'ingizni uzmasdan amalga suring.</string>
+    <string name="CP_MsgMenuPro_CompactDesc">Asosiy amallar menyu pastida piktogrammalar qatoriga aylanadi. Ikkinchi amal uchun nuqtali piktogrammani bosib turing.</string>
+    <string name="CP_MsgMenuPro_SceneMessage">Kechqurun ko\'rishamizmi? 🍒</string>
+    <string name="CP_MsgMenuPro_Try">Xabarda sinab ko\'rish</string>
+    <string name="CP_MsgMenuPro_Support">Loyihani qo\'llab-quvvatlash</string>
+    <string name="CP_MsgMenuPro_SupportShort">Qo\'llab-quvvatlash</string>
+    <string name="CP_MsgMenuItems_PreviewHint">O\'zgarishlar darhol oldindan ko\'rishda aks etadi.</string>
+    <string name="CP_MsgMenuItems_CompactHint">Ixcham menyu yoqilgan: \"Javob berish\", \"Nusxalash\", \"Uzatish\" va JSON menyu pastida piktogrammalar ko\'rinishida.</string>
+    <string name="CP_MsgMenuItems_ResetDone">Menyu elementlari tiklandi</string>
 
     <string name="CP_UnreadBadgeOnBackButton">Oʻqilmaganlar hisoblagichini koʻrsatish</string>
-    <string name="CP_UnreadBadgeOnBackButton_Desc">Ochiq chatdagi «Orqaga» tugmasida oʻqilmagan chatlar hisoblagichini yoqish</string>
+    <string name="CP_UnreadBadgeOnBackButton_Desc">Ochiq chatdagi \"Orqaga\" tugmasida oʻqilmagan chatlar hisoblagichini yoqish</string>
     <string name="CP_UnreadBadgeOnBackButton_IOS">iOS uslubidagi hisoblagich</string>
     <string name="CP_Slider_RecentEmojisAndStickers">Soʻnggi emoji va stikerlar soni</string>
     <string name="CP_DeleteForAll">Standart holatda \"Hamma uchun oʻchirish\"dan foydalanish</string>
@@ -360,7 +380,7 @@
     <string name="CP_iOSMessageInputField">iOS uslubidagi panel</string>
     <string name="CP_iOSMessageInputField_Desc">Biriktirmalar ikonkasini chapga koʻchiradi va tugmalarni alohida pufaklarga ajratadi.</string>
     <string name="CP_OldChannelBottomBar">Kanallarda eski pastki panel</string>
-    <string name="CP_OldChannelBottomBar_Desc">Yangiliklar menyusi o‘rniga «Qo‘shilish» / «Ovozsiz» tugmasi. «Yangiliklarga qo‘shish» va «Yangiliklardan olib tashlash» chatdagi ⋮ menyusida bo‘ladi</string>
+    <string name="CP_OldChannelBottomBar_Desc">Yangiliklar menyusi o‘rniga \"Qo‘shilish\" / \"Ovozsiz\" tugmasi. \"Yangiliklarga qo‘shish\" va \"Yangiliklardan olib tashlash\" chatdagi ⋮ menyusida bo‘ladi</string>
     <string name="CP_HideMuteUnmuteButton">Kanallarda pastki panelni yashirish</string>
     <string name="CP_HideKbdOnScroll">Aylantirishda klaviaturani yashirish intensivligi</string>
     <string name="CP_HideSendAsChannel">\"Kanal nomidan yuborish\"ni yashirish</string>
@@ -395,6 +415,13 @@
 
     <string name="CP_Header_Record">Media</string>
     <string name="CP_Messages_Size">Xabar pufagi oʻlchami</string>
+    <string name="CP_MessageBubbles">Xabarlar koʻrinishi</string>
+    <string name="CP_BubbleTail">Pufak dumi</string>
+    <string name="CP_BubbleStroke">Chegara</string>
+    <string name="CP_BubbleStroke_Desc">Xabar pufaklari atrofida chegara chizish</string>
+    <string name="CP_BubbleStroke_Info">\"Avto\" rejimida chegara rangi joriy mavzudagi pufak rangiga moslashadi.</string>
+    <string name="CP_BubbleStrokeColorIn">Kiruvchi xabarlar chegarasi rangi</string>
+    <string name="CP_BubbleStrokeColorOut">Chiquvchi xabarlar chegarasi rangi</string>
 
     <string name="CP_Message_Filtering">Xabarlarni filtrlash</string>
     <string name="CP_Message_Filtering_Filter">Filtrni yoqish</string>
@@ -431,8 +458,6 @@
     <string name="CP_Message_Filtering_Transparent">Xabar shaffofligi</string>
     <string name="CP_Message_Filtering_Transparent_Desc">Agar xabar filtrga tushsa, uni oddiy xabardan oson ajratish uchun u shaffof boʻladi.</string>
 
-    <string name="CP_Slider_MediaAmplifier">Rasm va videolar</string>
-    <string name="CP_Slider_MediaAmplifier_Hint">Albomlar bilan ishlamaydi</string>
     <string name="CP_LargeVoiceMessages">Audio xabarlarning moslashuvchan uzunligi</string>
     <string name="CP_LargeVoiceMessages_Desc">Audio xabar pufagining uzunligi yozuv davomiyligiga bogʻliq boʻladi va ekran kengligiga avtomatik moslashadi.</string>
 
@@ -448,7 +473,7 @@
     <string name="CP_AutoPauseVideo">Videoni toʻxtatish</string>
     <string name="CP_AutoPauseVideo_Desc">Ekran qulflanganda yoki ilova yigʻilganda</string>
     <string name="CP_MaxVideoQuality">Maksimal video sifati</string>
-    <string name="CP_MaxVideoQuality_Desc">Videolarni «Avto» oʻrniga doim mavjud eng yuqori sifatda ijro etish</string>
+    <string name="CP_MaxVideoQuality_Desc">Videolarni \"Avto\" oʻrniga doim mavjud eng yuqori sifatda ijro etish</string>
     <string name="CP_DisableVibration">Tebranishni oʻchirish</string>
     <string name="CP_OpenLinksInIV">Havolalarni Instant View da ochish</string>
     <string name="CP_VideoSeekDuration">Videoni oʻtkazish uchun ikki marta bosish (soniya)</string>
@@ -486,7 +511,7 @@
     <string name="CP_CameraInfo_Lenses">Fizik obyektivlar</string>
     <string name="CP_CameraInfo_Sizes">Oʻlchamlar va maks. FPS</string>
     <string name="CP_CameraInfo_DeclaredFps">Eʼlon qilingan FPS</string>
-    <string name="CP_CameraInfo_FpsNote">Maks. FPS — oqimning oʻz tezligi. * u eʼlon qilingan FPS dan yuqoriligini bildiradi. Baʼzi telefonlar eʼlon qilmasa ham 60 FPS da yozadi, shuning uchun sinab koʻring.</string>
+    <string name="CP_CameraInfo_FpsNote">Maks. FPS - oqimning oʻz tezligi. * u eʼlon qilingan FPS dan yuqoriligini bildiradi. Baʼzi telefonlar eʼlon qilmasa ham 60 FPS da yozadi, shuning uchun sinab koʻring.</string>
 
     <string name="CP_CameraAspectRatio">Kamera tomonlar nisbati</string>
     <string name="CP_CenterCameraControlButtons">Boshqaruv tugmalarini markazlash</string>
@@ -601,12 +626,13 @@
 
     <string name="DP_CameraCutoutHeader">Brendli skrinshotlar</string>
     <string name="DP_CameraCutout">Cherrygram logotipini koʻrsatish</string>
-    <string name="DP_CameraCutoutDesc">Cherrygram logotipini kamera ostida koʻrsatish mumkin — u skrinshotlarda koʻrinadi.
+    <string name="DP_CameraCutoutDesc">Cherrygram logotipini kamera ostida koʻrsatish mumkin - u skrinshotlarda koʻrinadi.
     \nAgar logotip **toʻgʻri koʻrinsa va kamera hududidan chiqmasa**, iltimos, bu funksiyani yoqilgan holda qoldiring.
-    \nBu ilovani targʻib qilishga va loyihani qoʻllab-quvvatlashga yordam beradi — men juda xursand boʻlaman! ❤️</string>
+    \nBu ilovani targʻib qilishga va loyihani qoʻllab-quvvatlashga yordam beradi - men juda xursand boʻlaman! ❤️</string>
 
     <string name="DP_Donate_Method_Int">Xalqaro toʻlov tizimlari</string>
     <string name="DP_Donate_Method_Rus">RF rezidentlari uchun</string>
+    <string name="DP_Donate_Method_Rus_Hint">Pul yuborishda bankingiz ilovasidagi Oʻzbekistonga oʻtkazmalardan foydalaning. Agar sizda Sber boʻlsa, avval **@arsLan** ga yozing.</string>
     <string name="DP_Donate_Method_Uzb">Oʻzbekiston rezidentlari uchun</string>
     <string name="DP_Donate_Method_Surname">Agar toʻlov tizimi qabul qiluvchining shaxsiy maʼlumotlarini talab qilsa, iltimos, **@arsLan** bilan bogʻlaning.</string>
 
@@ -621,5 +647,12 @@
     <string name="AS_DigitalGoods">Raqamli tovarlar</string>
     <!--Alternative Support-->
     <!--Cherrygram screens-->
+
+    <!--Account restricted-->
+    <string name="CG_AccRestricted_Title">Akkaunt bloklangan</string>
+    <string name="CG_AccRestricted_Text">Ushbu akkaunt uchun Cherrygramdan foydalanish **foydalanish shartlari** buzilgani sababli cheklangan.</string>
+    <string name="CG_AccRestricted_Appeal">Agar bu xato deb hisoblasangiz, boshqa Telegram ilovasidan (rasmiy Telegram, Telegram X va h.k.) dasturchiga yozing va akkaunt ID raqamini ko‘rsating.</string>
+    <string name="CG_AccRestricted_Hint">Boshqa Telegram ilovasi ochiladi. ID avtomatik nusxalanadi.</string>
+    <!--Account restricted-->
 
 </resources>

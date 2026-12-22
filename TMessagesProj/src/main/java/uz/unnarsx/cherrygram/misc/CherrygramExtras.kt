@@ -261,6 +261,7 @@ object CherrygramExtras : CoroutineScope by CoroutineScope(
         val red = Color.red(color)
         val green = Color.green(color)
         val blue = Color.blue(color)
+
         alpha = (alpha * opacity).toInt()
         return Color.argb(alpha, red, green, blue)
     }

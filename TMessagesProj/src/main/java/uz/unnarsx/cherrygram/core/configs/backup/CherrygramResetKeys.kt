@@ -39,7 +39,7 @@ object CherrygramResetKeys {
 
         /** CherrygramAppearanceConfig */
         "AP_CenterTitle", "AP_HideSearchField", "AP_DrawSnowInActionBar",
-        "AP_IconBasedSplash", "AP_Icon_Replacements1", "AP_OneUI_SwitchStyle", "AP_DisableDividers", "AP_GlareEffect",
+        "AP_IconBasedSplash", "AP_Icon_Replacements1", "AP_OneUI_SwitchStyle", "AP_DisableDividers", "AP_IOSSections", "AP_GlareEffect",
         "CP_NewTabs_RemoveAllChats", "CP_NewTabs_NoCounter", "CP_TabsIncludeMutedInCounter",
         "AP_TabMode", "AP_TabStyleAddStroke", "AP_FolderNameInHeader", "AP_FoldersAtBottom",
         "AP_ShowMainTabs", "AP_OpenSettingsBySwipe", "AP_MainTabsPosition_New", "AP_ShowSearchInTabs_New",
@@ -73,6 +73,7 @@ object CherrygramResetKeys {
         "CP_ShowForward_WO_Authorship", "CP_ShowViewHistory", "CP_ShowSaveMessage", "CP_ShowReport", "CP_OpenInExternalApp",
         "CP_ShowJSON", "CP_JacksonJSON_Provider", "CP_MsgMenuItemsCompactView",
         "CP_LargerVoiceMessagesLayout", "CP_Slider_MediaAmplifier", "CP_Slider_StickerAmplifier", "CP_Slider_GifsAmplifier",
+        "CP_BubbleTailStyle", "CP_BubbleStroke", "CP_BubbleStrokeWidth", "CP_BubbleStrokeColorIn", "CP_BubbleStrokeColorOut",
         "CP_ShareDrawStoryButton", "CP_UsersDrawShareButton", "CP_SupergroupsDrawShareButton",
         "CP_ChannelsDrawShareButton", "CP_BotsDrawShareButton", "CP_StickersDrawShareButton",
         "CP_WideMessagesLayout", "CP_TimeOnStick", "CP_ForwardMsgDate", "AP_PencilIcon",

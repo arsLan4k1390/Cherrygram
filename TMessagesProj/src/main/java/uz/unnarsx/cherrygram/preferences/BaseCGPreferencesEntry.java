@@ -240,7 +240,7 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
 
     @Override
     public void setParentLayout(INavigationLayout layout) {
-        if (layout != null && layout.getLastFragment() != null) {
+        if (layout != null && layout.getLastFragment() != null && !layout.getFragmentStack().contains(this)) {
             resourcesProvider = layout.getLastFragment().getResourceProvider();
         }
         super.setParentLayout(layout);

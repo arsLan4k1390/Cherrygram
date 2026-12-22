@@ -22,6 +22,8 @@ import android.view.View;
 import android.widget.EditText;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -50,7 +52,6 @@ import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.core.configs.backup.BackupHelper;
-import uz.unnarsx.cherrygram.preferences.helpers.CGSettingsSearch;
 import uz.unnarsx.cherrygram.preferences.helpers.TelegramSettingsHelper;
 
 public class CGPreferencesEntry extends BaseCGPreferencesEntry {
@@ -74,7 +75,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
     private static final int MENU_COPY_REPORT = 4;
     private static final int MENU_RESTART = 5;
 
-    private CGSettingsSearch search;
+    private ProfileActivity.SearchAdapter search;
     private boolean searchActive;
 
     @Override
@@ -114,7 +115,13 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
         final SimpleActionBarMenu menu = simpleActionBar.createMenu();
 
-        search = new CGSettingsSearch(this);
+        search = new ProfileActivity.SearchAdapter(this, context) {
+            @Override
+            public void notifyDataSetChanged() {
+                updateRows(true);
+            }
+        };
+        search.loadFaqWebPage();
         searchItem = menu.addItem(0, R.drawable.outline_header_search, getResourceProvider()).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
             @Override
             public void onSearchExpand() {
@@ -135,7 +142,6 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
             @Override
             public void onTextChanged(EditText editText) {
                 search.search(editText.getText().toString());
-                updateRows(true);
             }
         });
         searchItem.setSearchFieldHint(getString(R.string.Search));
@@ -284,7 +290,12 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item.instanceOf(SettingsSearchCell.Factory.class)) {
             if (item.object instanceof ProfileActivity.SearchAdapter.SearchResult result) {
-                result.openRunnable.run();
+                result.open(getParentLayout());
+            } else if (item.object instanceof MessagesController.FaqSearchResult result) {
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.openArticle, search.faqWebPage, result.url);
+            }
+            if (item.object != null) {
+                search.addRecent(item.object);
             }
             return;
         }
@@ -314,11 +325,20 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
     @Override
     protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
-        if (item.instanceOf(SettingsSearchCell.Factory.class) && item.object instanceof ProfileActivity.SearchAdapter.SearchResult result && !TextUtils.isEmpty(result.link)) {
+        String link = null;
+        if (item.instanceOf(SettingsSearchCell.Factory.class)) {
+            if (item.object instanceof ProfileActivity.SearchAdapter.SearchResult result) {
+                link = result.link;
+            } else if (item.object instanceof MessagesController.FaqSearchResult result) {
+                link = result.url;
+            }
+        }
+        if (!TextUtils.isEmpty(link)) {
+            final String finalLink = link;
             ItemOptions.makeOptions(this, view)
                     .setScrimViewBackground(listView.getClipBackground(view))
                     .add(R.drawable.msg_copy, getString(R.string.CopyLink), () -> {
-                        AndroidUtilities.addToClipboard(result.link);
+                        AndroidUtilities.addToClipboard(finalLink);
                         BulletinFactory.of(this).createCopyLinkBulletin().show();
                     })
                     .setMinWidth(190)

@@ -103,6 +103,8 @@ public class CreateQRSheet extends BottomSheetWithRecyclerListView {
             this.dismiss();
         });
 
+        actionBar.setBackButtonDrawable(null);
+
         ignoreTouchActionBar = false;
         headerMoveTop = dp(12);
         topPadding = 0.35f;
@@ -331,23 +333,13 @@ public class CreateQRSheet extends BottomSheetWithRecyclerListView {
     @Override
     public void onBackPressed() {
         canDismiss = true;
-        if (canDismiss) {
-            if (attachedFragment == null) {
-                super.onBackPressed();
-            } else {
-                dismiss();
-            }
-        }
+        super.onBackPressed();
     }
 
     @Override
     public void dismiss() {
         if (canDismiss) {
-            if (attachedFragment == null) {
-                super.dismiss();
-            } else {
-                dismiss();
-            }
+            super.dismiss();
         }
     }
 

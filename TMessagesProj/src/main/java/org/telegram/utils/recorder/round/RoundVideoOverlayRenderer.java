@@ -59,6 +59,7 @@ final class RoundVideoOverlayRenderer {
 
     private static WatermarkAtlas cachedWatermark360;
     private static WatermarkAtlas cachedWatermark480;
+    private static WatermarkAtlas cachedWatermark512;
 
     private static final String TEXTURE_VERTEX_SHADER =
             "attribute vec4 aPosition;\n" +
@@ -282,19 +283,30 @@ final class RoundVideoOverlayRenderer {
             int sourceCropSize,
             boolean compositionEnabled
     ) {
+        this(outputSize, inputSize, sourceCropSize, compositionEnabled, false);
+    }
+
+    RoundVideoOverlayRenderer(
+            int outputSize,
+            @NonNull Size inputSize,
+            int sourceCropSize,
+            boolean compositionEnabled,
+            boolean sourceTexture2D
+    ) {
+        this.sourceTexture2D = sourceTexture2D;
         this.outputSize = outputSize;
         switchNewBlurSize = Math.max(1, outputSize / 2);
         this.inputSize = inputSize;
         this.sourceCropSize = sourceCropSize;
         this.compositionEnabled = compositionEnabled;
         explicitTextureLod = supportsExplicitTextureLod();
-        cameraProgram = new CameraProgram(CAMERA_FRAGMENT_SHADER);
+        cameraProgram = new CameraProgram(getSourceShader(CAMERA_FRAGMENT_SHADER));
         copyProgram = new Program(
                 TEXTURE_VERTEX_SHADER,
                 COPY_FRAGMENT_SHADER
         );
-        temporalProgram = compositionEnabled ? new TemporalProgram() : null;
-        mixProgram = compositionEnabled ? new MixProgram() : null;
+        temporalProgram = compositionEnabled ? new TemporalProgram(getSourceShader(TEMPORAL_FRAGMENT_SHADER)) : null;
+        mixProgram = compositionEnabled ? new MixProgram(getSourceShader(MIX_FRAGMENT_SHADER)) : null;
         transitionProgram = new TransitionProgram(
                 compositionEnabled,
                 explicitTextureLod
@@ -839,9 +851,9 @@ final class RoundVideoOverlayRenderer {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textures[textureIndex]);
     }
 
-    private static void bindExternalTexture(int unit, int texture) {
+    private void bindExternalTexture(int unit, int texture) {
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + unit);
-        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture);
+        GLES20.glBindTexture(sourceTexture2D ? GLES20.GL_TEXTURE_2D : GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture);
     }
 
     private void attach(int textureIndex) {
@@ -973,7 +985,8 @@ final class RoundVideoOverlayRenderer {
     private static synchronized WatermarkAtlas getWatermarkAtlas(int outputSize) {
         WatermarkAtlas cached = outputSize == 360
                 ? cachedWatermark360
-                : outputSize == 480 ? cachedWatermark480 : null;
+                : outputSize == 480 ? cachedWatermark480
+                : outputSize == 512 ? cachedWatermark512 : null;
         if (cached != null) return cached;
 
         int textSize = Math.round(outputSize * 372f / 1536f);
@@ -1031,6 +1044,7 @@ final class RoundVideoOverlayRenderer {
         lottie.recycle();
         if (outputSize == 360) cachedWatermark360 = result;
         else if (outputSize == 480) cachedWatermark480 = result;
+        else if (outputSize == 512) cachedWatermark512 = result;
         return result;
     }
 
@@ -1319,8 +1333,8 @@ final class RoundVideoOverlayRenderer {
         final int sampleStepYHandle;
         final int historyWeightHandle;
 
-        TemporalProgram() {
-            super(TEMPORAL_FRAGMENT_SHADER);
+        TemporalProgram(String fragmentShaderSource) {
+            super(fragmentShaderSource);
             historyTextureHandle = GLES20.glGetUniformLocation(program, "hTexture");
             sampleStepXHandle = GLES20.glGetUniformLocation(program, "sampleStepX");
             sampleStepYHandle = GLES20.glGetUniformLocation(program, "sampleStepY");
@@ -1334,8 +1348,8 @@ final class RoundVideoOverlayRenderer {
         final int blurredTextureHandle;
         final int maskTextureHandle;
 
-        MixProgram() {
-            super(MIX_FRAGMENT_SHADER);
+        MixProgram(String fragmentShaderSource) {
+            super(fragmentShaderSource);
             blurredTextureHandle = GLES20.glGetUniformLocation(program, "bTexture");
             maskTextureHandle = GLES20.glGetUniformLocation(program, "mTexture");
             GLES20.glUseProgram(program);
@@ -1441,4 +1455,15 @@ final class RoundVideoOverlayRenderer {
         }
         return program;
     }
+
+    /** Cherrygram start */
+    private final boolean sourceTexture2D;
+
+    private String getSourceShader(String shader) {
+        return sourceTexture2D
+                ? shader.replace("#extension GL_OES_EGL_image_external : require\n", "").replace("samplerExternalOES", "sampler2D")
+                : shader;
+    }
+    /** Cherrygram finish */
+
 }

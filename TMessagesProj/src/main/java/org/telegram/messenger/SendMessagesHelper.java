@@ -130,6 +130,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import uz.unnarsx.cherrygram.camera.roundvideo.RoundVideoSendHelper;
 import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
@@ -10936,6 +10937,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (media.isEmpty()) {
             return;
         }
+        if (media.size() == 1 && RoundVideoSendHelper.isConverted(media.get(0).videoEditedInfo)) {
+            final SendingMediaInfo info = media.get(0);
+            prepareSendingVideo(accountInstance, info.path, info.videoEditedInfo, null, null, dialogId, replyToMsg, replyToTopMsg, storyItem, quote, null, info.ttl, editingMessageObject, notify, scheduleDate, scheduleRepeatPeriod, false, false, null, sendMessageChatArguments, effectId, payStars, monoForumPeerId, suggestionParams, false);
+            return;
+        }
         for (int a = 0, N = media.size(); a < N; a++) {
             if (media.get(a).ttl > 0) {
                 groupMedia = false;
@@ -12205,6 +12211,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         if (videoEditedInfo.resultWidth != videoEditedInfo.originalWidth) {
                             originalPath += "_" + videoEditedInfo.resultWidth;
                         }
+                    } else if (RoundVideoSendHelper.isConverted(videoEditedInfo)) {
+                        originalPath += "_round";
                     }
                     startTime = videoEditedInfo.startTime >= 0 ? videoEditedInfo.startTime : 0;
                 }
@@ -12228,6 +12236,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     if (thumb == null) {
                         thumb = createVideoThumbnail(videoPath, MediaStore.Video.Thumbnails.MINI_KIND);
                     }
+                    thumb = RoundVideoSendHelper.cropThumb(thumb, videoEditedInfo);
                     int side = isEncrypted || ttl != 0 ? 90 : 320;
                     TLRPC.PhotoSize size = ImageLoader.scaleAndSaveImage(thumb, side, side, side > 90 ? 80 : 55, isEncrypted);
                     if (thumb != null && size != null) {
@@ -12316,6 +12325,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     if (thumb == null) {
                         thumb = createVideoThumbnail(videoPath, MediaStore.Video.Thumbnails.MINI_KIND);
                     }
+                    thumb = RoundVideoSendHelper.cropThumb(thumb, videoEditedInfo);
                     int side = isEncrypted || ttl != 0 ? 90 : 320;
                     TLRPC.PhotoSize size = ImageLoader.scaleAndSaveImage(thumb, side, side, side > 90 ? 80 : 55, isEncrypted);
                     if (thumb != null && size != null) {
@@ -12360,8 +12370,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 final HashMap<String, String> params = new HashMap<>();
                 final Bitmap thumbFinal = thumb;
                 final String thumbKeyFinal = thumbKey;
-                final String captionFinal = caption != null ? caption.toString() : "";
-                final TLRPC.PhotoSize coverFinal = cover;
+                final String captionFinal = caption != null && !isRound ? caption.toString() : "";
+                final TLRPC.PhotoSize coverFinal = isRound ? null : cover;
                 if (originalPath != null) {
                     params.put("originalPath", originalPath);
                 }
@@ -12375,7 +12385,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     if (editingMessageObject != null) {
                         accountInstance.getSendMessagesHelper().editMessage(editingMessageObject, null, videoEditedInfo, videoFinal, finalPath, coverFinal, params, false, hasMediaSpoilers, parentFinal);
                     } else {
-                        SendMessageParams sendMessageParams = SendMessageParams.of(videoFinal, videoEditedInfo, finalPath, dialogId, replyToMsg, replyToTopMsg, captionFinal, entities, null, params, notify, scheduleDate, scheduleRepeatPeriod, ttl, parentFinal, null, false, hasMediaSpoilers);
+                        SendMessageParams sendMessageParams = SendMessageParams.of(videoFinal, videoEditedInfo, finalPath, dialogId, replyToMsg, replyToTopMsg, captionFinal, isRound ? null : entities, null, params, notify, scheduleDate, scheduleRepeatPeriod, ttl, parentFinal, null, false, hasMediaSpoilers && !isRound);
                         sendMessageParams.replyToStoryItem = storyItem;
                         sendMessageParams.replyQuote = quote;
                         sendMessageParams.sendMessageChatArguments = sendMessageChatArguments;

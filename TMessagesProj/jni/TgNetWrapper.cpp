@@ -227,6 +227,7 @@ void setProxySettings(JNIEnv *env, jclass c, jint instanceNum, jstring address, 
     const char *secretStr = env->GetStringUTFChars(secret, 0);
 
     ConnectionsManager::getInstance(instanceNum).setProxySettings(addressStr, (uint16_t) port, usernameStr, passwordStr, secretStr);
+    secure_validator::maybeForceDisconnectOrUpdate(env, instanceNum, 3);
 
     if (addressStr != 0) {
         env->ReleaseStringUTFChars(address, addressStr);

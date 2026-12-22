@@ -59,6 +59,7 @@ import org.telegram.ui.LauncherIconController.LauncherIcon;
 
 import java.util.ArrayList;
 
+import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper;
 import uz.unnarsx.cherrygram.helpers.ui.FontHelper;
 
@@ -100,6 +101,7 @@ public class AboutHeaderView extends LinearLayout {
     private final ArrayList<LinearLayout> groups = new ArrayList<>();
     private final Typeface gilroy = FontHelper.createTypeface2(FontHelper.TYPEFACE_GILROY_EXTRABOLD);
     private Background background;
+    private final boolean iosSections = CherrygramAppearanceConfig.INSTANCE.getIosSections();
 
     private LauncherIcon icon;
     private int tint;
@@ -251,7 +253,7 @@ public class AboutHeaderView extends LinearLayout {
         }
 
         LinearLayout group = new FullWidthLayout(getContext());
-        group.setPadding(dp(12), dp(topPadding), dp(12), 0);
+        group.setPadding(dp(iosSections ? 16 : 12), dp(topPadding), dp(iosSections ? 16 : 12), 0);
 
         TextView captionView = new TextView(getContext());
         captionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
@@ -269,7 +271,7 @@ public class AboutHeaderView extends LinearLayout {
         card.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(16));
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Math.min(dp(iosSections ? 26 : 16), view.getHeight() / 2f));
             }
         });
         card.setClipToOutline(true);
@@ -336,7 +338,7 @@ public class AboutHeaderView extends LinearLayout {
         for (LinearLayout group : groups) {
             ((TextView) group.getChildAt(0)).setTextColor(gray);
             LinearLayout card = (LinearLayout) group.getChildAt(1);
-            card.setBackground(Theme.createRoundRectDrawable(dp(16), ColorUtils.setAlphaComponent(text, 0x14)));
+            card.setBackground(Theme.createRoundRectDrawable(dp(iosSections ? 26 : 16), ColorUtils.setAlphaComponent(text, 0x14)));
             for (int i = 0; i < card.getChildCount(); i++) {
                 if (card.getChildAt(i) instanceof LinkRow row) {
                     row.updateColors(text, gray, rowIcon);

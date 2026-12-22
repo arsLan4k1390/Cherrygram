@@ -4,6 +4,7 @@
 afat/
 build/
 obj/
+TMessagesProj/vmp
 *.iml
 local.properties
 TMessagesProj/.cxx/

@@ -340,6 +340,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     public void setMenuOverlay(@Nullable SimpleActionBarMenuOverlay overlay, @Nullable ActionBarMenuItem item) {
         openMenuOverlay = overlay;
         openMenuItem = item;
+        cgBackMenuOpen = overlay != null && item == null && cgBackMenuPending;
         invalidate();
     }
 
@@ -362,12 +363,13 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
 
     /** The menu of the title (see {@link #openTitleMenu}) is shown: the overlay draws the title meanwhile. */
     private boolean isTitleInOverlay() {
-        return openMenuOverlay != null && openMenuItem == null;
+        return openMenuOverlay != null && openMenuItem == null && !cgBackMenuOpen;
     }
 
     /** The menu pill with its buttons, or the title for the title's menu, drawn by the overlay while a menu grows out of it. */
     @Override
     public View getMenuView() {
+        if (cgBackMenuOpen) return backButton;
         return isTitleInOverlay() && titleLayout.titleViews[0] != null ? titleLayout.titleViews[0] : menu;
     }
 
@@ -386,7 +388,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     /** Without {@link #setTitleGlass} the title has no glass: the glass of its menu fades in around it. */
     @Override
     public boolean hasGlassUnderMenu(@Nullable ActionBarMenuItem item) {
-        return item != null || glassTitle != null;
+        return item != null || glassTitle != null || cgBackMenuOpen;
     }
 
     /**
@@ -493,6 +495,12 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
      */
     @Override
     public boolean getMenuItemGlassRect(ActionBarMenuItem item, RectF out) {
+        if (item == null && cgBackMenuOpen) {
+            final float cy = getRowTop() + getRowHeight() / 2f, half = dp(23);
+            final float cx = backButton.getX() + backButton.getWidth() / 2f;
+            out.set(cx - half, cy - half, cx + half + cgBackGlassExtra, cy + half);
+            return true;
+        }
         if (item == null) {
             // the title's menu: a pill around the title
             final float cy = getRowTop() + getRowHeight() / 2f, half = dp(23);
@@ -521,7 +529,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             final float cx = backButton.getX() + backButton.getWidth() / 2f, cy = backButton.getY() + backButton.getHeight() / 2f;
             final float hw = backButton.getWidth() / 2f * backButton.getScaleX(), hh = backButton.getHeight() / 2f * backButton.getScaleY();
             glassBack.setBounds((int) (cx - hw) - p, (int) (cy - hh) - p, (int) (cx + hw) + p + cgBackGlassExtra, (int) (cy + hh) + p);
-            glassBack.setAlpha((int) (255 * backButton.getAlpha()));
+            glassBack.setAlpha(getGlassAlphaUnderMenu(cgBackMenuOpen, (int) (255 * backButton.getAlpha())));
             glassBack.draw(canvas);
         }
 
@@ -721,7 +729,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
 
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
-        if (child == menu && isMenuPillInOverlay() || child == titleLayout && isTitleInOverlay()) {
+        if (child == menu && isMenuPillInOverlay() || child == titleLayout && isTitleInOverlay() || child == backButton && cgBackMenuOpen) {
             return false; // the overlay draws the buttons (the title) inside the menu growing out of them
         }
         if (child == searchLayout && getSearchFactor() < 1f) {
@@ -2508,6 +2516,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     }
 
     /** Cherrygram start */
+    private boolean cgBackMenuOpen, cgBackMenuPending;
     private int cgBackGlassExtra;
 
     private boolean titleGilroy;
@@ -2603,6 +2612,22 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     public Drawable cgGetBackButtonDrawable() {
         return backButton.drawable;
     }
+
+    public boolean openBackButtonMenu(ActionBarPopupWindow.ActionBarPopupWindowLayout content) {
+        final SimpleActionBarMenuOverlay overlay = getMenuOverlay();
+        if (overlay == null || !hasBackButton()) {
+            return false;
+        }
+        if (cgBackMenuOpen && overlay.isOpened()) {
+            overlay.close(true);
+            return true;
+        }
+        cgBackMenuPending = true;
+        overlay.open(this, content);
+        cgBackMenuPending = false;
+        return true;
+    }
+
     /** Cherrygram finish */
 
 }

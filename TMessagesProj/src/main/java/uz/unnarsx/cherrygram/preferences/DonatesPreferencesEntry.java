@@ -232,13 +232,19 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
                 wallet("DonationAlerts", R.drawable.card_da_light, R.drawable.card_da_dark, DONATIONALERTS)
         );
 
-        addSection(items, getString(R.string.DP_Donate_Method_Rus), personalDataText,
+        CharSequence rusHintText = AndroidUtilities.replaceSingleTag(getString(R.string.DP_Donate_Method_Rus_Hint),
+                Theme.key_windowBackgroundWhiteLinkText,
+                AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD,
+                () -> Browser.openUrl(getContext(), "https://t.me/arsLan")
+        );
+        addSection(items, getString(R.string.DP_Donate_Method_Rus), new SpannableStringBuilder(rusHintText).append("\n\n").append(personalDataText),
                 card("Альфа-Банк", R.drawable.card_alfa_light, R.drawable.card_alfa_dark, ALFABANK),
                 card("ВТБ", R.drawable.card_vtb_light, R.drawable.card_vtb_dark, VTB),
                 card("СберБанк", R.drawable.card_sber_light, R.drawable.card_sber_dark, SBER),
                 card("МИР", R.drawable.card_mir_light, R.drawable.card_mir_dark, MIR),
                 card("Т-Банк", R.drawable.card_tinkoff_light, R.drawable.card_tinkoff_dark, TBANK),
-                wallet("YooMoney", R.drawable.card_ym_light, R.drawable.card_ym_dark, YOOMONEY)
+                wallet("YooMoney", R.drawable.card_ym_light, R.drawable.card_ym_dark, YOOMONEY),
+                wallet("Boosty", R.drawable.card_boosty_light, R.drawable.card_boosty_dark, BOOSTY)
         );
 
         addSection(items, getString(R.string.DP_Donate_Method_Uzb), null,
@@ -247,9 +253,9 @@ public class DonatesPreferencesEntry extends BaseCGPreferencesEntry implements N
                 card("UzCard-MIR Co-Badge", R.drawable.card_uzcard_mir_light, R.drawable.card_uzcard_mir_dark, UZCARD_MIR)
         );
 
-        addSection(items, "Crypto // w5", null,
+        addSection(items, "Crypto // TON Network", null,
                 wallet("GRAM (ex. TON Coin)", R.drawable.card_ton_light, R.drawable.card_ton_dark, TONKEEPER_TON),
-                wallet("USDT (TON Network)", R.drawable.card_usdt_light, R.drawable.card_usdt_dark, TONKEEPER_USDT)
+                wallet("USDT", R.drawable.card_usdt_light, R.drawable.card_usdt_dark, TONKEEPER_USDT)
         );
 
         addSection(items, "Crypto // @walt", null,

@@ -1708,6 +1708,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
     // Distance from the bottom of root to the top of the visible gifts button, for bulletins
     public int getButtonBulletinOffset(View root) {
         if (root == null || buttonContainer == null || buttonContainer.getVisibility() != View.VISIBLE || buttonContainer.getAlpha() <= 0) return 0;
+        if (!buttonContainer.isShown()) return 0;
         final int[] rootLocation = new int[2], buttonLocation = new int[2];
         root.getLocationInWindow(rootLocation);
         buttonContainer.getLocationInWindow(buttonLocation);
@@ -2082,7 +2083,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
     }
 
     private void openEnterNameAlert(String editing, Utilities.Callback<String> whenDone) {
-        final Theme.ResourcesProvider resourcesProvider = getDialogsResourcesProvider(); // Cherrygram
+        final Theme.ResourcesProvider resourcesProvider = getDialogsResourcesProvider();
         if (currentMenu != null && currentMenu.actionBarPopupWindow != null) {
             currentMenu.actionBarPopupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         }

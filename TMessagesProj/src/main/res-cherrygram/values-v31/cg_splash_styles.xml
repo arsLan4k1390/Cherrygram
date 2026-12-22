@@ -6,11 +6,15 @@
 
     <style name="Theme.CG.Splash.Base.Light" parent="Theme.TMessages.Start">
         <item name="android:windowSplashScreenBackground">@color/cg_splash_background_light</item>
+        <item name="android:windowBackground">@color/cg_splash_background_light</item>
+        <item name="android:colorBackground">@color/cg_splash_background_light</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated</item>
     </style>
 
     <style name="Theme.CG.Splash.Base.Night" parent="Theme.TMessages.Start">
         <item name="android:windowSplashScreenBackground">@color/cg_splash_background_night</item>
+        <item name="android:windowBackground">@color/cg_splash_background_night</item>
+        <item name="android:colorBackground">@color/cg_splash_background_night</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated</item>
     </style>
 
@@ -46,12 +50,10 @@
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated_dark_bra</item>
     </style>
 
-    <!-- White icon circle blends into the light splash background, light theme uses Base.Light -->
     <style name="Theme.CG.Splash.White.Night" parent="Theme.CG.Splash.Base.Night">
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated_white</item>
     </style>
 
-    <!-- White icon circle blends into the light splash background, light theme uses Base.Light -->
     <style name="Theme.CG.Splash.White_Bra.Night" parent="Theme.CG.Splash.Base.Night">
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated_white_bra</item>
     </style>
@@ -152,7 +154,6 @@
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated_palms_bra</item>
     </style>
 
-    <!-- Telegram icons, animation follows the Telegram splash -->
     <style name="Theme.CG.Splash.Premium.Light" parent="Theme.CG.Splash.Base.Light">
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/cg_splash_animated_premium</item>
     </style>

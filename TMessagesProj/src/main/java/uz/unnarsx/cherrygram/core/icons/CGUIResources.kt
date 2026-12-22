@@ -51,6 +51,7 @@ class CGUIResources(private val wrapped: Resources) : Resources(wrapped.assets, 
         CherrygramLogger.d("CGUIResources") { "🗑 Cache cleared automatically (limit exceeded)!" }
     }
 
+    @Synchronized
     private fun getCachedDrawable(
         cacheKey: Triple<Int, Int?, Theme?>,
         wrappedId: Int,
@@ -63,10 +64,12 @@ class CGUIResources(private val wrapped: Resources) : Resources(wrapped.assets, 
             try {
                 loader()
             } catch (e: NotFoundException) {
+                if (wrappedId == originalId) throw e
+
                 CherrygramLogger.e("CGUIResources", {
                     "⚠️ Resource $wrappedId (from original $originalId) not found, falling back to original"
                 }, e)
-                runCatching { wrapped.getDrawable(originalId, cacheKey.third) }.getOrNull()
+                wrapped.getDrawable(originalId, cacheKey.third)
             }
         }?.let { drawable ->
             drawable.constantState?.newDrawable(wrapped, cacheKey.third)?.mutate() ?: drawable

@@ -143,6 +143,7 @@
     <string name="CG_CopyPhoto">Copy photo</string>
     <string name="CG_CopyPhotoAsSticker">Copy photo as sticker</string>
     <string name="CG_SendPhotoAsSticker">Send as sticker</string>
+    <string name="CG_SendAsRoundVideo">Send as video message</string>
     <string name="CG_EnableMotionPhotos">Enable motion photos</string>
     <string name="CG_DisableMotionPhotos">Disable motion photos</string>
     <string name="CG_PhotoCopied">Photo copied to clipboard.</string>
@@ -201,7 +202,7 @@
     <string name="CGP_Appearance_Desc">App appearance and interface customization</string>
     <string name="CGP_Folders_Desc">Folder appearance settings, layout customization, and moving the folder bar to the bottom</string>
     <string name="CGP_BottomTabs_Desc">Customize, organize, and reorder bottom tabs on the main screen</string>
-    <string name="CGP_MessagesProfiles_Desc">Display of Premium emoji, ID/DC information, and extra profile/message elements</string>
+    <string name="CGP_MessagesProfiles_Desc">Display of Premium emoji, ID/DC information, and extra profile elements</string>
     <string name="CGP_Chats_Desc">Chat interface and message settings</string>
     <string name="CGP_Messages_Desc">Message settings, action menus, appearance, and interactions</string>
     <string name="CGP_MessagesFilter_Desc">Message filtering and spam protection</string>
@@ -259,11 +260,11 @@
     <string name="AP_CenterTitle_AdaptiveWidth">Adaptive bubble width</string>
     <string name="AP_HideSearchBar">Hide search bar in chats</string>
     <string name="AP_DisableDividers">Disable dividers</string>
+    <string name="AP_IOSSections">iOS-styled sections</string>
     <string name="AP_SystemFonts">System fonts</string>
 
     <string name="CP_Snowflakes_Header">Snowflakes</string>
 
-    <string name="CP_ProfileReplyBackground">Messages and profiles</string>
     <string name="CP_CustomizeProfile">Customize profile</string>
     <string name="CP_ProfileHidePhoneNumbers">Hide phone numbers</string>
     <string name="CP_ProfileChannelPreview">Personal channel</string>
@@ -346,6 +347,26 @@
     <string name="CP_MessageMenuCompactLayout">Compact menu layout</string>
     <string name="CP_MessageMenuCompactLayout_Desc">Displays primary message actions in a compact layout at the bottom of the menu.</string>
     <string name="CP_MessageMenuCompactLayout_Dot">A dot next to the button indicates it has a long-press action.</string>
+    <!--Message menu: preview, items screen, supporter features-->
+    <string name="CP_MsgMenuPreview_Message">Hi! This is how the message menu looks 👋</string>
+    <string name="CP_MsgMenuPreview_ItemsMessage">Your menu will look like this</string>
+    <string name="CP_MsgMenuPreview_Tap">Tap the message to open the menu</string>
+    <string name="CP_MsgMenuPreview_Hold">Hold the message to open the menu</string>
+    <string name="CP_MsgMenuPreview_LikeIt">Liked it?</string>
+    <string name="CP_MsgMenuPro_Banner">How it works</string>
+    <string name="CP_MsgMenuPro_BannerDesc">iOS-styled menu, hold to open, compact view</string>
+    <string name="CP_MsgMenuPro_BannerAction">Watch</string>
+    <string name="CP_MsgMenuPro_IosDesc">The chat is blurred, the message rises to the center, and reactions appear above it, just like Telegram on iOS.</string>
+    <string name="CP_MsgMenuPro_PressTitle">Open by tap or hold</string>
+    <string name="CP_MsgMenuPro_PressDesc">Open the menu with a tap, or hold the message and slide to an action without lifting your finger.</string>
+    <string name="CP_MsgMenuPro_CompactDesc">Main actions become a row of icons at the bottom of the menu. Hold an icon with a dot for a second action.</string>
+    <string name="CP_MsgMenuPro_SceneMessage">See you tonight? 🍒</string>
+    <string name="CP_MsgMenuPro_Try">Try it on a message</string>
+    <string name="CP_MsgMenuPro_Support">Support the project</string>
+    <string name="CP_MsgMenuPro_SupportShort">Support</string>
+    <string name="CP_MsgMenuItems_PreviewHint">Changes show up in the preview right away.</string>
+    <string name="CP_MsgMenuItems_CompactHint">Compact menu is on: Reply, Copy, Forward and JSON are shown as icons at the bottom of the menu.</string>
+    <string name="CP_MsgMenuItems_ResetDone">Menu items have been reset</string>
 
     <string name="CP_UnreadBadgeOnBackButton">Show unread chats counter</string>
     <string name="CP_UnreadBadgeOnBackButton_Desc">Enable unread chats counter on back button in opened chat</string>
@@ -403,6 +424,13 @@
 
     <string name="CP_Header_Record">Media</string>
     <string name="CP_Messages_Size">Messages bubble size</string>
+    <string name="CP_MessageBubbles">Message appearance</string>
+    <string name="CP_BubbleTail">Bubble tail</string>
+    <string name="CP_BubbleStroke">Stroke</string>
+    <string name="CP_BubbleStroke_Desc">Draw an outline around message bubbles</string>
+    <string name="CP_BubbleStroke_Info">In Auto mode the stroke color follows the bubble color of the current theme.</string>
+    <string name="CP_BubbleStrokeColorIn">Incoming stroke color</string>
+    <string name="CP_BubbleStrokeColorOut">Outgoing stroke color</string>
 
     <string name="CP_Message_Filtering">Message filtering</string>
     <string name="CP_Message_Filtering_Filter">Enable filter</string>
@@ -439,8 +467,6 @@
     <string name="CP_Message_Filtering_Transparent">Message Transparency</string>
     <string name="CP_Message_Filtering_Transparent_Desc">Filtered messages become transparent so you can easily tell them apart.</string>
 
-    <string name="CP_Slider_MediaAmplifier">Photos and videos</string>
-    <string name="CP_Slider_MediaAmplifier_Hint">Does not work with albums (grouped media)</string>
     <string name="CP_LargeVoiceMessages">Adaptive audio message length</string>
     <string name="CP_LargeVoiceMessages_Desc">The audio message bubble length will depend on the recording duration and automatically adjust to the screen width.</string>
 
@@ -612,12 +638,13 @@
 
     <string name="DP_CameraCutoutHeader">Branded screenshots</string>
     <string name="DP_CameraCutout">Show Cherrygram logo</string>
-    <string name="DP_CameraCutoutDesc">You can show the Cherrygram logo under your camera — it will appear in screenshots.
+    <string name="DP_CameraCutoutDesc">You can show the Cherrygram logo under your camera - it will appear in screenshots.
     \nIf the logo **displays correctly and stays within your camera area**, please keep this option enabled.
-    \nIt helps promote the app and support the project — I would really appreciate it! ❤️</string>
+    \nIt helps promote the app and support the project - I would really appreciate it! ❤️</string>
 
     <string name="DP_Donate_Method_Int">International payment systems</string>
     <string name="DP_Donate_Method_Rus">For residents of the Russian Federation</string>
+    <string name="DP_Donate_Method_Rus_Hint">Please use transfers to Uzbekistan in your bank\'s app. If you use Sberbank, message **@arsLan** first.</string>
     <string name="DP_Donate_Method_Uzb">For residents of Uzbekistan</string>
     <string name="DP_Donate_Method_Surname">Please contact **@arsLan** if the payment system requires the recipient\'s personal information.</string>
 
@@ -632,5 +659,12 @@
     <string name="AS_DigitalGoods">Digital Goods</string>
     <!--Alternative Support-->
     <!--Cherrygram screens-->
+
+    <!--Account restricted-->
+    <string name="CG_AccRestricted_Title">Account blocked</string>
+    <string name="CG_AccRestricted_Text">Access to Cherrygram has been restricted for this account due to a violation of the **Terms of Use**.</string>
+    <string name="CG_AccRestricted_Appeal">If you believe this is a mistake, message the developer from another Telegram app (official Telegram, Telegram X, etc.) and include your account ID.</string>
+    <string name="CG_AccRestricted_Hint">Another Telegram app will open. Your ID will be copied automatically.</string>
+    <!--Account restricted-->
 
 </resources>

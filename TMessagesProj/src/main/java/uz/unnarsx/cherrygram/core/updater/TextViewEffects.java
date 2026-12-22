@@ -19,18 +19,25 @@ import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Region;
 import android.text.Layout;
+import android.text.Spannable;
 import android.text.Spanned;
+import android.text.style.LeadingMarginSpan;
 import android.view.MotionEvent;
+
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AnimatedEmojiSpan;
 import org.telegram.ui.Components.LinkSpanDrawable;
+import org.telegram.ui.Components.QuoteSpan;
 import org.telegram.ui.Components.spoilers.SpoilerEffect;
 import org.telegram.ui.Components.spoilers.SpoilersClickDetector;
+import org.telegram.utils.code.highlight.CodeHighlighting;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +56,9 @@ public class TextViewEffects extends LinkSpanDrawable.LinksTextView {
     private AnimatedEmojiSpan.EmojiGroupedSpans animatedEmojiDrawables;
     private Layout lastLayout = null;
     private int lastTextLength;
+
+    private final Paint codeBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF codeRect = new RectF();
 
     public TextViewEffects(Context context) {
         this(context, null);
@@ -86,7 +96,41 @@ public class TextViewEffects extends LinkSpanDrawable.LinksTextView {
     @Override
     public void setText(CharSequence text, BufferType type) {
         isSpoilersRevealed = false;
+        if (text instanceof Spannable spannable) {
+            for (QuoteSpan span : spannable.getSpans(0, spannable.length(), QuoteSpan.class)) {
+                spannable.removeSpan(span);
+                spannable.removeSpan(span.styleSpan);
+            }
+            for (CodeHighlighting.Span span : spannable.getSpans(0, spannable.length(), CodeHighlighting.Span.class)) {
+                spannable.setSpan(new LeadingMarginSpan.Standard(AndroidUtilities.dp(8)), spannable.getSpanStart(span), spannable.getSpanEnd(span), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
         super.setText(text, type);
+    }
+
+    private void drawBlocks(Canvas canvas) {
+        Layout layout = getLayout();
+        if (layout == null) return;
+
+        int maxWidth = getWidth() - getPaddingLeft() - getPaddingRight();
+        canvas.save();
+        canvas.translate(getPaddingLeft(), getPaddingTop());
+
+        if (layout.getText() instanceof Spanned spanned) {
+            CodeHighlighting.Span[] codeSpans = spanned.getSpans(0, spanned.length(), CodeHighlighting.Span.class);
+            if (codeSpans.length > 0) {
+                codeBackgroundPaint.setColor(ColorUtils.setAlphaComponent(getCurrentTextColor(), 0x14));
+                for (CodeHighlighting.Span span : codeSpans) {
+                    int start = spanned.getSpanStart(span);
+                    int end = spanned.getSpanEnd(span);
+                    if (start < 0 || end <= start) continue;
+                    codeRect.set(0, layout.getLineTop(layout.getLineForOffset(start)), maxWidth, layout.getLineBottom(layout.getLineForOffset(end - 1)));
+                    canvas.drawRoundRect(codeRect, AndroidUtilities.dp(4), AndroidUtilities.dp(4), codeBackgroundPaint);
+                }
+            }
+        }
+
+        canvas.restore();
     }
 
     @Override
@@ -123,6 +167,8 @@ public class TextViewEffects extends LinkSpanDrawable.LinksTextView {
     @Override
     protected void onDraw(Canvas canvas) {
         int pl = getPaddingLeft(), pt = getPaddingTop();
+
+        drawBlocks(canvas);
 
         canvas.save();
         path.rewind();

@@ -376,6 +376,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import uz.unnarsx.cherrygram.camera.roundvideo.RoundVideoSendHelper;
 import uz.unnarsx.cherrygram.chats.CGChatMenuInjector;
 import uz.unnarsx.cherrygram.chats.CGMessageMenuInjector;
 import uz.unnarsx.cherrygram.chats.gemini.GeminiButtonsLayout;
@@ -6404,8 +6405,8 @@ public class ChatActivity extends BaseFragment implements
                                 drawingGroups.add(group);
                             }
 
-                            group.transitionParams.pinnedTop = cell.isPinnedTop();
-                            group.transitionParams.pinnedBotton = cell.isPinnedBottom();
+                            if ((cell.getCurrentPosition().flags & MessageObject.POSITION_FLAG_TOP) != 0) group.transitionParams.pinnedTop = cell.isPinnedTop();
+                            if ((cell.getCurrentPosition().flags & MessageObject.POSITION_FLAG_BOTTOM) != 0) group.transitionParams.pinnedBotton = cell.isPinnedBottom();
 
                             int left = (cell.getLeft() + cell.getBackgroundDrawableLeft());
                             int right = (cell.getLeft() + cell.getBackgroundDrawableRight());
@@ -38209,7 +38210,7 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        if (videoEditedInfo != null && videoEditedInfo.roundVideo) {
+        if (videoEditedInfo != null && videoEditedInfo.roundVideo && !RoundVideoSendHelper.isConverted(videoEditedInfo)) {
             AndroidUtilities.runOnUIThread(closeInstantCameraAnimation = () -> {
                 closeInstantCameraAnimation = null;
                 runCloseInstantCameraAnimation();
@@ -40414,7 +40415,7 @@ public class ChatActivity extends BaseFragment implements
                     int index;
                     if ((index = animatingMessageObjects.indexOf(message)) != -1) {
                         boolean applyAnimation = false;
-                        if (message.type == MessageObject.TYPE_ROUND_VIDEO && instantCameraView != null && instantCameraView.getTextureView() != null) {
+                        if (message.type == MessageObject.TYPE_ROUND_VIDEO && !RoundVideoSendHelper.isConverted(message.videoEditedInfo) && instantCameraView != null && instantCameraView.getTextureView() != null) {
                             applyAnimation = true;
                             if (closeInstantCameraAnimation != null) {
                                 AndroidUtilities.cancelRunOnUIThread(closeInstantCameraAnimation);
@@ -48668,13 +48669,15 @@ public class ChatActivity extends BaseFragment implements
                             options.add(OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC);
                             icons.add(R.drawable.msg_download);
 
-                            CGMessageMenuInjector.INSTANCE.injectClearFromCache(items, options, icons);
+                            CGMessageMenuInjector.INSTANCE.injectClearFromCache(selectedObject, items, options, icons);
                         } else if ((selectedObject.isDocument() || selectedObject.isVoice()) && !noforwardsOrPaidMedia && !selectedObject.isVoiceOnce() && !selectedObject.isRoundOnce()) {
                             items.add(LocaleController.getString(R.string.SaveToDownloads));
                             options.add(OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC);
                             icons.add(R.drawable.msg_download);
 
-                            CGMessageMenuInjector.INSTANCE.injectClearFromCache(items, options, icons);
+                            CGMessageMenuInjector.INSTANCE.injectClearFromCache(selectedObject, items, options, icons);
+                        } else if (selectedObject.isRoundVideo()) {
+                            CGMessageMenuInjector.INSTANCE.injectClearFromCache(selectedObject, items, options, icons);
                         }
                     }
                 } else if (type == 3 && !noforwardsOrPaidMedia) {
@@ -48734,7 +48737,7 @@ public class ChatActivity extends BaseFragment implements
                             }
                         }
                     }
-                    CGMessageMenuInjector.INSTANCE.injectClearFromCache(items, options, icons);
+                    CGMessageMenuInjector.INSTANCE.injectClearFromCache(selectedObject, items, options, icons);
                 } else if (type == 5) {
                     items.add(LocaleController.getString(R.string.ApplyLocalizationFile));
                     options.add(OPTION_APPLY_LOCALIZATION_OR_THEME);
@@ -48774,7 +48777,7 @@ public class ChatActivity extends BaseFragment implements
                         options.add(OPTION_SHARE);
                         icons.add(R.drawable.msg_shareout);
                     }
-                    CGMessageMenuInjector.INSTANCE.injectClearFromCache(items, options, icons);
+                    CGMessageMenuInjector.INSTANCE.injectClearFromCache(selectedObject, items, options, icons);
                 } else if (type == 7) {
                     if (selectedObject.isMask()) {
                         items.add(LocaleController.getString(R.string.AddToMasks));
@@ -48999,7 +49002,7 @@ public class ChatActivity extends BaseFragment implements
                         allowCopyPhoto = true;
                     }
 
-                    CGMessageMenuInjector.INSTANCE.injectClearFromCache(items, options, icons);
+                    CGMessageMenuInjector.INSTANCE.injectClearFromCache(selectedObject, items, options, icons);
                 } else if (type == 5) {
                     items.add(LocaleController.getString(R.string.ApplyLocalizationFile));
                     options.add(OPTION_APPLY_LOCALIZATION_OR_THEME);
@@ -50437,6 +50440,8 @@ public class ChatActivity extends BaseFragment implements
     }
 
     /** Cherrygram start */
+    private ActionBarMenuItem.Item cgNewsItemGap;
+
     private final Stack<Integer> returnToMessageIdStack = new Stack<>();
     private Boolean useAdsGramForCurrentChat;
 
@@ -50639,8 +50644,6 @@ public class ChatActivity extends BaseFragment implements
     private boolean cgIsNewsFeedChannel() {
         return ChatObject.isChannelAndNotMegaGroup(currentChat) && !isThreadChat() && chatMode == MODE_DEFAULT && getMessagesController().newsFeedAllowed();
     }
-
-    private ActionBarMenuItem.Item cgNewsItemGap;
 
     private void cgUpdateNewsMenuItems() {
         if (headerItem == null || currentChat == null) return;

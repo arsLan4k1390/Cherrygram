@@ -96,6 +96,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 
+import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
 import uz.unnarsx.cherrygram.helpers.ui.MonetHelper;
 
@@ -3535,10 +3536,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     public void setSections() {
-        setSections(dp(12), dp(16), false);
+        setSections(false);
     }
     public void setSections(boolean topPadding) {
-        setSections(dp(12), dp(16), topPadding);
+        final boolean iosSections = CherrygramAppearanceConfig.INSTANCE.getIosSections();
+        setSections(dp(iosSections ? 16 : 12), dp(iosSections ? 26 : 16), topPadding);
     }
     public void setSections(int padding, float roundRadius, boolean topPadding) {
         final Utilities.CallbackReturn<View, Boolean> isSectionView =

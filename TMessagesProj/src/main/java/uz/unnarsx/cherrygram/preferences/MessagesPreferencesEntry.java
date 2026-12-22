@@ -33,19 +33,29 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
-import uz.unnarsx.cherrygram.preferences.helpers.AlertDialogSwitchers;
 import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
 
 public class MessagesPreferencesEntry extends BaseCGPreferencesEntry {
 
-    private final int messageMenuRow = 1, messageSizeRow = 2, directShareRow = 3,
-            wideMessagesLayout = 4, hideTimeOnStickersRow = 5;
+    private final int messageMenuRow = 1;
+    private final int messageBubblesRow = 2;
+    private final int directShareRow = 3;
+    private final int wideMessagesLayout = 4;
+    private final int hideTimeOnStickersRow = 5;
 
-    private final int geminiSettingsRow = 6, voiceTranscriptionRow = 7;
+    private final int geminiSettingsRow = 6;
+    private final int voiceTranscriptionRow = 7;
 
-    private final int messageFilterRow = 8, leftBottomBtnRow = 9, doubleTapRow = 10, slideActionRow = 11, deleteForAllRow = 12;
+    private final int messageFilterRow = 8;
+    private final int leftBottomBtnRow = 9;
+    private final int doubleTapRow = 10;
+    private final int slideActionRow = 11;
+    private final int deleteForAllRow = 12;
 
-    private final int reactionsOverlayRow = 13, reactionAnimationRow = 14, tapsOnPremiumStickersRow = 15, premiumStickersAutoplayRow = 16;
+    private final int reactionsOverlayRow = 13;
+    private final int reactionAnimationRow = 14;
+    private final int tapsOnPremiumStickersRow = 15;
+    private final int premiumStickersAutoplayRow = 16;
 
     @Override
     protected CharSequence getTitle() {
@@ -64,8 +74,8 @@ public class MessagesPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(UItem.asButton(messageMenuRow, R.drawable.msg_list, getString(R.string.CP_MessageMenu))
                 .slug(DeeplinkHelper.DeepLinksRepo.CG_Message_Menu)
         );
-        items.add(UItem.asButton(messageSizeRow, R.drawable.msg_photo_settings, getString(R.string.CP_Messages_Size))
-                .slug("bubbleSize")
+        items.add(UItem.asButton(messageBubblesRow, R.drawable.msg_msgbubble, SettingsHelper.applyNewSpan(getString(R.string.CP_MessageBubbles)))
+                .slug(DeeplinkHelper.DeepLinksRepo.CG_Message_Bubbles)
         );
         items.add(UItem.asButton(directShareRow, R.drawable.msg_share, getString(R.string.DirectShare))
                 .slug("directShare")
@@ -148,13 +158,13 @@ public class MessagesPreferencesEntry extends BaseCGPreferencesEntry {
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item.id == messageMenuRow) {
             CherrygramPreferencesNavigator.INSTANCE.createMessageMenu(this);
-        } else if (item.id == messageSizeRow) {
-            AlertDialogSwitchers.showMessageSize(this);
+        } else if (item.id == messageBubblesRow) {
+            CherrygramPreferencesNavigator.INSTANCE.createMessageBubbles(this);
+        } else if (item.id == directShareRow) {
+            showDirectShareConfigurator(this);
         } else if (item.id == wideMessagesLayout) {
             CherrygramMessagesConfig.INSTANCE.setWideMessagesLayout(!CherrygramMessagesConfig.INSTANCE.getWideMessagesLayout());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getWideMessagesLayout());
-        } else if (item.id == directShareRow) {
-            showDirectShareConfigurator(this);
         } else if (item.id == hideTimeOnStickersRow) {
             CherrygramMessagesConfig.INSTANCE.setHideStickerTime(!CherrygramMessagesConfig.INSTANCE.getHideStickerTime());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getHideStickerTime());

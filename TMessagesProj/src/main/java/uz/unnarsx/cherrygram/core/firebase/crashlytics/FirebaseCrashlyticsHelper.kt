@@ -12,14 +12,20 @@
 
 package uz.unnarsx.cherrygram.core.firebase.crashlytics
 
+import android.content.Context
+import androidx.annotation.Keep
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import androidx.core.content.edit
 import org.telegram.messenger.ApplicationLoader
+import org.telegram.messenger.NativeLoader
 import org.telegram.tgnet.TLRPC
 import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig
 import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper
 
 object FirebaseCrashlyticsHelper {
@@ -56,7 +62,72 @@ object FirebaseCrashlyticsHelper {
     }
 
     fun logAsNonFatal(e: Throwable) {
-        crashlytics.recordException(e)
+        try {
+            crashlytics.setCustomKey("event_type", "non_fatal")
+            crashlytics.recordException(e)
+        } finally {
+            clearEventKeys()
+        }
     }
+
+    fun logNativeLoadFailure(context: Context, error: Throwable) {
+        fun key(name: String, value: String) = crashlytics.setCustomKey(name, value.take(1000))
+        fun safe(block: () -> String): String = try { block() } catch (t: Throwable) { "error: $t" }
+
+        val info = context.applicationInfo
+
+        val device = "sdk=${Build.VERSION.SDK_INT}, ${Build.MANUFACTURER} ${Build.MODEL}"
+        val abis = safe {
+            "supported=${Build.SUPPORTED_ABIS.joinToString()}, cpu_abi=${Build.CPU_ABI}, " +
+                    "os.arch=${System.getProperty("os.arch")}, loaderFolder=${NativeLoader.getAbiFolder()}"
+        }
+        val installer = safe {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                context.packageManager.getInstallSourceInfo(context.packageName).let { "installing=${it.installingPackageName}, initiating=${it.initiatingPackageName}" }
+            } else {
+                @Suppress("DEPRECATION")
+                "installer=${context.packageManager.getInstallerPackageName(context.packageName)}"
+            }
+        }
+        val extractNativeLibs = safe { ((info.flags and ApplicationInfo.FLAG_EXTRACT_NATIVE_LIBS) != 0).toString() }
+        val libDir = safe {
+            val dir = File(info.nativeLibraryDir)
+            "${dir.absolutePath} exists=${dir.exists()} files=[" +
+                    (dir.listFiles()?.joinToString { "${it.name}:${it.length()}" } ?: "null") + "]"
+        }
+        val apks = listOf(info.sourceDir) + (info.splitSourceDirs?.toList() ?: emptyList())
+        val apkLibs = apks.joinToString(" | ") { path ->
+            val entries = safe {
+                ZipFile(path).use { zip ->
+                    zip.entries().asSequence()
+                        .filter { it.name.startsWith("lib/") && it.name.contains("tmessages") }
+                        .joinToString { "${it.name}:${it.size}:${if (it.method == ZipEntry.STORED) "stored" else "deflated"}" }
+                }
+            }
+            "${File(path).name} [$entries]"
+        }
+        val loaderLog = NativeLoader.log.toString()
+
+        key("native_device", device)
+        key("native_abis", abis)
+        key("native_installer", installer)
+        key("native_extract_libs", extractNativeLibs)
+        key("native_lib_dir", libDir)
+        key("native_apk_libs", apkLibs)
+        key("native_loader_log", loaderLog)
+
+        logAsNonFatal(RuntimeException(
+            "Native library not loaded" +
+                    "\ndevice: $device" +
+                    "\nabis: $abis" +
+                    "\ninstaller: $installer" +
+                    "\nextractNativeLibs: $extractNativeLibs" +
+                    "\nlibDir: $libDir" +
+                    "\napks: $apkLibs" +
+                    "\nloader log:\n$loaderLog",
+            error
+        ))
+    }
+
 
 }

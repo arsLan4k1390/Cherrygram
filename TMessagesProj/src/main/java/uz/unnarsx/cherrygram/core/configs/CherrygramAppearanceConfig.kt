@@ -52,6 +52,7 @@ object CherrygramAppearanceConfig {
 
     var oneUI_SwitchStyle by sharedPreferences.boolean("AP_OneUI_SwitchStyle", true)
     var disableDividers by sharedPreferences.boolean("AP_DisableDividers", true)
+    var iosSections by sharedPreferences.boolean("AP_IOSSections", true)
 
     const val GLARE_EFFECTS_DISABLE = 0
     const val GLARE_EFFECTS_DEFAULT = 1

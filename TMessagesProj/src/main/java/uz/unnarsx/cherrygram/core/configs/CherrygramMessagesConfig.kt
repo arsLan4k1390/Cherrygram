@@ -64,7 +64,7 @@ object CherrygramMessagesConfig {
     var showSaveForNotifications by sharedPreferences.boolean("CP_ShowSaveForNotifications", true)
     var showGemini by sharedPreferences.boolean("CP_ShowGemini", GeminiButtonsLayout.geminiButtonsVisible())
     var showReply by sharedPreferences.boolean("CP_ShowReply", true)
-    var showReplyDirectly by sharedPreferences.boolean("CP_ShowReplyDirectly", showReply)
+    var showReplyDirectly by sharedPreferences.boolean("CP_ShowReplyDirectly", false)
     var showReplyWithTimecode by sharedPreferences.boolean("CP_ShowReplyWithTimecode", true)
     var showSaveToGallery by sharedPreferences.boolean("CP_ShowSaveToGallery", true)
     var showCopyPhoto by sharedPreferences.boolean("CP_ShowCopyPhoto", true)
@@ -87,11 +87,26 @@ object CherrygramMessagesConfig {
     /** Message menu finish */
 
     /** Messages size start */
+    const val MESSAGE_SIZE_DEFAULT = 100
+    var slider_mediaAmplifier by sharedPreferences.int("CP_Slider_MediaAmplifier", MESSAGE_SIZE_DEFAULT)
+    var slider_stickerAmplifier by sharedPreferences.int("CP_Slider_StickerAmplifier", MESSAGE_SIZE_DEFAULT)
+    var slider_gifsAmplifier by sharedPreferences.int("CP_Slider_GifsAmplifier", MESSAGE_SIZE_DEFAULT)
+
     var largerVoiceMessagesLayout by sharedPreferences.boolean("CP_LargerVoiceMessagesLayout", true)
-    var slider_mediaAmplifier by sharedPreferences.int("CP_Slider_MediaAmplifier", 100)
-    var slider_stickerAmplifier by sharedPreferences.int("CP_Slider_StickerAmplifier", 100)
-    var slider_gifsAmplifier by sharedPreferences.int("CP_Slider_GifsAmplifier", 100)
     /** Messages size finish */
+
+    /** Message bubbles start */
+    const val BUBBLE_TAIL_TELEGRAM = 0
+    const val BUBBLE_TAIL_IOS = 1
+    const val BUBBLE_TAIL_NONE = 2
+    var bubbleTailStyle by sharedPreferences.int("CP_BubbleTailStyle", BUBBLE_TAIL_NONE)
+
+    var bubbleStroke by sharedPreferences.boolean("CP_BubbleStroke", false)
+    const val BUBBLE_STROKE_WIDTH_DEFAULT = 4
+    var bubbleStrokeWidth by sharedPreferences.int("CP_BubbleStrokeWidth", BUBBLE_STROKE_WIDTH_DEFAULT)
+    var bubbleStrokeColorIn by sharedPreferences.int("CP_BubbleStrokeColorIn", 0)
+    var bubbleStrokeColorOut by sharedPreferences.int("CP_BubbleStrokeColorOut", 0)
+    /** Message bubbles finish */
 
     /** Direct share start */
     var shareDrawStoryButton by sharedPreferences.boolean("CP_ShareDrawStoryButton", true)

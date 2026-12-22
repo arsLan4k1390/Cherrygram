@@ -18,6 +18,7 @@ import android.accounts.Account;
 import android.accounts.AccountManager;
 import android.content.ContentProviderOperation;
 import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.OperationApplicationException;
@@ -1331,7 +1332,8 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
         int rawContactIndex = 0;
 
         final ContentProviderOperation.Builder builder =
-            ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI);
+            ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+                .withValues(new ContentValues());
 
         if (into != null) {
             builder.withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, into.type);

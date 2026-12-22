@@ -28,7 +28,6 @@ import org.telegram.messenger.UserObject
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem
 import org.telegram.ui.ActionBar.ActionBarPopupWindow
-import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ChatActivity
 import org.telegram.ui.Components.LayoutHelper
 import uz.unnarsx.cherrygram.chats.gemini.GeminiResultsBottomSheet
@@ -36,9 +35,7 @@ import uz.unnarsx.cherrygram.chats.gemini.GeminiSDKImplementation
 import uz.unnarsx.cherrygram.chats.helpers.ChatActivityHelper
 import uz.unnarsx.cherrygram.chats.ui.MessageMenuCompactView
 import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig
-import uz.unnarsx.cherrygram.helpers.ui.PopupHelper
 import uz.unnarsx.cherrygram.preferences.CherrygramPreferencesNavigator
-import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyNewSpan
 
 // I've created this so CG features can be injected in a source file with 1 line only (maybe)
 // Because manual editing of drklo's sources harms your mental health.
@@ -237,11 +234,12 @@ object CGMessageMenuInjector {
     }
 
     fun injectClearFromCache(
+        selectedObject: MessageObject,
         items: ArrayList<CharSequence?>,
         options: ArrayList<Int?>,
         icons: ArrayList<Int?>
     ) {
-        if (CherrygramMessagesConfig.showClearFromCache) {
+        if (CherrygramMessagesConfig.showClearFromCache && ChatActivityHelper.hasCachedMedia(selectedObject)) {
             items.add(getString(R.string.CG_ClearFromCache))
             options.add(ChatActivityHelper.OPTION_CLEAR_FROM_CACHE)
             icons.add(R.drawable.msg_clear)
@@ -274,7 +272,7 @@ object CGMessageMenuInjector {
         chatActivity: ChatActivity,
         message: MessageObject?
     ): Boolean {
-        if (!CherrygramMessagesConfig.showReplyDirectly || message == null || message.isSponsored || chatActivity.isPeerNoForwards) return false
+        if (!CherrygramMessagesConfig.showReplyDirectly || message == null || message.isSponsored || chatActivity.isPeerNoForwards || chatActivity.currentChat == null) return false
 
         val action = message.messageOwner.action
         return message.id > 0 && !message.scheduled && (action == null || action is TLRPC.TL_messageActionEmpty)
@@ -528,156 +526,5 @@ object CGMessageMenuInjector {
             icons.removeAt(i)
         }
     }
-
-    fun showMessageMenuItemsConfigurator(fragment: BaseFragment) {
-        val menuItems = listOf(
-            MenuItemConfig(
-                getString(R.string.SaveForNotifications),
-                R.drawable.msg_tone_add,
-                { CherrygramMessagesConfig.showSaveForNotifications },
-                { CherrygramMessagesConfig.showSaveForNotifications = !CherrygramMessagesConfig.showSaveForNotifications },
-                true
-            ),
-            MenuItemConfig(
-                getString(R.string.CP_GeminiAI_Header),
-                R.drawable.magic_stick_solar,
-                { CherrygramMessagesConfig.showGemini },
-                { CherrygramMessagesConfig.showGemini = !CherrygramMessagesConfig.showGemini },
-                true
-            ),
-            MenuItemConfig(
-                getString(R.string.OpenInExternalApp),
-                R.drawable.msg_openin,
-                { CherrygramMessagesConfig.openInExternalApp },
-                { CherrygramMessagesConfig.openInExternalApp = !CherrygramMessagesConfig.openInExternalApp }
-            ),
-            MenuItemConfig(
-                getString(R.string.Reply),
-                R.drawable.menu_reply,
-                { CherrygramMessagesConfig.showReply },
-                { CherrygramMessagesConfig.showReply = !CherrygramMessagesConfig.showReply }
-            ),
-            MenuItemConfig(
-                applyNewSpan(getString(R.string.CG_ReplyDirectly)),
-                R.drawable.msg_msgbubble3,
-                { CherrygramMessagesConfig.showReplyDirectly },
-                { CherrygramMessagesConfig.showReplyDirectly = !CherrygramMessagesConfig.showReplyDirectly }
-            ),
-            MenuItemConfig(
-                applyNewSpan(getString(R.string.CG_ReplyWithTimecode)),
-                R.drawable.menu_reply,
-                { CherrygramMessagesConfig.showReplyWithTimecode },
-                { CherrygramMessagesConfig.showReplyWithTimecode = !CherrygramMessagesConfig.showReplyWithTimecode }
-            ),
-            MenuItemConfig(
-                getString(R.string.SaveToGallery),
-                R.drawable.msg_gallery,
-                { CherrygramMessagesConfig.showSaveToGallery },
-                { CherrygramMessagesConfig.showSaveToGallery = !CherrygramMessagesConfig.showSaveToGallery }
-            ),
-            MenuItemConfig(
-                getString(R.string.CG_CopyPhoto),
-                R.drawable.msg_copy,
-                { CherrygramMessagesConfig.showCopyPhoto },
-                { CherrygramMessagesConfig.showCopyPhoto = !CherrygramMessagesConfig.showCopyPhoto }
-            ),
-            MenuItemConfig(
-                getString(R.string.CG_CopyPhotoAsSticker),
-                R.drawable.msg_copy,
-                { CherrygramMessagesConfig.showCopyPhotoAsSticker },
-                { CherrygramMessagesConfig.showCopyPhotoAsSticker = !CherrygramMessagesConfig.showCopyPhotoAsSticker }
-            ),
-            MenuItemConfig(
-                getString(R.string.SaveToDownloads),
-                R.drawable.msg_download,
-                { CherrygramMessagesConfig.showSaveToDownloads },
-                { CherrygramMessagesConfig.showSaveToDownloads = !CherrygramMessagesConfig.showSaveToDownloads }
-            ),
-            MenuItemConfig(
-                getString(R.string.ShareFile),
-                R.drawable.msg_shareout,
-                { CherrygramMessagesConfig.showShare },
-                { CherrygramMessagesConfig.showShare = !CherrygramMessagesConfig.showShare }
-            ),
-            MenuItemConfig(
-                getString(R.string.CG_ClearFromCache),
-                R.drawable.msg_clear,
-                { CherrygramMessagesConfig.showClearFromCache },
-                { CherrygramMessagesConfig.showClearFromCache = !CherrygramMessagesConfig.showClearFromCache }
-            ),
-            MenuItemConfig(
-                getString(R.string.Forward),
-                R.drawable.msg_forward,
-                { CherrygramMessagesConfig.showForward },
-                { CherrygramMessagesConfig.showForward = !CherrygramMessagesConfig.showForward }
-            ),
-            MenuItemConfig(
-                getString(R.string.Forward) + " " + getString(R.string.CG_Without_Authorship),
-                R.drawable.msg_forward,
-                { CherrygramMessagesConfig.showForwardWoAuthorship },
-                { CherrygramMessagesConfig.showForwardWoAuthorship = !CherrygramMessagesConfig.showForwardWoAuthorship }
-            ),
-            MenuItemConfig(
-                getString(R.string.AvatarPreviewSearchMessages),
-                R.drawable.msg_search,
-                { CherrygramMessagesConfig.showViewHistory },
-                { CherrygramMessagesConfig.showViewHistory = !CherrygramMessagesConfig.showViewHistory }
-            ),
-            MenuItemConfig(
-                getString(R.string.CG_ToSaved),
-                R.drawable.msg_saved,
-                { CherrygramMessagesConfig.showSaveMessage },
-                { CherrygramMessagesConfig.showSaveMessage = !CherrygramMessagesConfig.showSaveMessage }
-            ),
-            MenuItemConfig(
-                getString(R.string.ReportChat),
-                R.drawable.msg_report,
-                { CherrygramMessagesConfig.showReport },
-                { CherrygramMessagesConfig.showReport = !CherrygramMessagesConfig.showReport }
-            ),
-            MenuItemConfig(
-                "JSON",
-                R.drawable.icon_json_solar,
-                { CherrygramMessagesConfig.showJSON },
-                { CherrygramMessagesConfig.showJSON = !CherrygramMessagesConfig.showJSON }
-            )
-        )
-
-        val prefTitle = ArrayList<CharSequence>()
-        val prefIcon = ArrayList<Int>()
-        val prefCheck = ArrayList<Boolean>()
-        val prefDivider = ArrayList<Boolean>()
-        val clickListener = ArrayList<Runnable>()
-
-        for (item in menuItems) {
-            prefTitle.add(item.titleRes)
-            prefIcon.add(item.iconRes)
-            prefCheck.add(item.isChecked())
-            prefDivider.add(item.divider)
-            clickListener.add(Runnable { item.toggle() })
-        }
-
-        PopupHelper.showSwitchAlert(
-            getString(R.string.CP_MessageMenuItems),
-            fragment,
-            prefTitle,
-            prefIcon,
-            prefCheck,
-            null,
-            null,
-            prefDivider,
-            clickListener,
-            null
-        )
-
-    }
-
-    data class MenuItemConfig(
-        val titleRes: CharSequence,
-        val iconRes: Int,
-        val isChecked: () -> Boolean,
-        val toggle: () -> Unit,
-        val divider: Boolean = false
-    )
 
 }

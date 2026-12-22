@@ -58,8 +58,6 @@ import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
 
 public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
 
-    private final int cameraTypeSelectorRow = 0;
-
     private final int disableAttachCameraRow = 1;
     private final int cameraAspectRatioRow = 2;
 
@@ -82,7 +80,7 @@ public class CameraPreferencesEntry extends BaseCGPreferencesEntry {
     private final int cameraControlButtonsRow = 16;
 
     private final int outputResolutionRow = 17;
-    private final int newEncoderBitrateRow = 19;
+    private final int newEncoderBitrateRow = 18;
 
     private static final int[] NEW_ENCODER_BITRATES = {
             750_000,

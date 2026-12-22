@@ -297,43 +297,27 @@ class TelegramSettingsHelper(
     }
 
     fun injectAccounts(adapter: UniversalAdapter, items: MutableList<UItem>, accountNumbers: ArrayList<Int>, user: TLRPC.User?) {
-        items.add(UItem.asHeader(getString(R.string.SettingsAccounts)))
+        val otherAccounts = ArrayList(accountNumbers.filter { it != UserConfig.selectedAccount })
+        val addAccountItem = SettingsActivity.AccountsActionCell.Factory.of(1392, SettingsActivity.AccountsActionCell.TYPE_ADD, null, false)
 
-        val addAccountItem = SettingsActivity.SettingCell.Factory.of(
-            1392,
-            IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE_LIGHT.bottom,
-            R.drawable.filled_add_album,
-            getString(R.string.AddAccount)
-        )
+        if (otherAccounts.isEmpty()) {
+            items.add(UItem.asHeader(getString(R.string.SettingsAccounts)))
+            items.add(addAccountItem)
+        } else {
+            items.add(SettingsActivity.AccountsActionCell.Factory.of(1396, SettingsActivity.AccountsActionCell.TYPE_TOGGLE, ArrayList(accountNumbers), CherrygramAppearanceConfig.showAccounts))
 
-        /*val addAccountItem = UserInfoActivity.InfoCell.Factory.of(
-            1392,
-            R.drawable.outline_add_account,
-            getString(R.string.AddAccount),
-            null,
-            0
-        ).accent()*/
+            if (CherrygramAppearanceConfig.showAccounts) {
+                adapter.reorderSectionStart()
+                for (i in accountNumbers.indices) {
+                    items.add(SettingsActivity.AccountCell.Factory.of(accountNumbers[i]))
+                }
+                adapter.reorderSectionEnd()
 
-        if (accountNumbers.size >= 1) {
-            addAccountItem.`object` = Runnable {
-                CherrygramAppearanceConfig.showAccounts = !CherrygramAppearanceConfig.showAccounts
+                items.add(addAccountItem)
             }
         }
 
-        items.add(addAccountItem)
-
-        if (CherrygramAppearanceConfig.showAccounts/* && accountNumbers.isNotEmpty()*/) {
-            adapter.reorderSectionStart()
-            for (i in accountNumbers.indices) {
-                items.add(SettingsActivity.AccountCell.Factory.of(accountNumbers[i]))
-            }
-            adapter.reorderSectionEnd()
-
-            val space = SettingsHelper.asSpaceCG(dp(8f))
-            space.id = -1
-            space.transparent = true
-            items.add(space)
-        } else {
+        if (!CherrygramAppearanceConfig.showAccounts) {
             injectMyProfile(items, user)
         }
 
@@ -520,6 +504,10 @@ class TelegramSettingsHelper(
                 }
             }
             1395 -> CGChatMenuInjector.openArchivedChats(fragment)
+            1396 -> {
+                CherrygramAppearanceConfig.showAccounts = !CherrygramAppearanceConfig.showAccounts
+                listView.adapter.update(true)
+            }
         }
     }
 

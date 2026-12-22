@@ -53,7 +53,6 @@ public class ThemePreviewMessagesCell extends LinearLayout {
     public final static int TYPE_REACTIONS_DOUBLE_TAP = 2;
     public final static int TYPE_PEER_COLOR = 3;
     public final static int TYPE_GROUP_PEER_COLOR = 4;
-    public final static int TYPE_PEER_COLOR_CHERRY = 1390;
 
     private final Runnable invalidateRunnable = this::invalidate;
 
@@ -213,6 +212,23 @@ public class ThemePreviewMessagesCell extends LinearLayout {
             if (UserObject.getEmojiId(UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser()) == 0) {
                 message1.overrideLinkEmoji = Constants.CHERRY_EMOJI_ID;
             }
+
+            TLRPC.Message messageOut = new TLRPC.TL_message();
+            messageOut.message = LocaleController.getString(R.string.FontSizePreviewLine2);
+            messageOut.date = date - 60;
+            messageOut.dialog_id = 1;
+            messageOut.flags = 259;
+            messageOut.from_id = new TLRPC.TL_peerUser();
+            messageOut.from_id.user_id = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
+            messageOut.id = 1;
+            messageOut.media = new TLRPC.TL_messageMediaEmpty();
+            messageOut.out = true;
+            messageOut.peer_id = new TLRPC.TL_peerUser();
+            messageOut.peer_id.user_id = 0;
+
+            message2 = new MessageObject(UserConfig.selectedAccount, messageOut, true, false);
+            message2.resetLayout();
+            message2.eventId = 1;
         } else if (type == TYPE_REACTIONS_DOUBLE_TAP)  {
             TLRPC.Message message = new TLRPC.TL_message();
             message.message = LocaleController.getString(R.string.DoubleTapPreviewMessage);
@@ -234,6 +250,8 @@ public class ThemePreviewMessagesCell extends LinearLayout {
             message1.customAvatarDrawable = ContextCompat.getDrawable(context, R.drawable.dino_pic);
             message1.overrideLinkColor = 5;
             message1.overrideLinkEmoji = 0;
+        } else if (type == TYPE_CHERRY_MESSAGE_SIZE) {
+
         } else {
             TLRPC.Message message = new TLRPC.TL_message();
             if (type == 0) {
@@ -680,4 +698,12 @@ public class ThemePreviewMessagesCell extends LinearLayout {
         }
         return false;
     }
+
+    /** Cherrygram start */
+    public boolean cellTouches;
+
+    public final static int TYPE_PEER_COLOR_CHERRY = 1390;
+    public final static int TYPE_CHERRY_MESSAGE_SIZE = 1391;
+    /** Cherrygram finish */
+
 }

@@ -21,11 +21,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -48,6 +50,7 @@ import org.telegram.tgnet.tl.TL_account;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.SimpleActionBar;
 import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
@@ -60,11 +63,13 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.TypefaceSpan;
 import org.telegram.ui.PeerColorActivity;
 import org.telegram.ui.ProfileActivity;
+import org.telegram.ui.QrShare.QrShareActivity;
 import org.telegram.ui.Stories.ChannelBoostUtilities;
 import org.telegram.ui.Stories.recorder.HintView2;
 
 import java.util.ArrayList;
 
+import uz.unnarsx.cherrygram.chats.CGChatMenuInjector;
 import uz.unnarsx.cherrygram.core.CherrygramLogger;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.donates.BadgeHelper;
@@ -438,5 +443,14 @@ public class ProfileActivityHelper extends BaseController {
         }
     }
     /** Badges finish */
+
+    public void showQrMenu(ProfileActivity fragment, View anchor, int translateX, int translateY, long chatId, long userId, SimpleActionBar bar) {
+        CGChatMenuInjector.INSTANCE.showQrMenu(fragment, anchor, translateX, translateY, () -> {
+            Bundle args = new Bundle();
+            args.putLong("chat_id", chatId);
+            args.putLong("user_id", userId);
+            fragment.presentFragment(new QrShareActivity(args));
+        }, bar);
+    }
 
 }

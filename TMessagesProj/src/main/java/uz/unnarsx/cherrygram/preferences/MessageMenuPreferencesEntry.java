@@ -12,6 +12,7 @@
 
 package uz.unnarsx.cherrygram.preferences;
 
+import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
 import static uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.applyProSpan;
@@ -20,19 +21,25 @@ import android.os.Build;
 import android.view.View;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.BotWebViewVibrationEffect;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 
 import java.util.ArrayList;
 
-import uz.unnarsx.cherrygram.chats.CGMessageMenuInjector;
 import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.donates.DonatesManager;
 import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
+import uz.unnarsx.cherrygram.preferences.messagemenu.MessageMenuDemoBubbleView;
+import uz.unnarsx.cherrygram.preferences.messagemenu.MessageMenuDemoOverlay;
+import uz.unnarsx.cherrygram.preferences.messagemenu.MessageMenuItemsModel;
+import uz.unnarsx.cherrygram.preferences.messagemenu.MessageMenuPreviewCell;
+import uz.unnarsx.cherrygram.preferences.messagemenu.MessageMenuProBannerCell;
+import uz.unnarsx.cherrygram.preferences.messagemenu.MessageMenuProSheet;
 import uz.unnarsx.cherrygram.premium.PremiumLicense;
 
 public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
@@ -47,6 +54,17 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
     private final int messageMenuItemsRow = 7;
     private final int messageMenuItemsCompactViewRow = 8;
 
+    private final int previewRow = 9;
+    private final int proBannerRow = 10;
+
+    private static final String PRO_BANNER_SLUG = "howItWorks";
+
+    private MessageMenuPreviewCell previewCell;
+    private MessageMenuProBannerCell proBannerCell;
+    private MessageMenuDemoOverlay demoOverlay;
+    private boolean forceCompactOnce;
+    private boolean destroyed;
+
     @Override
     protected CharSequence getTitle() {
         FirebaseAnalyticsHelper.INSTANCE.trackEventWithEmptyBundle("message_menu_preferences_screen");
@@ -58,12 +76,70 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
         return DeeplinkHelper.DeepLinksRepo.CG_Message_Menu;
     }
 
+    private static boolean requireDonateIos() {
+        return !PremiumLicense.isFeatureUnlocked(PremiumLicense.FEATURE_IOS_MESSAGE_MENU);
+    }
+
+    private static boolean requireDonateCompact() {
+        return !DonatesManager.INSTANCE.checkAllDonatedAccounts() && !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        updateRows(false);
+    }
+
+    @Override
+    public boolean onBackPressed(boolean invoked) {
+        if (demoOverlay != null) {
+            if (invoked) demoOverlay.close();
+            return false;
+        }
+        return super.onBackPressed(invoked);
+    }
+
+    @Override
+    public void onFragmentDestroy() {
+        destroyed = true;
+        if (demoOverlay != null) {
+            demoOverlay.dismiss();
+            demoOverlay = null;
+        }
+        super.onFragmentDestroy();
+    }
+
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        boolean requireDonate = !PremiumLicense.isFeatureUnlocked(PremiumLicense.FEATURE_IOS_MESSAGE_MENU);
-        boolean requireDonate2 = !DonatesManager.INSTANCE.checkAllDonatedAccounts() && !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
+        boolean requireDonate = requireDonateIos();
+        boolean requireDonate2 = requireDonateCompact();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (previewCell == null) {
+                previewCell = new MessageMenuPreviewCell(getContext(), MessageMenuPreviewCell.MODE_TRIGGER, currentAccount, getResourceProvider());
+                previewCell.setDelegate((cell, bubble) -> openDemoMenu(bubble));
+            }
+            previewCell.setPreviewBadgeVisible(requireDonate);
+            previewCell.updateHint(false);
+            final UItem space = SettingsHelper.asSpaceCG(dp(8));
+            space.id = -1;
+            space.transparent = true;
+            items.add(space);
+            items.add(SettingsHelper.asCustomWithBackground(previewRow, previewCell, MessageMenuPreviewCell.TRIGGER_HEIGHT));
+
+            if (proBannerCell == null) {
+                proBannerCell = new MessageMenuProBannerCell(getContext(), getResourceProvider());
+                proBannerCell.setOnClickListener(v -> showProSheet(MessageMenuProSheet.PAGE_IOS));
+                proBannerCell.setOnLongClickListener(v -> {
+                    final int position = listView.findPositionByItemSlug(PRO_BANNER_SLUG);
+                    final UItem bannerItem = position >= 0 ? listView.adapter.getItem(position) : null;
+                    return bannerItem != null && handleItemLongClick(listView, bannerItem, v, position, 0, 0);
+                });
+            }
+            items.add(SettingsHelper.asCustomWithBackground(proBannerRow, proBannerCell, MessageMenuProBannerCell.HEIGHT)
+                    .slug(PRO_BANNER_SLUG));
+            items.add(UItem.asShadow(null));
+
             items.add(UItem.asHeader(getString(R.string.AP_Header_Appearance)));
             items.add(
                     SettingsHelper.asSwitchCG
@@ -121,8 +197,13 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
         }
 
         items.add(UItem.asHeader(getString(R.string.LocalMiscellaneousCache)));
-        items.add(UItem.asButton(messageMenuItemsRow, R.drawable.msg_list, getString(R.string.CP_MessageMenuItems))
-                .slug("menuItems")
+        items.add(UItem.asButton(
+                        messageMenuItemsRow,
+                        R.drawable.msg_list,
+                        getString(R.string.CP_MessageMenuItems),
+                        LocaleController.formatString(R.string.Of, MessageMenuItemsModel.countEnabled(), MessageMenuItemsModel.countAll())
+                )
+                .slug(DeeplinkHelper.DeepLinksRepo.CG_Message_Menu_Items)
         );
         items.add(
                 SettingsHelper.asSwitchCG
@@ -143,9 +224,9 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
         boolean requireDonate;
 
         if (item.id == messageMenuItemsCompactViewRow) {
-            requireDonate = !DonatesManager.INSTANCE.checkAllDonatedAccounts() && !DonatesManager.INSTANCE.checkAllDonatedAccountsForMarketplace();
+            requireDonate = requireDonateCompact();
         } else {
-            requireDonate = !PremiumLicense.isFeatureUnlocked(PremiumLicense.FEATURE_IOS_MESSAGE_MENU);
+            requireDonate = requireDonateIos();
         }
 
         var holder = listView.findViewHolderForAdapterPosition(position);
@@ -153,9 +234,11 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
             return;
         }
         if (requireDonate && item.id != messageMenuItemsRow) {
-            AndroidUtilities.shakeViewSpring(view);
-            BotWebViewVibrationEffect.APP_ERROR.vibrate();
-            showDonateBulletin();
+            if (item.id == messageMenuItemsCompactViewRow) {
+                showProSheet(MessageMenuProSheet.PAGE_COMPACT);
+            } else {
+                showProSheet(MessageMenuProSheet.PAGE_IOS);
+            }
             return;
         }
 
@@ -170,21 +253,76 @@ public class MessageMenuPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == openByLongPressRow) {
             CherrygramMessagesConfig.INSTANCE.setMsgMenuOpenByLongPress(!CherrygramMessagesConfig.INSTANCE.getMsgMenuOpenByLongPress());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getMsgMenuOpenByLongPress());
+            if (previewCell != null) previewCell.updateHint(true);
+        } else if (item.id == fixAnimationDurationRow) {
+            CherrygramMessagesConfig.INSTANCE.setFixMsgMenuAnimation(!CherrygramMessagesConfig.INSTANCE.getFixMsgMenuAnimation());
+            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getFixMsgMenuAnimation());
         } else if (item.id == showWholeAlbumRow) {
             CherrygramMessagesConfig.INSTANCE.setMsgMenuShowWholeAlbum(!CherrygramMessagesConfig.INSTANCE.getMsgMenuShowWholeAlbum());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getMsgMenuShowWholeAlbum());
         } else if (item.id == rememberKeyboardStateRow) {
             CherrygramMessagesConfig.INSTANCE.setRememberKeyboardState(!CherrygramMessagesConfig.INSTANCE.getRememberKeyboardState());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getRememberKeyboardState());
-        } else if (item.id == fixAnimationDurationRow) {
-            CherrygramMessagesConfig.INSTANCE.setFixMsgMenuAnimation(!CherrygramMessagesConfig.INSTANCE.getFixMsgMenuAnimation());
-            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getFixMsgMenuAnimation());
         } else if (item.id == messageMenuItemsRow) {
-            CGMessageMenuInjector.INSTANCE.showMessageMenuItemsConfigurator(this);
+            CherrygramPreferencesNavigator.INSTANCE.createMessageMenuItems(this);
         } else if (item.id == messageMenuItemsCompactViewRow) {
             CherrygramMessagesConfig.INSTANCE.setMsgMenuItemsCompactView(!CherrygramMessagesConfig.INSTANCE.getMsgMenuItemsCompactView());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getMsgMenuItemsCompactView());
         }
+    }
+
+    private void openDemoMenu(MessageMenuDemoBubbleView bubble) {
+        if (demoOverlay != null || getParentActivity() == null) {
+            resetBubbleScale(bubble);
+            return;
+        }
+        final boolean preview = requireDonateIos();
+        final MessageMenuDemoOverlay.Options options = new MessageMenuDemoOverlay.Options();
+        options.compact = forceCompactOnce || MessageMenuItemsModel.compactActive();
+        forceCompactOnce = false;
+        demoOverlay = MessageMenuDemoOverlay.show(getParentActivity(), currentAccount, bubble, options, getResourceProvider(), () -> {
+            demoOverlay = null;
+            if (destroyed) return;
+            if (preview) {
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.cg_star_reaction,
+                        getString(R.string.CP_MsgMenuPreview_LikeIt),
+                        getString(R.string.DP_Donate_ExclusiveDesc),
+                        getString(R.string.CP_MsgMenuPro_SupportShort),
+                        () -> CherrygramPreferencesNavigator.INSTANCE.createDonate(this, !getConnectionsManager().isTestBackend())
+                ).show();
+            }
+        });
+        if (demoOverlay == null) {
+            resetBubbleScale(bubble);
+        }
+    }
+
+    private static void resetBubbleScale(MessageMenuDemoBubbleView bubble) {
+        bubble.animate().scaleX(1f).scaleY(1f).setDuration(180).start();
+    }
+
+    private void showProSheet(int page) {
+        MessageMenuProSheet.show(this, page, previewCell == null ? null : this::tryFeature);
+    }
+
+    private void tryFeature(int page) {
+        if (previewCell == null || listView == null) return;
+        listView.smoothScrollToPosition(0);
+        AndroidUtilities.runOnUIThread(() -> {
+            if (previewCell == null || !previewCell.isAttachedToWindow()) return;
+            switch (page) {
+                case MessageMenuProSheet.PAGE_PRESS -> {
+                    previewCell.setForceLongPress(true);
+                    previewCell.bounce();
+                }
+                case MessageMenuProSheet.PAGE_COMPACT -> {
+                    forceCompactOnce = true;
+                    previewCell.open();
+                }
+                default -> previewCell.open();
+            }
+        }, 380);
     }
 
 }

@@ -41,6 +41,9 @@ object Constants {
     var CG_CHAT_URL = "https://t.me/CherrygramSupport"
 
     @JvmField
+    var CG_OWNER_USERNAME = "arsLan"
+
+    @JvmField
     var CG_OFFTOPIC_CHAT_USERNAME = "CherrygramOfftopic"
 
     @JvmField

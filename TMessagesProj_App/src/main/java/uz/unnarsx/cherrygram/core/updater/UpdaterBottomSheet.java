@@ -63,6 +63,7 @@ import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.ColoredImageSpan;
 import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.FormattedDateSpan;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.StickerImageView;
 import org.telegram.ui.Components.TranslateAlert2;
@@ -122,6 +123,7 @@ public class UpdaterBottomSheet extends BottomSheet {
     public UpdaterBottomSheet(BaseFragment fragment, Context context, Theme.ResourcesProvider resourcesProvider, boolean available, TLRPC.TL_help_appUpdate update) {
         super(context, false, resourcesProvider);
 
+        available = available && update != null;
         this.available = available;
         this.update = update;
 
@@ -421,7 +423,7 @@ public class UpdaterBottomSheet extends BottomSheet {
     }
 
     private TextView createChangelogTextView(ChangelogPart part) {
-        TextView changelogTextView = new TextViewEffects(getContext());
+        TextView changelogTextView = new TextViewEffects(getContext(), resourcesProvider);
         changelogTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
         changelogTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         changelogTextView.setMovementMethod(new AndroidUtilities.LinkMovementMethodMy());
@@ -434,7 +436,7 @@ public class UpdaterBottomSheet extends BottomSheet {
             SpannableStringBuilder builder = new SpannableStringBuilder(part.text);
             MessageObject.addEntitiesToText(builder, part.entities, false, true, false, false);
             MessageObject.replaceAnimatedEmoji(builder, part.entities, changelogTextView.getPaint().getFontMetricsInt());
-            changelogTextView.setText(builder);
+            changelogTextView.setText(FormattedDateSpan.applyFormatedDateEntities(builder));
         }
         return changelogTextView;
     }
@@ -714,7 +716,7 @@ public class UpdaterBottomSheet extends BottomSheet {
             return false;
         }, () -> {
             if (isForce) return;
-            AndroidUtilities.runOnUIThread(() -> UpdaterBottomSheet.showAlert(fragment, true, SharedConfig.pendingAppUpdate), 200);
+            AndroidUtilities.runOnUIThread(() -> UpdaterBottomSheet.showAlert(fragment, true, update), 200);
         });
     }
 

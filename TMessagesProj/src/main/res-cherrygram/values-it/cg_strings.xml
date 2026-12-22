@@ -13,9 +13,16 @@
     <string name="CG_RegistrationDateOlder">meno recente di %s</string>
     <string name="CG_RegistrationDateApproximately">circa %s</string>
     <string name="CG_RegistrationDateFailed">Impossibile ottenere la data di registrazione.</string>
+    <string name="CG_HiddenGifts">Regali nascosti</string>
+    <string name="CG_PrivacyAccept">Accetto l\'**Informativa sulla privacy di Cherrygram**</string>
+    <string name="CG_PrivacyNotAccepted">Accetta l\'Informativa sulla privacy di Cherrygram per continuare</string>
     <!--Sign in screen-->
     <string name="CG_QRLoginTitle">Login con codice QR</string>
     <string name="CG_QRLoginMessage">Scansiona il QR Code con un altro dispositivo per accedere.</string>
+    <string name="CG_OpenOfficialApp">Apri l\'app ufficiale</string>
+    <string name="CG_DidNotGetTheCode">Se non hai ricevuto il codice su un altro dispositivo o non hai effettuato l\'accesso a Telegram su un altro dispositivo, usa l\'app ufficiale di Telegram per ricevere il codice.\n\nTelegram ha **disattivato l\'accesso tramite SMS** nelle app di terze parti. Chi accede da app di terze parti può ricevere i codici di accesso solo tramite Telegram.\n\nNon possiamo aiutarti in questo. Se hai problemi con l\'accesso, contatta il supporto di Telegram.</string>
+    <string name="CG_ChangePhoneNumber">Telegram ha **disattivato la modifica del numero di telefono** nelle app di terze parti. Il numero può essere cambiato solo tramite Telegram.</string>
+    <string name="CG_AddAccountWarning">Usare 5 o più account contemporaneamente può causare instabilità, soprattutto sui dispositivi meno potenti (inclusi possibili crash all\'avvio).\n\nProcedi a tuo rischio. **Cherrygram non è responsabile** dell\'eventuale perdita di accesso ai tuoi account.</string>
     <!--Sign in screen-->
     <!--Last seen status-->
     <string name="CG_LastSeenNow">ultimo accesso ora</string>
@@ -38,6 +45,7 @@
     <string name="CG_FoldersTypeIconsTitles">Icone e titoli</string>
     <string name="CG_ChooseFolderIcon">Seleziona Icona</string>
     <string name="CP_NewTabs_NoCounter">Nascondi contatore in schede</string>
+    <string name="CP_IncludeMutedIn_FolderCounters">Includi le chat silenziate nei contatori</string>
     <string name="CG_SwipeToUnarchive">Scorri a sinistra per estrarre dall\'archivio</string>
     <!--Telegram Folders Settings-->
     <!--Telegram Passkeys Settings-->
@@ -84,6 +92,7 @@
     <string name="CG_SearchFilter_GIFs">GIF</string>
     <string name="CG_SearchFilter_Geolocation">Posizione</string>
     <string name="CG_SearchFilter_MyMentions">Le mie menzioni</string>
+    <string name="CG_Edify_Desc">Montaggio video automatico per Reels</string>
     <!--Search filter-->
     <!--Chats screen-->
     <!--Misc-->
@@ -105,9 +114,12 @@
     <string name="CG_CopyReportDetails">Copia dettagli report</string>
     <string name="CG_ReportDetailsCopied">Dettagli report copiati negli appunti.</string>
     <string name="CG_TranslationLanguage">Lingua di traduzione</string>
+    <string name="CG_ReplyDirectly">Rispondi in privato</string>
+    <string name="CG_ReplyWithTimecode">Rispondi con il minutaggio</string>
     <string name="CG_CopyPhoto">Copia Foto</string>
     <string name="CG_CopyPhotoAsSticker">Copia foto come sticker</string>
     <string name="CG_SendPhotoAsSticker">Invia come sticker</string>
+    <string name="CG_SendAsRoundVideo">Invia come videomessaggio</string>
     <string name="CG_EnableMotionPhotos">Abilita foto in movimento</string>
     <string name="CG_DisableMotionPhotos">Disabilita foto in movimento</string>
     <string name="CG_PhotoCopied">Foto copiata negli appunti.</string>
@@ -117,6 +129,8 @@
     <string name="CG_ExportSettings">Esporta impostazioni</string>
     <string name="CG_ImportSettings">Importa impostazioni</string>
     <string name="CG_ImportSettingsAlert">Vuoi sovrascrivere le impostazioni di Cherrygram\? Assicurati di importare solo impostazioni salvate da te o provenienti da fonti sicure, o l\'app potrebbe smettere di funzionare.</string>
+    <string name="CG_ResetSettings">Ripristina impostazioni</string>
+    <string name="CG_ResetSettingsAlert">Tutte le impostazioni di Cherrygram verranno ripristinate ai valori predefiniti. Questa azione non può essere annullata.</string>
     <string name="CG_OpenStickerPack">Tocca per salvare lo sticker</string>
     <string name="CG_OpenEmojiPack">Tocca per salvare l\'emoji</string>
     <string name="CG_ReplyContainsEmojiPack">Questa risposta contiene le emoji **%s**</string>
@@ -135,6 +149,8 @@
     <string name="CG_WifiDisabled">Il Wi-Fi è disabilitato.</string>
     <string name="CG_AreYouSureToLogin">Vuoi davvero accedere a questo account su un altro dispositivo?</string>
     <string name="CG_CreateQR">Crea QR code</string>
+    <string name="CG_LowMemoryWarning">Memoria insufficiente</string>
+    <string name="CG_LowMemoryWarning_Desc">L\'app sta esaurendo la memoria. Riavviala per garantire un funzionamento stabile.</string>
     <!--Misc-->
     <!--Telegram screens-->
     <!--Cherrygram screens-->
@@ -143,14 +159,19 @@
     <string name="CGP_Header_About">Informazioni Su Cherrygram</string>
     <string name="CGP_Header_About_Desc">Aggiornamenti, codice sorgente e altro</string>
     <string name="CGP_ToChannel">Canale ufficiale</string>
+    <string name="CGP_ToBetaChannel">Versioni beta</string>
     <string name="CGP_ToChat">Chat ufficiale</string>
+    <string name="CGP_ToOfftopicChat">Chat off-topic</string>
+    <string name="CGP_About_Project">Progetto</string>
+    <string name="CGP_About_Website">Sito web</string>
+    <string name="CGP_About_Credits">Basato su Telegram per Android. Grazie agli autori dei fork il cui codice è usato in Cherrygram.</string>
     <string name="CGP_Source">Codice sorgente</string>
     <string name="CGP_Crowdin">Contribuisci alla traduzione</string>
     <string name="CGP_General_Desc">Impostazioni principali e funzionalità non correlate a sezioni specifiche</string>
     <string name="CGP_Appearance_Desc">Aspetto dell\'app e personalizzazione dell\'interfaccia</string>
     <string name="CGP_Folders_Desc">Aspetto delle cartelle, layout, barra delle cartelle in basso</string>
     <string name="CGP_BottomTabs_Desc">Personalizza, organizza e riordina le schede in basso (schermata principale)</string>
-    <string name="CGP_MessagesProfiles_Desc">Visualizzazione di emoji Premium, informazioni ID/DC ed elementi extra di profilo/messaggio</string>
+    <string name="CGP_MessagesProfiles_Desc">Visualizzazione di emoji Premium, informazioni ID/DC ed elementi extra del profilo</string>
     <string name="CGP_Chats_Desc">Impostazioni interfaccia chat e messaggi</string>
     <string name="CGP_Messages_Desc">Impostazioni messaggi, menu azione, aspetto e interazioni</string>
     <string name="CGP_MessagesFilter_Desc">Filtro messaggi e protezione spam</string>
@@ -163,14 +184,23 @@
     <!--Cherrygram Preferences-->
     <!--General Preferences-->
     <string name="AP_Header_General">Generale</string>
+    <string name="CG_IgnoreMentions">Ignora menzioni</string>
+    <string name="CG_IgnoreMentionsDesc">Disattiva le notifiche per menzioni e risposte nelle chat selezionate e nasconde i badge delle menzioni sia nell\'elenco delle chat sia nelle conversazioni.</string>
+    <string name="CG_IgnoreMentionsIgnoredChats">Chat ignorate</string>
+    <string name="CG_IgnoreMentionsAutoRead">Leggi automaticamente all\'apertura</string>
+    <string name="CG_IgnoreMentionsAutoReadDesc">Segna automaticamente le menzioni come lette quando apri la chat.</string>
+    <string name="CG_IgnoreMentions_Destination_Sure">verrà ignorato</string>
     <string name="CG_ResidentNotification">Mostra una notifica persistente</string>
     <!--General Preferences-->
     <!--Appearance Preferences-->
     <string name="AP_Header_Appearance">Aspetto</string>
     <string name="AP_Header">Header</string>
+    <string name="AP_IconBasedSplash">Schermata iniziale abbinata all\'icona</string>
+    <string name="AP_IconBasedSplash_Desc">La schermata iniziale si abbinerà all\'icona dell\'app selezionata. Le modifiche si applicano al prossimo avvio. Disponibile su Android 13 e versioni successive.</string>
     <string name="AP_IconReplacements">Pacchetto di icone</string>
     <string name="AP_Old_Notification_Icon">Icona di notifica predefinita (Telegram)</string>
     <string name="AP_Tablet_Mode">Modalità tablet</string>
+    <string name="AP_ChangeIcon_Cherry_Snowfall">Nevicata</string>
     <string name="AP_ChangeIcon_Dark">Scuro</string>
     <string name="AP_ChangeIcon_White">Bianco</string>
     <string name="AP_ChangeIcon_Laguna">Laguna</string>
@@ -178,17 +208,25 @@
     <string name="AP_ChangeIcon_Lavanda">Lavanda</string>
     <string name="AP_ChangeIcon_Sunset">Tramonto</string>
     <string name="AP_ChangeIcon_Sunrise">Alba</string>
+    <string name="AP_ChangeIcon_Palms">Palme</string>
+    <string name="AP_AppIcon_Hint">Tocca un\'icona per l\'anteprima. L\'icona cambia solo dopo aver toccato \"Applica\".</string>
+    <string name="AP_AppIcon_Current_Desc">Questa icona è già in uso.</string>
     <string name="AP_IconReplacement_Solar">Icone solari di @Design480</string>
     <string name="AP_OneUI_Switch_Style">Stile Switch OneUI</string>
     <string name="AP_SystemEmoji">Emoji di sistema</string>
     <string name="AP_ShowPencilIcon">Icona della matita per i messaggi modificati</string>
+    <string name="CP_StrokeOnViews">Effetti di riflesso</string>
+    <string name="AP_StrokeOnViews_Type">Tipo</string>
+    <string name="AP_StrokeOnViews_Stroke">Contorno pieno</string>
     <string name="AP_CenterTitle">Centra il titolo</string>
+    <string name="AP_CenterTitle_AdaptiveWidth">Larghezza adattiva della bolla</string>
     <string name="AP_HideSearchBar">Nascondi la barra di ricerca nelle chat</string>
     <string name="AP_DisableDividers">Disabilita divisori</string>
+    <string name="AP_IOSSections">Sezioni in stile iOS</string>
     <string name="AP_SystemFonts">Font di sistema</string>
     <string name="CP_Snowflakes_Header">Fiocchi di neve</string>
-    <string name="CP_ProfileReplyBackground">Messaggi e profili</string>
     <string name="CP_CustomizeProfile">Personalizza il profilo</string>
+    <string name="CP_ProfileHidePhoneNumbers">Nascondi numeri di telefono</string>
     <string name="CP_ProfileChannelPreview">Canale personale</string>
     <string name="CP_ProfileBirthDatePreview">Data di nascita</string>
     <string name="CP_ProfileBusinessPreview">Orario di apertura e luogo</string>
@@ -198,6 +236,11 @@
     <string name="CP_ReplyBackground">Sfondo nelle risposte</string>
     <string name="CP_ReplyCustomColors">Colori personalizzati nelle risposte e nelle anteprime dei link</string>
     <string name="CP_ReplyBackgroundEmoji">Emoji nelle risposte e nelle anteprime dei link</string>
+    <string name="CG_NewProfileDesign">Nuovo design del profilo</string>
+    <string name="CG_NewProfileDesign_Desc">Il colore del profilo riempie l\'intero schermo, e schede, testo e icone si adattano a esso.</string>
+    <string name="CP_RoundProfileActions">Pulsanti del profilo rotondi</string>
+    <string name="CP_RoundProfileActions_Desc">Mostra i pulsanti sotto il nome come cerchi con un\'etichetta sotto, come su iOS.</string>
+    <string name="CP_SharedMediaTabs_Header">Disposizione delle schede dei media</string>
     <string name="CP_HideStories">Nascondi storie</string>
     <string name="CP_HideStories_Desc">Disattiva completamente la funzionalità delle storie.</string>
     <string name="CP_ArchiveStories">Archivia storie</string>
@@ -239,6 +282,8 @@
     <!--Chats Preferences-->
     <string name="CP_AutoQuoteReplies">Risposte con citazione</string>
     <string name="CP_AutoQuoteReplies_Desc">Cita sempre l\'intero messaggio nelle risposte.</string>
+    <string name="CP_WideMessagesLayout">Layout dei messaggi largo</string>
+    <string name="CP_WideMessagesLayout_Desc">Allarga le bolle dei messaggi nei canali. Finché questa opzione è attiva, il pulsante Direct Share sarà nascosto accanto ai messaggi larghi.</string>
     <string name="CP_TimeOnStick">Nascondi orario su sticker in chat</string>
     <string name="CP_ChatMenuShortcuts">Scorciatoie del menu Chat</string>
     <string name="CP_AdminActions">Scorciatoie per amministratori</string>
@@ -248,11 +293,36 @@
     <string name="CP_BlurMessageMenu_Desc">Applica una sfocatura allo sfondo e mostra il menu in sovrapposizione, come su Telegram per iOS.</string>
     <string name="CP_MessageMenuNativeBlur">Sfocatura nativa</string>
     <string name="CP_MessageMenuNativeBlur_Desc">Lo sfondo del menu userà la sfocatura nativa di Android, con un impatto minimo sulle prestazioni.</string>
+    <string name="CG_MsgMenuOpenByLongPress">Apri il menu con pressione prolungata</string>
+    <string name="CG_MsgMenuOpenByLongPress_Desc">Come su iOS: tieni premuto un messaggio per aprirne il menu</string>
+    <string name="CG_MsgMenuShowWholeAlbum">Mostra l\'intero album</string>
+    <string name="CG_MsgMenuShowWholeAlbum_Desc">Premendo una foto, un video o un file di un album, nel menu si apre l\'intero album invece di un singolo messaggio.</string>
+    <string name="CP_RememberKeyboardState">Ricorda lo stato della tastiera</string>
     <string name="CP_MessageMenuCompactLayout">Layout compatto del menu</string>
     <string name="CP_MessageMenuCompactLayout_Desc">Visualizza le azioni principali in un layout compatto in fondo al menu.</string>
     <string name="CP_MessageMenuCompactLayout_Dot">Un punto accanto al pulsante indica che prevede un\'azione a pressione prolungata.</string>
+    <string name="CP_MsgMenuPreview_Message">Ciao! Ecco come appare il menu dei messaggi 👋</string>
+    <string name="CP_MsgMenuPreview_ItemsMessage">Ecco come apparirà il tuo menu</string>
+    <string name="CP_MsgMenuPreview_Tap">Tocca il messaggio per aprire il menu</string>
+    <string name="CP_MsgMenuPreview_Hold">Tieni premuto il messaggio per aprire il menu</string>
+    <string name="CP_MsgMenuPreview_LikeIt">Ti piace?</string>
+    <string name="CP_MsgMenuPro_Banner">Come funziona</string>
+    <string name="CP_MsgMenuPro_BannerDesc">Menu in stile iOS, apertura tenendo premuto, vista compatta</string>
+    <string name="CP_MsgMenuPro_BannerAction">Guarda</string>
+    <string name="CP_MsgMenuPro_IosDesc">La chat si sfoca, il messaggio sale al centro e le reazioni compaiono sopra, proprio come Telegram su iOS.</string>
+    <string name="CP_MsgMenuPro_PressTitle">Apri con un tocco o tenendo premuto</string>
+    <string name="CP_MsgMenuPro_PressDesc">Apri il menu con un tocco oppure tieni premuto il messaggio e scorri fino a un\'azione senza sollevare il dito.</string>
+    <string name="CP_MsgMenuPro_CompactDesc">Le azioni principali diventano una fila di icone in fondo al menu. Tieni premuta un\'icona con il punto per una seconda azione.</string>
+    <string name="CP_MsgMenuPro_SceneMessage">Ci vediamo stasera? 🍒</string>
+    <string name="CP_MsgMenuPro_Try">Prova su un messaggio</string>
+    <string name="CP_MsgMenuPro_Support">Sostieni il progetto</string>
+    <string name="CP_MsgMenuPro_SupportShort">Sostieni</string>
+    <string name="CP_MsgMenuItems_PreviewHint">Le modifiche appaiono subito nell\'anteprima.</string>
+    <string name="CP_MsgMenuItems_CompactHint">Il menu compatto è attivo: \"Rispondi\", \"Copia\", \"Inoltra\" e JSON sono mostrati come icone in fondo al menu.</string>
+    <string name="CP_MsgMenuItems_ResetDone">Gli elementi del menu sono stati ripristinati</string>
     <string name="CP_UnreadBadgeOnBackButton">Mostra contatore chat non lette</string>
     <string name="CP_UnreadBadgeOnBackButton_Desc">Abilita il contatore delle chat non lette sul pulsante indietro nella chat aperta</string>
+    <string name="CP_UnreadBadgeOnBackButton_IOS">Contatore in stile iOS</string>
     <string name="CP_Slider_RecentEmojisAndStickers">Contatore delle emoji e degli sticker recenti</string>
     <string name="CP_DeleteForAll">Usa \"Elimina per tutti\" per impostazione predefinita</string>
     <string name="CP_DeleteForAll_Desc">La casella di controllo verrà selezionata automaticamente durante l\'eliminazione dei messaggi.</string>
@@ -263,6 +333,11 @@
     <string name="CG_MsgSlideAction">Azione allo scorrimento sul messaggio</string>
     <string name="CP_DisableSwipeToNext">Disabilita la transizione al prossimo canale</string>
     <string name="CP_DisableSwipeToNext_Desc">Disabilita il passaggio al canale successivo quando si scorre su qualsiasi canale</string>
+    <string name="CP_BottomBar">Barra inferiore</string>
+    <string name="CP_iOSMessageInputField">Campo di inserimento in stile iOS</string>
+    <string name="CP_iOSMessageInputField_Desc">Sposta l\'icona degli allegati a sinistra e divide i pulsanti in bolle separate.</string>
+    <string name="CP_OldChannelBottomBar">Vecchia barra inferiore nei canali</string>
+    <string name="CP_OldChannelBottomBar_Desc">Pulsante \"Unisciti\" / \"Silenzia\" al posto del menu Notizie. \"Aggiungi alle Notizie\" e \"Rimuovi dalle Notizie\" saranno nel menu ⋮ della chat</string>
     <string name="CP_HideMuteUnmuteButton">Nascondi il tasto inferiore dei canali</string>
     <string name="CP_HideKbdOnScroll">Intensità dello scorrimento per nascondere la tastiera</string>
     <string name="CP_HideSendAsChannel">Nascondi \"Invia come canale\"</string>
@@ -286,8 +361,22 @@
     <string name="CP_GeminiAI_ExtractText">Estrai testo dalle immagini (OCR)</string>
     <string name="CP_GeminiAI_Summarize">Riassumi</string>
     <string name="CP_GeminiAI_VoiceTranscriptionProvider">Provider di trascrizione vocale</string>
+    <string name="CP_GeminiAI_Proxy_Mode">Modalità proxy</string>
+    <string name="CP_GeminiAI_Proxy_Telegram">Proxy di Telegram</string>
+    <string name="CP_GeminiAI_Proxy_Custom">Proxy personalizzato</string>
+    <string name="CP_GeminiAI_Proxy_Type">Tipo di proxy</string>
+    <string name="CP_GeminiAI_Proxy_Desc">Si applica a tutte le richieste a Gemini. Il proxy di Telegram viene usato solo se è attivo ed è un proxy SOCKS5. I proxy MTProto non possono trasportare queste richieste.</string>
+    <string name="CP_GeminiAI_Base_URL">URL di base</string>
+    <string name="CP_GeminiAI_Base_URL_Desc">Indirizzo di un mirror o reverse proxy usato al posto di generativelanguage.googleapis.com. Lascia vuoto per usare quello ufficiale.</string>
     <string name="CP_Header_Record">Audio / video</string>
     <string name="CP_Messages_Size">Dimensioni delle \'bolle\' dei messaggi</string>
+    <string name="CP_MessageBubbles">Aspetto dei messaggi</string>
+    <string name="CP_BubbleTail">Coda della bolla</string>
+    <string name="CP_BubbleStroke">Contorno</string>
+    <string name="CP_BubbleStroke_Desc">Disegna un contorno intorno alle bolle dei messaggi</string>
+    <string name="CP_BubbleStroke_Info">In modalità \"Auto\" il colore del contorno segue il colore delle bolle del tema attuale.</string>
+    <string name="CP_BubbleStrokeColorIn">Colore del contorno in arrivo</string>
+    <string name="CP_BubbleStrokeColorOut">Colore del contorno in uscita</string>
     <string name="CP_Message_Filtering">Filtro messaggi</string>
     <string name="CP_Message_Filtering_Filter">Abilita il filtro</string>
     <string name="CP_Message_Filtering_Filter_Desc">Se il filtro è attivo, ogni messaggio contenente una delle parole indicate è nascosto sotto un effetto spoiler.</string>
@@ -306,6 +395,11 @@
     <string name="CP_Message_Filtering_Exclusions">Esclusioni</string>
     <string name="CP_Message_Filtering_Exclude_Destination">per aggiornare le esclusioni</string>
     <string name="CP_Message_Filtering_Exclude_Sure">saranno escluse</string>
+    <string name="CP_Message_Filtering_Exclusions_Users">Escludi utenti</string>
+    <string name="CP_Message_Filtering_Exclusions_Bots">Escludi bot</string>
+    <string name="CP_Message_Filtering_Exclusions_Groups">Escludi gruppi</string>
+    <string name="CP_Message_Filtering_Exclusions_Channels">Escludi canali</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">Cherrygram **non filtrerà** i messaggi nelle chat selezionate.</string>
     <string name="CP_Message_Filtering_Entities">Filtro link</string>
     <string name="CP_Message_Filtering_EntitiesDesc">Estende il filtro ai collegamenti contenuti nei messaggi.
         Se il link contiene una corrispondenza, l\'intero messaggio sarà nascosto sotto spoiler, anche se la parola chiave non appare nel testo visibile.
@@ -313,6 +407,11 @@
     </string>
     <string name="CP_Message_Filtering_FilterBlocked">Filtra messaggi da utenti bloccati</string>
     <string name="CP_Message_Filtering_FilterBlockedDesc">I messaggi inviati o inoltrati dagli utenti bloccati saranno automaticamente filtrati.</string>
+    <string name="CP_Message_Filtering_Shadowban">Shadowban</string>
+    <string name="CP_Message_Filtering_Shadowban_Add">Metti in shadowban</string>
+    <string name="CP_Message_Filtering_Shadowban_Remove">Rimuovi dallo shadowban</string>
+    <string name="CP_Message_Filtering_Shadowban_Added">**%1$s** è stato messo in shadowban</string>
+    <string name="CP_Message_Filtering_Shadowban_Removed">**%1$s** è stato rimosso dallo shadowban</string>
     <string name="CP_Message_Filtering_FullyHide">Nascondi messaggi</string>
     <string name="CP_Message_Filtering_FullyHide_Desc">Nascondi completamente i messaggi filtrati invece di nascondere il testo sotto un effetto spoiler.</string>
     <string name="CP_Message_Filtering_HideAll">Intero messaggio sotto spoiler</string>
@@ -321,14 +420,21 @@
     <string name="CP_Message_Filtering_Collapse_Desc">I messaggi con parole filtrate sono minimizzati/compressi (si espandono al tocco).</string>
     <string name="CP_Message_Filtering_Transparent">Messaggi trasparenti</string>
     <string name="CP_Message_Filtering_Transparent_Desc">I messaggi filtrati diventano (semi)trasparenti per essere facilmente riconosciuti a colpo d\'occhio.</string>
-    <string name="CP_Slider_MediaAmplifier">Foto e video</string>
-    <string name="CP_Slider_MediaAmplifier_Hint">Non funziona con gli album (foto/video raggruppati)</string>
     <string name="CP_LargeVoiceMessages">Lunghezza adattiva dei messaggi audio</string>
     <string name="CP_LargeVoiceMessages_Desc">La misura della \'bolla\' del messaggio audio sarà proporzionata alla sua durata (si imposta automaticamente in base alla larghezza dello schermo).</string>
+    <string name="CP_RecordMultiMic">Registrazione multi-microfono</string>
+    <string name="CP_RecordMultiMic_Desc">Registra l\'audio contemporaneamente da tutti i microfoni del dispositivo per una ripresa della voce più spaziale e dettagliata</string>
+    <string name="CP_RecordInStereo">Registrazione stereo</string>
+    <string name="CP_MuteSystemSounds">Silenzia i suoni di sistema</string>
+    <string name="CP_MuteSystemSounds_Desc">Silenzia i suoni delle notifiche e le suonerie durante la registrazione</string>
+    <string name="CP_RecordInStereo_Desc">Trasmette la tua voce in stereo. \n\n**Nota:** se chi ascolta usa un solo auricolare o il vivavoce, potrebbe sentirti a basso volume o con interruzioni</string>
+    <string name="CP_VoiceMessagesAutoPlay">Riproduzione automatica dei messaggi vocali</string>
     <string name="CP_PlayVideo">Riproduci video alla pressione dei tasti volume</string>
     <string name="CP_PlayVideo_Desc">Quando si preme il pulsante volume, qualsiasi video sullo schermo in chat verrà riprodotto</string>
     <string name="CP_AutoPauseVideo">Pausa automatica video</string>
     <string name="CP_AutoPauseVideo_Desc">Quando si blocca lo schermo o si riproduce in background</string>
+    <string name="CP_MaxVideoQuality">Qualità video massima</string>
+    <string name="CP_MaxVideoQuality_Desc">Riproduci sempre i video nella qualità più alta disponibile invece di \"Auto\"</string>
     <string name="CP_DisableVibration">Disabilita vibrazione</string>
     <string name="CP_OpenLinksInIV">Apri link nella vista istantanea</string>
     <string name="CP_VideoSeekDuration">Doppio tap per avanzamento video (secondi)</string>
@@ -351,7 +457,20 @@
     <string name="CP_ContinuousAutofocus">Messa a fuoco automatica continua</string>
     <string name="CP_NoiseReduction">Riduzione rumore</string>
     <string name="CP_FaceDetection">Rilevamento volto</string>
+    <string name="CP_BokehEffect">Effetto bokeh</string>
     <string name="CP_CameraQuality">Qualità della fotocamera</string>
+    <string name="CP_CameraInfo">Funzionalità della fotocamera</string>
+    <string name="CP_CameraInfo_Desc">Ciò che il telefono dichiara sulle proprie fotocamere. Non è una garanzia che ogni combinazione possa registrare.</string>
+    <string name="CP_CameraInfo_Back">Fotocamera posteriore</string>
+    <string name="CP_CameraInfo_Front">Fotocamera anteriore</string>
+    <string name="CP_CameraInfo_External">Fotocamera esterna</string>
+    <string name="CP_CameraInfo_Flash">Flash</string>
+    <string name="CP_CameraInfo_Zoom">Zoom</string>
+    <string name="CP_CameraInfo_FocalLength">Lunghezza focale</string>
+    <string name="CP_CameraInfo_Lenses">Obiettivi fisici</string>
+    <string name="CP_CameraInfo_Sizes">Risoluzioni e FPS max</string>
+    <string name="CP_CameraInfo_DeclaredFps">FPS dichiarati</string>
+    <string name="CP_CameraInfo_FpsNote">Gli FPS max sono la velocità del flusso stesso. * indica che è superiore agli FPS dichiarati. Alcuni telefoni registrano a 60 FPS anche se non lo dichiarano, quindi prova.</string>
     <string name="CP_CameraAspectRatio">Rapporto proporzioni fotocamera</string>
     <string name="CP_CenterCameraControlButtons">Pulsanti del centro di controllo</string>
     <string name="CP_CenterCameraControlButtons_Desc">Centra i tasti fotocamera e torcia.</string>
@@ -368,6 +487,7 @@
     <string name="CP_Brightness">Luminosità</string>
     <string name="CP_Flash_Hint">Tieni premuto il pulsante flash per regolare il colore e la luminosità del flash.</string>
     <string name="CP_Flash_Hint_Rear">Tieni premuto il pulsante flash per regolare la luminosità del flash.</string>
+    <string name="CP_Zoom_Hint">Trascina il dito lungo la scala per espandere il cursore completo dello zoom.</string>
     <!--Camera Preferences-->
     <!--Experimental Preferences-->
     <string name="EP_Category_Experimental">Sperimentale</string>
@@ -393,6 +513,8 @@
     <string name="SP_LockedChats_Lock_Destination_Sure">sarà bloccato</string>
     <string name="SP_HideArchive">Nascondi l\'archivio</string>
     <string name="SP_HideArchive_Desc">L\'archivio non sarà visibile (apparirà come canale Cherrygram). \nPotrai raggiungerlo dalla voce di menu del cassetto di sinistra (☰) o toccando a lungo il pulsante di ricerca.</string>
+    <string name="CG_AccSwipeForArchive">Scorri in basso per il canale</string>
+    <string name="CG_AccReleaseForArchive">Rilascia per il canale</string>
     <string name="SP_AskPin">Richiedi la password</string>
     <string name="SP_DoNotAskPin">Non richiedere la password</string>
     <string name="SP_AskPinBeforeDelete">Autenticazione biometrica per eliminare le chat</string>
@@ -449,10 +571,19 @@
     \nAiuta a promuovere l\'app e a supportare il progetto: lo apprezziamo tantissimo! ❤️</string>
     <string name="DP_Donate_Method_Int">Sistemi di pagamento internazionali</string>
     <string name="DP_Donate_Method_Rus">Per i cittadini della Federazione Russa</string>
+    <string name="DP_Donate_Method_Rus_Hint">Usa i trasferimenti verso l\'Uzbekistan nell\'app della tua banca. Se usi Sberbank, scrivi prima a **@arsLan**.</string>
     <string name="DP_Donate_Method_Uzb">Per i cittadini dell\'Uzbekistan</string>
     <string name="DP_Donate_Method_Surname">Puoi contattare **@arsLan** se la piattaforma di pagamento richiede i dati del destinatario.</string>
     <string name="DP_Donate_Exclusive">In esclusiva per i sostenitori</string>
     <string name="DP_Donate_ExclusiveDesc">Supporta il progetto per sbloccare tutte le funzionalità.</string>
+    <string name="AS_Header">Supporto alternativo</string>
+    <string name="AS_ZeroCost">Supporto a costo zero</string>
+    <string name="AS_UsefulServices">Servizi utili</string>
+    <string name="AS_DigitalGoods">Prodotti digitali</string>
+    <string name="CG_AccRestricted_Title">Account bloccato</string>
+    <string name="CG_AccRestricted_Text">L\'accesso a Cherrygram è stato limitato per questo account a causa di una violazione dei **Termini di utilizzo**.</string>
+    <string name="CG_AccRestricted_Appeal">Se pensi che sia un errore, scrivi allo sviluppatore da un\'altra app di Telegram (Telegram ufficiale, Telegram X, ecc.) e indica l\'ID del tuo account.</string>
+    <string name="CG_AccRestricted_Hint">Si aprirà un\'altra app di Telegram. Il tuo ID verrà copiato automaticamente.</string>
     <!--Donations-->
     <!--Cherrygram screens-->
 </resources>
