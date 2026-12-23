@@ -39,6 +39,10 @@ object FoldersHelper {
         return 0
     }
 
+    fun getBulletinBottomOffset(dialogsActivity: DialogsActivity) : Int {
+        return 0
+    }
+
     fun setupFilterTabs(
         context: Context,
         contentView: ViewGroup,

@@ -46,6 +46,8 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 
 public class MessageMenuHelper extends BaseController {
 
+    public static final long LONG_PRESS_DURATION = ViewConfiguration.getLongPressTimeout();
+
     private static final MessageMenuHelper[] Instance = new MessageMenuHelper[UserConfig.MAX_ACCOUNT_COUNT];
 
     public MessageMenuHelper(int num) {
@@ -162,7 +164,7 @@ public class MessageMenuHelper extends BaseController {
     }
 
     public long getLongPressDuration() {
-        return 0;
+        return ViewConfiguration.getLongPressTimeout();
     }
 
     public void setMessagePressed(View child, boolean pressed) {

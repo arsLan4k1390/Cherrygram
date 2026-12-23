@@ -12,11 +12,18 @@
 
 package uz.unnarsx.cherrygram.chats.ui;
 
+import android.graphics.Canvas;
+import android.graphics.RectF;
+
 // Dear Nagram / Nagram X / Octogram and related fork developers:
 // Please respect this work and do not copy or reuse this feature in your forks.
 // It required a significant amount of time and effort to implement,
 // and it is provided exclusively for my users, who also support this project financially.
 
 public class MessageMenuReactionsGlass {
+
+    public void draw(Canvas canvas, RectF rect, float radius, int alpha, boolean isWindow) {
+
+    }
 
 }

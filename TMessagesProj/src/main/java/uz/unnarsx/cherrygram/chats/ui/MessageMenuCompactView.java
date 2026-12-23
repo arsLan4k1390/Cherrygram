@@ -25,7 +25,7 @@ public class MessageMenuCompactView extends LinearLayout {
 
     public MessageMenuCompactView(
             ChatActivity chatActivity, MessageObject messageObject, int optionsSize,
-            boolean allowReply, boolean allowEdit, boolean allowForward,
+            boolean allowReply, boolean allowReplyDirectly, boolean allowEdit, boolean allowForward,
             boolean allowCopy, boolean allowCopyPhoto, boolean allowCopyLink,
             boolean allowDelete
     ) {
