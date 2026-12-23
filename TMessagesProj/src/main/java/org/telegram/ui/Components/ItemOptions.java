@@ -103,16 +103,19 @@ import uz.unnarsx.cherrygram.donates.BadgeHelper;
 public class ItemOptions {
 
     public static ItemOptions makeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView) {
-        return new ItemOptions(fragment, scrimView, false, true, false);
+        return new ItemOptions(fragment, null, scrimView, false, true, false);
     }
     public static ItemOptions makeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView, boolean swipeback) {
-        return new ItemOptions(fragment, scrimView, swipeback, true, false);
+        return new ItemOptions(fragment, null, scrimView, swipeback, true, false);
     }
     public static ItemOptions makeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView, boolean swipeback, boolean withoutScrollView) {
-        return new ItemOptions(fragment, scrimView, swipeback, !withoutScrollView, false);
+        return new ItemOptions(fragment, null, scrimView, swipeback, !withoutScrollView, false);
     }
     public static ItemOptions makeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView, boolean swipeback, boolean withoutScrollView, boolean shownFromBottom) {
-        return new ItemOptions(fragment, scrimView, swipeback, !withoutScrollView, shownFromBottom);
+        return new ItemOptions(fragment, null, scrimView, swipeback, !withoutScrollView, shownFromBottom);
+    }
+    public static ItemOptions makeOptions(@NonNull BaseFragment fragment, @Nullable Theme.ResourcesProvider resourcesProvider, @NonNull View scrimView) {
+        return new ItemOptions(fragment, resourcesProvider, scrimView, false, true, false);
     }
 
     public static ItemOptions makeOptions(@NonNull ViewGroup container, @NonNull View scrimView) {
@@ -289,7 +292,7 @@ public class ItemOptions {
         return fragment;
     }
 
-    private ItemOptions(BaseFragment fragment, View scrimView, boolean swipeback, boolean useScrollView, boolean shownFromBottom) {
+    private ItemOptions(BaseFragment fragment, Theme.ResourcesProvider resourcesProvider, View scrimView, boolean swipeback, boolean useScrollView, boolean shownFromBottom) {
         if (fragment == null || fragment.getContext() == null) {
             return;
         }
@@ -298,7 +301,7 @@ public class ItemOptions {
         fragment = downFragment(fragment);
 
         this.fragment = fragment;
-        this.resourcesProvider = fragment.getResourceProvider();
+        this.resourcesProvider = resourcesProvider != null ? resourcesProvider : fragment.getResourceProvider(); // Cherrygram
         this.context = fragment.getContext();
         this.scrimView = scrimView;
         this.dimAlpha = AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)) > .705 ? 0x66 : 0x33;

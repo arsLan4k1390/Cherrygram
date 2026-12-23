@@ -19087,6 +19087,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return peerResourcesProvider.isTinting() || (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
         }
     };
+
+    public Theme.ResourcesProvider getCgMenuResourcesProvider() {
+        return cgOtherItemResourcesProvider;
+    }
     /** Cherrygram finish */
 
 }

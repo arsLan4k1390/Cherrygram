@@ -33,6 +33,7 @@ import org.telegram.ui.ActionBar.ActionBarPopupWindow
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.INavigationLayout
 import org.telegram.ui.ActionBar.SimpleActionBar
+import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ActionIntroActivity
 import org.telegram.ui.CallLogActivity
 import org.telegram.ui.CameraScanActivity
@@ -314,10 +315,11 @@ object CGChatMenuInjector {
         }
     }
 
-    fun showQrMenu(fragment: BaseFragment, anchor: View, translateX: Int, translateY: Int, myQr: Runnable, bar: SimpleActionBar? = null) {
-        if (bar != null && showQrMenuInBar(fragment, bar, myQr)) return
+    @JvmOverloads
+    fun showQrMenu(fragment: BaseFragment, anchor: View, translateX: Int, translateY: Int, myQr: Runnable, bar: SimpleActionBar? = null, menuResourcesProvider: Theme.ResourcesProvider? = null) {
+        if (bar != null && showQrMenuInBar(fragment, bar, myQr, menuResourcesProvider ?: fragment.resourceProvider)) return
 
-        val io = ItemOptions.makeOptions(fragment, anchor)
+        val io = ItemOptions.makeOptions(fragment, menuResourcesProvider, anchor)
         io.setLongPressSelectionEnabled(false)
         io.setGravity(android.view.Gravity.LEFT)
         io.add(R.drawable.msg_qrcode, getString(R.string.AuthAnotherClient)) { scanQR(fragment) }
@@ -331,9 +333,8 @@ object CGChatMenuInjector {
         io.show()
     }
 
-    private fun showQrMenuInBar(fragment: BaseFragment, bar: SimpleActionBar, myQr: Runnable): Boolean {
+    private fun showQrMenuInBar(fragment: BaseFragment, bar: SimpleActionBar, myQr: Runnable, rp: Theme.ResourcesProvider?): Boolean {
         val context = fragment.context ?: return false
-        val rp = fragment.resourceProvider
         val layout = ActionBarPopupWindow.ActionBarPopupWindowLayout(context, R.drawable.popup_fixed_alert4, rp, ActionBarPopupWindow.ActionBarPopupWindowLayout.FLAG_USE_SWIPEBACK)
         fun row(first: Boolean, last: Boolean, text: String, action: Runnable) {
             ActionBarMenuItem.addItem(first, last, layout, R.drawable.msg_qrcode, text, false, rp).setOnClickListener {

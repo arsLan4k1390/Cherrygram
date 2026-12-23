@@ -450,7 +450,7 @@ public class ProfileActivityHelper extends BaseController {
             args.putLong("chat_id", chatId);
             args.putLong("user_id", userId);
             fragment.presentFragment(new QrShareActivity(args));
-        }, bar);
+        }, bar, fragment.getCgMenuResourcesProvider());
     }
 
 }

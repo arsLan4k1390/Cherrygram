@@ -2533,8 +2533,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (isAdaptiveWidthSupported()) {
             final int titleWidth = (int) chatAvatarContainer2.getTitleTextView().getExactWidthIncludeDrawables();
             int subtitleWidth = 0;
-            if (chatAvatarContainer2.getSubtitleTextView() instanceof SimpleTextView simpleTextView) {
-                subtitleWidth = (int) simpleTextView.getExactWidthIncludeDrawables();
+            final View subtitleView = chatAvatarContainer2.getSubtitleTextView();
+            if (subtitleView != null && subtitleView.getVisibility() != GONE) {
+                if (subtitleView instanceof SimpleTextView simpleTextView) {
+                    subtitleWidth = (int) simpleTextView.getExactWidthIncludeDrawables();
+                } else if (subtitleView instanceof AnimatedTextView animatedTextView && animatedTextView.getText() != null) {
+                    subtitleWidth = (int) Math.ceil(animatedTextView.getPaint().measureText(animatedTextView.getText().toString()));
+                }
             }
             final int targetWidth = Math.max(dp(100), Math.max(titleWidth, subtitleWidth) + dp(40)) + dp(15);
 

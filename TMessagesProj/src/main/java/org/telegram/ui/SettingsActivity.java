@@ -794,19 +794,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         items.add(UItem.asCustomShadow(topView, 200 - 12));
 
-        int activeAccounts = 0;
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             if (UserConfig.getInstance(a).isClientActivated()) {
-                activeAccounts++;
-            }
-        }
-
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated()) {
-                if (activeAccounts >= 3 || currentAccount != a) {
-                    accountNumbers.add(a);
-                }
+                accountNumbers.add(a);
             }
         }
 
@@ -2379,7 +2370,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             int counter = 0;
             if (toggle) {
                 for (int account : accounts) {
-                    if (account == UserConfig.selectedAccount) continue;
                     counter += MessagesStorage.getInstance(account).getMainUnreadCount();
                 }
             }
